@@ -37,7 +37,7 @@ FLC là nền tảng Order dịch vụ đa vai trò do M&T Group vận hành. N�
 ## Brand Commitments
 
 - Tên: **FLC**, vận hành bởi **M&T Group**.
-- Giữ giao diện hiện tại (người dùng quyết định ngày 2026-10-29, sau khi xem các hướng làm lại): nền emerald, nút nhấn amber, font Be Vietnam Pro, phong cách phẳng nhẹ trong `public/css/flc.css` và `docs/DESIGN_SYSTEM.md`. Thay đổi giao diện sau này chỉ trau chuốt trong hệ thống đó, không thay thế.
+- Ngôn ngữ giao diện iOS 26 "Liquid Glass" (người dùng quyết định ngày 2026-11-25, thay cho quyết định giữ giao diện phẳng ngày 2026-10-29): nội dung trên tấm grouped đặc, điều hướng và điều khiển là lớp kính nổi; giữ màu emerald (tint chính) và amber (nút nổi bật); font hệ thống (SF Pro / Segoe UI); dark mode theo hệ điều hành. Nguồn duy nhất: `public/css/flc.css`. Thay đổi sau này trau chuốt trong hệ thống này, không thay thế.
 
 ## Evidence on Hand
 

@@ -18,7 +18,7 @@
         <button class="btn btn-secondary btn-sm">Lọc</button>
       </form>
     </div>
-    <nav class="tabs" aria-label="Nhóm dự án" style="padding: 0 var(--sp-5); margin-bottom: 0">
+    <nav class="tabs tabs-inset" aria-label="Nhóm dự án">
       <% for (const [k, g] of Object.entries(groups)) { %>
         <a href="<%= q(k) %>" <%- k === group ? 'aria-current="page"' : '' %>><%= g.label %> <span class="badge neutral"><%= counts[k] %></span></a>
       <% } %>

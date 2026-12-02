@@ -1,5 +1,5 @@
 <% if (user) { %><%- include('partials/app-start') %><% } else { %><%- include('partials/public-start') %><main class="container section" id="main"><% } %>
-  <div class="card empty" style="max-width:560px; margin: var(--sp-10) auto">
+  <div class="card empty" data-error-page style="max-width:560px; margin: var(--sp-10) auto">
     <%- icon('alert') %>
     <h1><%= title %></h1>
     <p><%= message %></p>

@@ -1,3 +1,5 @@
+> ⚠️ **Đã thay thế (2026-11-25).** Hệ thống phẳng v0.1 dưới đây không còn dùng. Giao diện hiện tại theo ngôn ngữ iOS 26 Liquid Glass, nguồn duy nhất là `public/css/flc.css`, tài liệu mới ở `DESIGN.md`. Giữ file này làm lịch sử.
+
 # FLC Design System v0.1
 
 Mã nguồn duy nhất của hệ thống thiết kế: [`public/css/flc.css`](../public/css/flc.css). Mọi màu, khoảng cách và cỡ chữ trong view đều lấy qua token, **không viết mã hex trực tiếp trong template**.

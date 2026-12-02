@@ -57,3 +57,17 @@ document.addEventListener('input', (e) => {
   const digits = e.target.value.replace(/\D/g, '');
   e.target.value = digits ? Number(digits).toLocaleString('vi-VN') : '';
 });
+
+// Thanh kính (header công khai, topbar cổng làm việc) co lại khi cuộn — như tab bar iOS 26
+(() => {
+  const bars = document.querySelectorAll('.site-header, .topbar');
+  if (!bars.length) return;
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const compact = window.scrollY > 24;
+    bars.forEach((b) => b.classList.toggle('is-compact', compact));
+  };
+  window.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
+  update();
+})();

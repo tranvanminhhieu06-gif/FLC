@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-25T00:00:00Z",
+  "title": "Design System: FLC",
+  "extensions": {
+    "colorMeta": {
+      "emerald-primary": { "role": "primary", "displayName": "Emerald Tint", "canonical": "#047857", "dark": "#047857", "cssVar": "--c-primary", "tonalRamp": ["#064e3b", "#065f46", "#047857", "#059669", "#10b981", "#a7f3d0", "#d1fae5", "#ecfdf5"] },
+      "emerald-primary-deep": { "role": "primary", "displayName": "Emerald Deep", "canonical": "#065f46", "dark": "#6ee7b7", "cssVar": "--c-brand-800 / --c-primary-hover", "tonalRamp": ["#064e3b", "#065f46", "#047857", "#059669", "#10b981", "#a7f3d0", "#d1fae5", "#ecfdf5"] },
+      "emerald-600": { "role": "primary", "displayName": "Emerald 600", "canonical": "#059669", "cssVar": "--c-brand-600" },
+      "emerald-500": { "role": "primary", "displayName": "Emerald 500", "canonical": "#10b981", "cssVar": "--c-brand-500" },
+      "emerald-200": { "role": "primary", "displayName": "Emerald 200", "canonical": "#a7f3d0", "dark": "#6ee7b7", "cssVar": "--c-brand-200" },
+      "emerald-100": { "role": "primary", "displayName": "Emerald Wash", "canonical": "#d1fae5", "dark": "rgb(16 185 129 / .20)", "cssVar": "--c-brand-100" },
+      "emerald-50": { "role": "primary", "displayName": "Emerald Mist", "canonical": "#ecfdf5", "dark": "rgb(16 185 129 / .12)", "cssVar": "--c-brand-50" },
+      "emerald-link-dark": { "role": "primary", "displayName": "Emerald Link (dark)", "canonical": "#34d399", "cssVar": "--c-link (dark)" },
+      "amber-highlight": { "role": "secondary", "displayName": "Amber Highlight", "canonical": "#f59e0b", "cssVar": "--c-accent-500", "tonalRamp": ["#78350f", "#92400e", "#b45309", "#d97706", "#f59e0b", "#fbbf24", "#fde68a", "#fef3c7"] },
+      "amber-100": { "role": "secondary", "displayName": "Amber Wash", "canonical": "#fef3c7", "dark": "rgb(245 158 11 / .20)", "cssVar": "--c-accent-100" },
+      "amber-700": { "role": "secondary", "displayName": "Amber Ink", "canonical": "#b45309", "dark": "#fbbf24", "cssVar": "--c-accent-700" },
+      "amber-ink": { "role": "secondary", "displayName": "Amber Button Text", "canonical": "#1a1206" },
+      "grouped-bg": { "role": "neutral", "displayName": "Grouped Background", "canonical": "#f2f2f7", "dark": "#000000", "cssVar": "--c-bg", "tonalRamp": ["#000000", "#1c1c1e", "#2c2c2e", "#3a3a3c", "#8e8e93", "#d1d1d6", "#e5e5ea", "#f2f2f7"] },
+      "sheet": { "role": "neutral", "displayName": "Sheet", "canonical": "#ffffff", "dark": "#1c1c1e", "cssVar": "--c-surface" },
+      "sheet-tinted": { "role": "neutral", "displayName": "Tinted Sheet", "canonical": "#f7f7fa", "dark": "#232325", "cssVar": "--c-n-50" },
+      "fill": { "role": "neutral", "displayName": "Tertiary Fill", "canonical": "rgb(118 118 128 / .12)", "dark": "rgb(118 118 128 / .24)", "cssVar": "--c-fill" },
+      "fill-hover": { "role": "neutral", "displayName": "Fill Hover", "canonical": "rgb(118 118 128 / .18)", "dark": "rgb(118 118 128 / .32)", "cssVar": "--c-fill-hover" },
+      "text": { "role": "neutral", "displayName": "Label", "canonical": "#000000", "dark": "#ffffff", "cssVar": "--c-text" },
+      "text-muted": { "role": "neutral", "displayName": "Secondary Label", "canonical": "#5f5f66", "dark": "#aeaeb2", "cssVar": "--c-text-muted" },
+      "separator": { "role": "neutral", "displayName": "Separator", "canonical": "rgb(60 60 67 / .14)", "dark": "rgb(84 84 88 / .5)", "cssVar": "--c-border" },
+      "separator-strong": { "role": "neutral", "displayName": "Opaque Separator", "canonical": "rgb(60 60 67 / .26)", "dark": "rgb(84 84 88 / .8)", "cssVar": "--c-border-strong" },
+      "ring": { "role": "primary", "displayName": "Focus Ring", "canonical": "rgb(16 185 129 / .55)", "dark": "rgb(52 211 153 / .6)", "cssVar": "--c-ring" },
+      "segment-on": { "role": "neutral", "displayName": "Segment On", "canonical": "#ffffff", "dark": "#636366", "cssVar": "--segment-on" },
+      "glass": { "role": "neutral", "displayName": "Liquid Glass", "canonical": "rgb(255 255 255 / .6)", "dark": "rgb(36 36 40 / .55)", "cssVar": "--glass-bg" },
+      "glass-strong": { "role": "neutral", "displayName": "Liquid Glass (opaque fallback)", "canonical": "rgb(255 255 255 / .78)", "dark": "rgb(36 36 40 / .78)", "cssVar": "--glass-bg-strong" },
+      "glass-edge": { "role": "neutral", "displayName": "Glass Edge", "canonical": "rgb(255 255 255 / .75)", "dark": "rgb(255 255 255 / .12)", "cssVar": "--glass-edge" },
+      "danger": { "role": "status", "displayName": "Destructive Red", "canonical": "#d70015", "dark": "#d70015", "cssVar": "--c-danger" },
+      "info-bg": { "role": "status", "displayName": "Info Wash", "canonical": "#e3f1ff", "dark": "rgb(10 132 255 / .20)", "cssVar": "--c-info-bg" },
+      "info-fg": { "role": "status", "displayName": "Info Ink", "canonical": "#0058b8", "dark": "#7cc4ff", "cssVar": "--c-info-fg" },
+      "success-bg": { "role": "status", "displayName": "Success Wash", "canonical": "#dcfce7", "dark": "rgb(48 209 88 / .18)", "cssVar": "--c-success-bg" },
+      "success-fg": { "role": "status", "displayName": "Success Ink", "canonical": "#166534", "dark": "#6ee794", "cssVar": "--c-success-fg" },
+      "warn-bg": { "role": "status", "displayName": "Warning Wash", "canonical": "#fff3d6", "dark": "rgb(255 159 10 / .20)", "cssVar": "--c-warn-bg" },
+      "warn-fg": { "role": "status", "displayName": "Warning Ink", "canonical": "#8a4b00", "dark": "#ffcc4d", "cssVar": "--c-warn-fg" },
+      "danger-bg": { "role": "status", "displayName": "Danger Wash", "canonical": "#ffe5e3", "dark": "rgb(255 69 58 / .20)", "cssVar": "--c-danger-bg" },
+      "danger-fg": { "role": "status", "displayName": "Danger Ink", "canonical": "#a50f0a", "dark": "#ff9b93", "cssVar": "--c-danger-fg" },
+      "violet-bg": { "role": "status", "displayName": "Violet Wash", "canonical": "#f1e8ff", "dark": "rgb(191 90 242 / .22)", "cssVar": "--c-violet-bg" },
+      "violet-fg": { "role": "status", "displayName": "Violet Ink", "canonical": "#6223b8", "dark": "#dcb6ff", "cssVar": "--c-violet-fg" },
+      "neutral-fg": { "role": "status", "displayName": "Neutral Ink", "canonical": "#3a3a3c", "dark": "#d1d1d6", "cssVar": "--c-neutral-fg" },
+      "chart-revenue": { "role": "data", "displayName": "Chart: Net Revenue", "canonical": "#047857", "dark": "#34d399", "cssVar": "--chart-1" },
+      "chart-collected": { "role": "data", "displayName": "Chart: Collected", "canonical": "#d97706", "dark": "#fbbf24", "cssVar": "--chart-2" }
+    },
+    "statusToneMap": {
+      "source": "src/lib/labels.js",
+      "neutral": ["DRAFT", "CLOSED"],
+      "info": ["PENDING_INTAKE", "CONSULTING", "QUOTED"],
+      "brand": ["CONTRACT_SIGNED", "DEPOSITED", "IN_PROGRESS", "ACCEPTANCE"],
+      "warn": ["AWAITING_DEPOSIT", "PENDING_MATCH_APPROVAL", "IN_REVIEW", "AWAITING_PAYMENT"],
+      "violet": ["MATCHING", "DEMO", "PREVIEW", "RECONCILIATION"],
+      "success": ["COMPLETED"],
+      "danger": ["REJECTED", "CANCELLED"]
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Chỉ tiêu đề hero trang chủ, tối đa 16ch." },
+      "headline": { "displayName": "Large Title", "purpose": "h1 của mọi trang làm việc (page-head)." },
+      "title": { "displayName": "Title", "purpose": "h2, tiêu đề card; logo cùng cỡ." },
+      "title-sm": { "displayName": "Title Small", "purpose": "h3; 1rem trong grouped row." },
+      "stat": { "displayName": "Stat", "purpose": "Con số chính của ô thống kê, tabular." },
+      "body": { "displayName": "Body", "purpose": "Đoạn văn và ô nhập (1rem để iOS không phóng to)." },
+      "label": { "displayName": "Label", "purpose": "Nhãn ô nhập, tab, mục điều hướng, nút nhỏ." },
+      "caption": { "displayName": "Caption", "purpose": "Tiêu đề cột bảng, nhãn nhóm, badge; viết thường theo câu." },
+      "mono": { "displayName": "Mono", "purpose": "Mã Order và giá trị kỹ thuật." }
+    },
+    "glass": {
+      "background": "var(--glass-bg)",
+      "backdropFilter": "blur(28px) saturate(185%)",
+      "border": "1px solid var(--glass-edge)",
+      "boxShadow": "var(--glass-hi), var(--glass-shadow)",
+      "fallback": "var(--glass-bg-strong) when backdrop-filter is unsupported",
+      "appliesTo": [".site-header .container", ".sidebar", ".topbar", ".tabs", ".btn-secondary (free-standing)", ".ti-min"],
+      "fallsBackToFill": [".card .btn-secondary", ".card .tabs", ".stat .btn-secondary", "details.disclose .btn-secondary", ".topbar .btn-secondary", ".site-header .btn-secondary", ".sidebar .btn-secondary"],
+      "ambientBackground": "radial-gradient(56rem 34rem at 8% -12%, var(--ambient-1), transparent 62%), radial-gradient(44rem 28rem at 96% -4%, var(--ambient-2), transparent 60%); background-attachment: fixed"
+    },
+    "shadows": [
+      { "name": "sheet", "value": "0 1px 2px rgb(0 0 0 / .04), 0 6px 20px -12px rgb(0 0 0 / .10)", "dark": "none", "purpose": "Tấm nội dung: card, stat, disclose." },
+      { "name": "glass-hi", "value": "inset 0 1px 0 rgb(255 255 255 / .95), inset 0 -1px 0 rgb(0 0 0 / .04)", "dark": "inset 0 1px 0 rgb(255 255 255 / .14), inset 0 -1px 0 rgb(0 0 0 / .3)", "purpose": "Cạnh sáng trên của mọi bề mặt kính." },
+      { "name": "glass-float", "value": "0 12px 32px -10px rgb(0 0 0 / .16), 0 2px 8px -2px rgb(0 0 0 / .06)", "dark": "0 14px 36px -10px rgb(0 0 0 / .6), 0 2px 8px -2px rgb(0 0 0 / .4)", "purpose": "Bóng đổ của thanh kính nổi và bong bóng thoại Ti." },
+      { "name": "tinted-lift", "value": "inset 0 1px 0 rgb(255 255 255 / .28), 0 6px 16px -8px rgb(4 120 87 / .75)", "purpose": "Nút chính, mục điều hướng đang chọn (amber/danger dùng biến thể cùng màu)." },
+      { "name": "segment", "value": "0 1px 2px rgb(0 0 0 / .08), 0 4px 12px -6px rgb(0 0 0 / .18)", "purpose": "Phân đoạn đang chọn trong tab." },
+      { "name": "focus-input", "value": "0 0 0 4px rgb(16 185 129 / .22)", "purpose": "Quầng focus của ô nhập." }
+    ],
+    "motion": [
+      { "name": "dur-fast", "value": "140ms", "purpose": "Đổi màu, nền, bóng. 0ms khi prefers-reduced-motion." },
+      { "name": "dur", "value": "240ms", "purpose": "Thời lượng chuẩn, phản hồi nhấn. 0ms khi prefers-reduced-motion." },
+      { "name": "ease", "value": "cubic-bezier(.2, .8, .2, 1)", "purpose": "Chuyển trạng thái thông thường." },
+      { "name": "spring", "value": "cubic-bezier(.34, 1.56, .64, 1)", "purpose": "Chỉ cho phản hồi nhấn (btn scale .955, check .96, nav .97) và linh vật Ti." },
+      { "name": "settle", "value": "cubic-bezier(.16, 1, .3, 1)", "purpose": "Thanh kính thu gọn khi cuộn >24px (480ms), sidebar mobile trượt vào (380ms). Không vượt." },
+      { "name": "reduced-motion", "value": "@media (prefers-reduced-motion: reduce)", "purpose": "Token thời lượng về 0; tắt mọi animation/transition của Ti, lấp lánh đứng yên." }
+    ],
+    "breakpoints": [
+      { "name": "mobile-sm", "value": "600px", "purpose": "Ti 84px, feed xếp dọc, thẻ đăng nhập đệm 20px." },
+      { "name": "hero-stack", "value": "760px", "purpose": "Hero xếp một cột, Ti lên trên." },
+      { "name": "app-mobile", "value": "860px", "purpose": "Sidebar thành tấm kính trượt có scrim; topbar rút gọn. Topbar compact chỉ áp dụng từ 861px." },
+      { "name": "split", "value": "900px", "purpose": "Bố cục 2fr/1fr gộp thành một cột." }
+    ],
+    "layout": {
+      "sidebarWidth": "264px",
+      "container": "1200px",
+      "contentMax": "1280px",
+      "floatingInset": "12px desktop, 8px mobile",
+      "compactScrollThreshold": "24px (public/js/app.js)"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Capsule emerald cho hành động chính, nhún lò xo khi nhấn.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Gửi Order</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid transparent; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; font-size: .9375rem; font-weight: 600; letter-spacing: -.005em; cursor: pointer; transition: background 140ms cubic-bezier(.2,.8,.2,1), box-shadow 140ms cubic-bezier(.2,.8,.2,1), transform 240ms cubic-bezier(.34,1.56,.64,1), filter 140ms cubic-bezier(.2,.8,.2,1); } .ds-btn:active { transform: scale(.955); } .ds-btn:focus-visible { outline: 3px solid rgb(16 185 129 / .55); outline-offset: 2px; } .ds-btn-primary { color: #fff; background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / 0) 60%), #047857; box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 6px 16px -8px rgb(4 120 87 / .75); } .ds-btn-primary:hover { background-color: #065f46; filter: brightness(1.06); }"
+    },
+    {
+      "name": "Accent Button",
+      "kind": "button",
+      "refersTo": "button-accent",
+      "description": "Capsule amber cho hành động quan trọng nhất của màn hình; tối đa một mỗi màn hình.",
+      "html": "<button class=\"ds-btn-accent\">Đăng Order đầu tiên</button>",
+      "css": ".ds-btn-accent { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; font-size: .9375rem; font-weight: 600; cursor: pointer; color: #1a1206; background: linear-gradient(180deg, rgb(255 255 255 / .3), rgb(255 255 255 / 0) 60%), #f59e0b; box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 6px 18px -8px rgb(217 119 6 / .8); transition: transform 240ms cubic-bezier(.34,1.56,.64,1), filter 140ms; } .ds-btn-accent:hover { filter: brightness(1.05); } .ds-btn-accent:active { transform: scale(.955); } .ds-btn-accent:focus-visible { outline: 3px solid rgb(16 185 129 / .55); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button (glass vs on-sheet)",
+      "kind": "button",
+      "refersTo": "button-secondary-glass",
+      "description": "Kính khi đứng tự do trên nền trang; nền fill đặc khi nằm trên tấm hoặc trong thanh kính.",
+      "html": "<div class=\"ds-stage\"><button class=\"ds-btn-sec\">Tham gia làm Freelancer</button><div class=\"ds-sheet\"><button class=\"ds-btn-sec\">Xem chi tiết</button></div></div>",
+      "css": ".ds-stage { display: flex; gap: 16px; align-items: center; padding: 24px; background: #f2f2f7 radial-gradient(30rem 16rem at 0% 0%, rgb(16 185 129 / .2), transparent 62%); } .ds-sheet { background: #fff; border-radius: 22px; padding: 20px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 6px 20px -12px rgb(0 0 0 / .10); } .ds-btn-sec { min-height: 44px; padding: 0 20px; border-radius: 999px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; font-size: .9375rem; font-weight: 600; color: #000; cursor: pointer; background: rgb(255 255 255 / .6); -webkit-backdrop-filter: blur(28px) saturate(185%); backdrop-filter: blur(28px) saturate(185%); border: 1px solid rgb(255 255 255 / .75); box-shadow: inset 0 1px 0 rgb(255 255 255 / .95), inset 0 -1px 0 rgb(0 0 0 / .04), 0 12px 32px -10px rgb(0 0 0 / .16), 0 2px 8px -2px rgb(0 0 0 / .06); transition: transform 240ms cubic-bezier(.34,1.56,.64,1), background 140ms; } .ds-btn-sec:hover { background: rgb(255 255 255 / .78); } .ds-btn-sec:active { transform: scale(.955); } .ds-btn-sec:focus-visible { outline: 3px solid rgb(16 185 129 / .55); outline-offset: 2px; } .ds-sheet .ds-btn-sec { background: rgb(118 118 128 / .12); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; box-shadow: none; } .ds-sheet .ds-btn-sec:hover { background: rgb(118 118 128 / .18); }"
+    },
+    {
+      "name": "Filled Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Ô nhập kiểu filled iOS: nền fill không viền, focus chuyển nền trắng với viền và quầng emerald.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Tên dự án</span><input class=\"ds-input\" placeholder=\"Ví dụ: Bộ nhận diện thương hiệu\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-label { font-size: .875rem; font-weight: 600; } .ds-input { min-height: 44px; padding: 8px 12px; font: inherit; font-size: 1rem; color: #000; background: rgb(118 118 128 / .12); border: 1px solid transparent; border-radius: 12px; transition: border-color 140ms, box-shadow 140ms, background 140ms; } .ds-input::placeholder { color: #5f5f66; } .ds-input:hover { background: rgb(118 118 128 / .18); } .ds-input:focus, .ds-input:focus-visible { outline: none; background: #fff; border-color: #10b981; box-shadow: 0 0 0 4px rgb(16 185 129 / .22); }"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "nav",
+      "refersTo": "tabs",
+      "description": "Segmented control: rãnh capsule kính, phân đoạn đang chọn nền segment-on.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">Tất cả</a><a href=\"#\">Đang triển khai</a><a href=\"#\">Hoàn tất</a></nav>",
+      "css": ".ds-tabs { display: flex; width: max-content; gap: 2px; padding: 4px; border-radius: 999px; background: rgb(255 255 255 / .6); -webkit-backdrop-filter: blur(28px) saturate(185%); backdrop-filter: blur(28px) saturate(185%); border: 1px solid rgb(255 255 255 / .75); box-shadow: inset 0 1px 0 rgb(255 255 255 / .95), 0 12px 32px -10px rgb(0 0 0 / .16), 0 2px 8px -2px rgb(0 0 0 / .06); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-tabs a { padding: 7px 16px; border-radius: 999px; text-decoration: none; color: #5f5f66; font-weight: 600; font-size: .875rem; white-space: nowrap; transition: background 240ms cubic-bezier(.2,.8,.2,1), color 140ms; } .ds-tabs a:hover { color: #000; } .ds-tabs a:focus-visible { outline: 3px solid rgb(16 185 129 / .55); outline-offset: 2px; } .ds-tabs a[aria-current=\"page\"] { color: #000; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 4px 12px -6px rgb(0 0 0 / .18); }"
+    },
+    {
+      "name": "Sidebar Navigation Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Mục trong sidebar kính: hover fill, đang chọn emerald đặc chữ trắng, số đếm amber.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Tổng quan</a><a href=\"#\">Order <span class=\"ds-count\">3</span></a><a href=\"#\">Doanh thu</a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 2px; width: 240px; padding: 12px; border-radius: 28px; background: rgb(255 255 255 / .6); -webkit-backdrop-filter: blur(28px) saturate(185%); backdrop-filter: blur(28px) saturate(185%); border: 1px solid rgb(255 255 255 / .75); box-shadow: inset 0 1px 0 rgb(255 255 255 / .95), 0 12px 32px -10px rgb(0 0 0 / .16); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-nav a { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 12px; border-radius: 12px; color: #000; text-decoration: none; font-size: .875rem; font-weight: 500; transition: background 140ms, transform 240ms cubic-bezier(.34,1.56,.64,1); } .ds-nav a:hover { background: rgb(118 118 128 / .12); } .ds-nav a:active { transform: scale(.97); } .ds-nav a:focus-visible { outline: 3px solid rgb(16 185 129 / .55); outline-offset: 2px; } .ds-nav a[aria-current=\"page\"] { background: #047857; color: #fff; font-weight: 600; box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 6px 16px -8px rgb(4 120 87 / .7); } .ds-count { margin-left: auto; background: #f59e0b; color: #1a1206; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 0 7px; min-width: 20px; text-align: center; }"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-neutral",
+      "description": "Badge trạng thái capsule có chấm màu và nhãn chữ; tone theo src/lib/labels.js.",
+      "html": "<div class=\"ds-badges\"><span class=\"ds-badge\">Bản nháp</span><span class=\"ds-badge info\">Tư vấn</span><span class=\"ds-badge brand\">Đang triển khai</span><span class=\"ds-badge warn\">Chờ cọc</span><span class=\"ds-badge violet\">Demo</span><span class=\"ds-badge success\">Hoàn tất</span><span class=\"ds-badge danger\">Hủy</span></div>",
+      "css": ".ds-badges { display: flex; flex-wrap: wrap; gap: 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; line-height: 1.6; white-space: nowrap; background: rgb(118 118 128 / .12); color: #3a3a3c; } .ds-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; } .ds-badge.info { background: #e3f1ff; color: #0058b8; } .ds-badge.brand { background: #d1fae5; color: #065f46; } .ds-badge.warn { background: #fff3d6; color: #8a4b00; } .ds-badge.violet { background: #f1e8ff; color: #6223b8; } .ds-badge.success { background: #dcfce7; color: #166534; } .ds-badge.danger { background: #ffe5e3; color: #a50f0a; }"
+    },
+    {
+      "name": "Stat Sheet",
+      "kind": "card",
+      "refersTo": "stat",
+      "description": "Tấm nội dung đặc bo 22px, không viền, số tabular.",
+      "html": "<div class=\"ds-stat\"><div class=\"ds-stat-label\">Doanh thu tháng</div><div class=\"ds-stat-value\">128.500.000 ₫</div><div class=\"ds-stat-sub\">+12% so với tháng trước</div></div>",
+      "css": ".ds-stat { max-width: 280px; background: #fff; border-radius: 22px; padding: 16px 20px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 6px 20px -12px rgb(0 0 0 / .10); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; color: #000; } .ds-stat-label, .ds-stat-sub { font-size: .75rem; color: #5f5f66; font-weight: 600; } .ds-stat-sub { font-weight: 400; margin-top: 4px; } .ds-stat-value { font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; margin-top: 4px; }"
+    },
+    {
+      "name": "Inset-Grouped List",
+      "kind": "custom",
+      "refersTo": "grouped-list",
+      "description": "Danh sách inset-grouped kiểu iOS: tấm 28px, ô icon emerald, đường phân cách thụt tới mép chữ.",
+      "html": "<ul class=\"ds-glist\"><li class=\"ds-grow\"><span class=\"ds-ibox\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/></svg></span><div><h3>Đặt cọc trước, triển khai sau</h3><p>Dự án chỉ triển khai sau khi đặt cọc.</p></div></li><li class=\"ds-grow\"><span class=\"ds-ibox\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"9\" cy=\"8\" r=\"4\"/><path d=\"M2 21v-1a6 6 0 0 1 12 0v1\"/></svg></span><div><h3>Đúng người, đúng vai</h3><p>Ghép PM và chuyên viên theo năng lực.</p></div></li></ul>",
+      "css": ".ds-glist { list-style: none; margin: 0; padding: 4px 0; max-width: 560px; background: #fff; border-radius: 28px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 6px 20px -12px rgb(0 0 0 / .10); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-grow { position: relative; display: flex; gap: 16px; align-items: flex-start; padding: 16px 20px; } .ds-grow + .ds-grow::before { content: ''; position: absolute; top: 0; right: 0; left: 72px; height: 1px; background: rgb(60 60 67 / .14); } .ds-ibox { width: 36px; height: 36px; border-radius: 9px; margin-top: 2px; flex: none; display: grid; place-items: center; color: #fff; background: linear-gradient(180deg, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 60%), #059669; box-shadow: inset 0 1px 0 rgb(255 255 255 / .3); } .ds-grow h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 700; } .ds-grow p { margin: 0; color: #5f5f66; font-size: .9375rem; }"
+    },
+    {
+      "name": "Order Stepper",
+      "kind": "custom",
+      "refersTo": "stepper",
+      "description": "Tiến trình 7 bước: vạch capsule, xong là emerald, hiện tại là amber có quầng.",
+      "html": "<ol class=\"ds-stepper\"><li class=\"done\"><b>3. Tạo Order</b>Đã gửi</li><li class=\"done\"><b>4. Tư vấn</b>Đã báo giá</li><li class=\"current\" aria-current=\"step\"><b>5. Ghép nhân sự</b>Chờ duyệt</li><li><b>6. Triển khai</b>Demo</li><li><b>7. Nghiệm thu</b>Đối soát</li></ol>",
+      "css": ".ds-stepper { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-stepper li { position: relative; flex: 1 0 110px; padding: 16px 4px 4px; font-size: .75rem; color: #5f5f66; } .ds-stepper li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px; border-radius: 999px; background: rgb(118 118 128 / .18); } .ds-stepper li b { display: block; font-size: .875rem; color: #000; } .ds-stepper li.done::before { background: #10b981; } .ds-stepper li.current::before { background: #f59e0b; box-shadow: 0 0 0 3px rgb(245 158 11 / .2); } .ds-stepper li.current b { color: #b45309; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Kính trên giấy (Glass over Paper)",
+    "overview": "FLC nói ngôn ngữ iOS 26 Liquid Glass, nhưng chia vai rõ ràng thành hai tầng. Tầng dưới là giấy: nội dung, tiền, trạng thái, bảng số liệu nằm trên các tấm grouped đặc (trắng ở chế độ sáng, #1c1c1e ở chế độ tối), bo tròn rộng, không viền, đọc rõ tuyệt đối. Tầng trên là kính: header, sidebar, topbar, thanh tab và nút phụ đang nổi là lớp kính lỏng mờ nhòe, viền sáng, highlight cạnh trên, nổi lơ lửng cách mép màn hình. Người dùng luôn biết mình đang ở đâu nhờ lớp kính, và đọc dữ liệu trên tấm giấy mà không bị kính làm nhòe.\n\nPhía sau mọi thứ là nền systemGrouped (#f2f2f7 / đen) với hai quầng màu cố định rất nhạt (emerald góc trái trên, amber góc phải trên) để kính có màu mà khúc xạ. Màu thương hiệu tiết chế: emerald là tint chính (điều hướng đang chọn, nút chính, liên kết, biểu tượng), amber dành cho một hành động nổi bật và các điểm \"đang diễn ra\". Font hệ thống (SF Pro trên Apple, Segoe UI trên Windows) giữ cảm giác ứng dụng bản địa; tiêu đề trang là Large Title 34px.\n\nChuyển động có hai giọng: lò xo vượt nhẹ cho phản hồi nhấn và linh vật Ti, đường cong êm không vượt cho tấm và thanh. Động tác đặc trưng: thanh kính thu gọn khi cuộn quá 24px, giống tab bar iOS 26 thu nhỏ. Hệ thống từ chối kiểu \"glassmorphism khắp nơi\" phủ kính lên bảng số liệu. Đây là phiên bản thay thế hệ thống phẳng v0.1 trong docs/DESIGN_SYSTEM.md; các quy tắc \"không blur\" và font Be Vietnam Pro ở đó không còn hiệu lực.",
+    "keyCharacteristics": [
+      "Hai tầng: tấm nội dung đặc bên dưới, kính điều hướng nổi bên trên.",
+      "Kính nổi cách mép (12px trên desktop, 8px trên mobile), bo tròn lớn hoặc capsule.",
+      "Nút capsule, ô nhập kiểu filled không viền, tab dạng segmented control.",
+      "Emerald là tint, amber là điểm nhấn hiếm; trạng thái luôn có chữ kèm màu.",
+      "Font hệ thống, chữ số đều (tabular) cho mọi con số tiền và thống kê.",
+      "Dark mode theo hệ điều hành, mọi màu đi qua token."
+    ],
+    "rules": [
+      { "name": "The One Tint Rule", "body": "Emerald là màu tương tác duy nhất: nút chính, mục đang chọn, liên kết, focus. Không thêm tint thứ hai cho hành động.", "section": "colors" },
+      { "name": "The Rare Amber Rule", "body": "Amber chỉ đánh dấu \"điều quan trọng nhất ngay bây giờ\": một nút nổi bật mỗi màn hình, số việc chờ, bước hiện tại. Không dùng amber để trang trí.", "section": "colors" },
+      { "name": "The Words-Not-Just-Color Rule", "body": "Trạng thái luôn hiển thị nhãn chữ trong badge (có chấm màu đứng trước); màu chỉ củng cố, không thay thế chữ. Số đếm trong tab không phải trạng thái nên bỏ chấm.", "section": "colors" },
+      { "name": "The Tabular Money Rule", "body": "Mọi con số tiền, thống kê, xếp hạng và số đếm dùng font-variant-numeric: tabular-nums và căn phải trong bảng.", "section": "typography" },
+      { "name": "The Sentence-Case Label Rule", "body": "Nhãn nhỏ viết thường theo câu, không uppercase, không letter-spacing dương; phân cấp bằng cỡ và trọng lượng, không bằng kiểu chữ trang trí.", "section": "typography" },
+      { "name": "The Two Layers Rule", "body": "Kính chỉ dành cho tầng điều hướng nổi: header công khai, sidebar, topbar, thanh tab và nút phụ khi đứng tự do trên nền trang (cùng nút thu gọn của Ti). Dữ liệu, bảng, tiền, form luôn nằm trên tấm đặc.", "section": "elevation" },
+      { "name": "The No Glass-on-Glass Rule", "body": "Nút phụ hoặc thanh tab đặt trên tấm nội dung, hoặc nằm bên trong một thanh kính, không còn gì để khúc xạ: chúng chuyển sang nền fill đặc, bỏ blur, bỏ viền, bỏ bóng.", "section": "elevation" },
+      { "name": "The Ambient Halo Rule", "body": "Nền trang luôn mang hai quầng emerald/amber cố định; đó là thứ kính bắt màu. Không thay bằng ảnh hay gradient mạnh.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do đặt mọi dữ liệu, bảng, tiền và form trên tấm đặc sheet bo 22px; kính chỉ cho header, sidebar, topbar, tab và nút phụ đứng tự do.",
+      "Do chuyển nút phụ và tab sang nền fill khi chúng nằm trên tấm hoặc bên trong thanh kính.",
+      "Do dùng capsule (999px) cho mọi nút, chip, badge và tab; ô nhập bo 12px kiểu filled, cao 44px.",
+      "Do dùng lò xo cubic-bezier(.34, 1.56, .64, 1) cho phản hồi nhấn (scale(.955) cho nút) và cho Ti; dùng cubic-bezier(.16, 1, .3, 1) cho thanh và tấm.",
+      "Do để mọi màu đi qua token để dark mode tự theo hệ điều hành; kiểm tra cả hai chế độ.",
+      "Do kèm nhãn chữ cho mọi trạng thái và dùng tone đúng theo src/lib/labels.js.",
+      "Do dùng chữ số tabular, căn phải cho tiền và thống kê.",
+      "Do giữ một nút amber tối đa mỗi màn hình."
+    ],
+    "donts": [
+      "Don't phủ kính lên bảng số liệu, card hay form (\"glassmorphism khắp nơi\").",
+      "Don't chồng kính lên kính: không đặt bề mặt blur bên trong một bề mặt blur khác.",
+      "Don't thêm viền cho tấm nội dung; ranh giới đến từ chênh tông và bóng Sheet.",
+      "Don't dùng lò xo vượt cho chuyển động tấm, thanh hay trang; lò xo chỉ cho nhấn và Ti.",
+      "Don't nạp font web hay font thương hiệu; dùng font hệ thống.",
+      "Don't dùng màu riêng của Ti (nâu, hồng, lavender, vàng lấp lánh) ngoài linh vật.",
+      "Don't viết hoa toàn bộ hay giãn chữ cho nhãn nhỏ."
+    ]
+  }
+}
