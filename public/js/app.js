@@ -71,3 +71,10 @@ document.addEventListener('input', (e) => {
   window.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
   update();
 })();
+
+// Nền chấm phát sáng theo con trỏ (xem body::before trong flc.css)
+window.addEventListener('pointermove', (e) => {
+  document.body.style.setProperty('--mx', `${e.clientX}px`);
+  document.body.style.setProperty('--my', `${e.clientY}px`);
+}, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => document.body.style.removeProperty('--mx'));
