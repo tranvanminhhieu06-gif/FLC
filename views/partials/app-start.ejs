@@ -64,7 +64,7 @@
     </div>
   </aside>
   <div class="main">
-    <header class="topbar">
+    <header class="topbar" data-snow-cap>
       <button class="btn btn-secondary btn-sm menu-toggle" type="button" data-toggle-nav aria-controls="sidebar" aria-expanded="false"><%- icon('menu') %><span class="sr-only">Mở menu</span></button>
       <div class="small muted"><% if (user.kind === 'freelancer' && user.roles.length) { %>Vai trò: <% for (const role of user.roles) { %><span class="tag"><%= L.ROLES[role].label %></span> <% } %><% } %></div>
       <div class="row">
