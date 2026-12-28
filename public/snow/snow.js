@@ -1,4 +1,4 @@
-// Tuyết rơi trên canvas phủ toàn màn hình. Chỉnh mật độ/tốc độ ở 3 hằng số dưới.
+// Tuyết rơi bằng ký tự (kiểu Snow Pines của Claude) trên canvas nền toàn màn hình. Chỉnh mật độ/tốc độ ở 3 hằng số dưới.
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const DENSITY = 1 / 14000; // bông trên mỗi px²
@@ -11,8 +11,8 @@
   const ctx = canvas.getContext('2d');
   let w, h, flakes, last, color;
 
-  const flake = (y) => ({ x: Math.random() * w, y, r: 0.8 + Math.random() * 1.8,
-    a: 0.35 + Math.random() * 0.65, v: 0.6 + Math.random() * 0.8, p: Math.random() * 6.28 });
+  const flake = (y) => ({ x: Math.random() * w, y, g: '*.*\'.+'[Math.floor(Math.random() * 6)],
+    s: 12 + Math.random() * 12, a: 0.3 + Math.random() * 0.5, v: 0.6 + Math.random() * 0.8, p: Math.random() * 6.28 });
 
   function resize() {
     const d = devicePixelRatio || 1;
@@ -31,11 +31,10 @@
     for (const f of flakes) {
       f.y += SPEED * f.v * dt;
       f.x += Math.sin(t / 1000 + f.p) * DRIFT * dt;
-      if (f.y > h + 4) Object.assign(f, flake(-4));
+      if (f.y > h + 24) Object.assign(f, flake(-4));
       ctx.globalAlpha = f.a;
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, 6.283);
-      ctx.fill();
+      ctx.font = `${f.s}px ui-monospace, Consolas, monospace`;
+      ctx.fillText(f.g, f.x, f.y);
     }
     requestAnimationFrame(tick);
   }

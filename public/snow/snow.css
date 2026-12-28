@@ -1,4 +1,4 @@
-.snow-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+.snow-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; } /* sau nội dung: bông ký tự đè lên chữ sẽ giống dấu câu */
 
 /* Tuyết đọng trên mép khung: dải trắng mỏng ôm hai góc, mép trên lồi lõm */
 :where([data-snow-cap]) { position: relative; } /* :where để không đè position: sticky của topbar */
@@ -10,6 +10,11 @@
 [data-snow-cap]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: url(frost.svg) no-repeat right top / auto 100%;
   -webkit-mask-image: linear-gradient(to left, #000, transparent 45%); mask-image: linear-gradient(to left, #000, transparent 45%); }
+
+/* Rừng thông chạng vạng: chỉ trang công khai, chỉ nền tối (chữ đen ở nền sáng sẽ không đọc được) */
+@media (prefers-color-scheme: dark) {
+  body.winter { --snow: #d3daf8; background: linear-gradient(rgb(8 8 28 / .35), rgb(8 8 28 / .62) 65%), url(pines.svg) 50% 100% / cover no-repeat, #1c1d4d; background-attachment: fixed; }
+}
 
 .snow-demo { margin: 0; min-height: 100vh; background: #1b1c1e; display: grid; place-items: center; }
 .snow-demo-card { width: min(600px, 90vw); height: 180px; border-radius: 28px; background: #17181a; border: 1px solid #2c2f33; }

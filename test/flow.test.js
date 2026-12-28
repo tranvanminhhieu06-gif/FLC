@@ -27,8 +27,10 @@ const admin = { id: adminId, kind: 'admin' };
 function fl(key, roles) {
   const r = accounts.registerFreelancer({
     full_name: key, dob: '1995-01-01', email: `${key}@t.local`, phone: `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`,
-    password: PASS, password2: PASS, member_code: `${key}.code`, roles, bank_name: 'B', bank_account: '1',
-  }, { cv: fake(`${key}-cv`), id_front: fake(`${key}-f`), id_back: fake(`${key}-b`) });
+    password: PASS, password2: PASS, member_code: `${key}.code`, roles,
+  });
+  accounts.submitVerification(r.id, { bank_name: 'B', bank_account: '1' },
+    { cv: fake(`${key}-cv`), id_front: fake(`${key}-f`), id_back: fake(`${key}-b`) });
   accounts.review(r.id, adminId, { decision: 'approve', roles });
   return { id: r.id, kind: 'freelancer' };
 }
@@ -50,6 +52,43 @@ test('khách chưa được duyệt không gửi được Order', () => {
   accounts.review(cus, adminId, { decision: 'approve' });
   orders.submitOrder(id, cus);
   assert.equal(status(id), 'PENDING_INTAKE');
+});
+
+test('freelancer: đăng ký chưa cần CV/CCCD/ngân hàng, nhưng phải nộp đủ mới được duyệt', () => {
+  const { id } = accounts.registerFreelancer({
+    full_name: 'Mới', dob: '1995-01-01', email: 'moi@t.local', phone: '0988000111', password: PASS, password2: PASS, member_code: 'moi.code', roles: ['PM'],
+  });
+  const docs = { cv: fake('m-cv'), id_front: fake('m-f'), id_back: fake('m-b') };
+  const bank = { bank_name: 'B', bank_account: '1' };
+  const approve = () => accounts.review(id, adminId, { decision: 'approve', roles: ['PM'] });
+  assert.throws(approve, /chưa nộp đủ/);
+  assert.throws(() => accounts.submitVerification(id, bank, { ...docs, id_back: null }), /CCCD/);
+  assert.throws(() => accounts.submitVerification(id, { bank_name: 'B' }, docs), /số tài khoản/);
+  assert.equal(accounts.isVerified(id), false);
+  accounts.review(id, adminId, { decision: 'info', note: 'Thiếu hồ sơ' });
+  accounts.submitVerification(id, bank, docs);
+  assert.equal(db.get('SELECT status FROM users WHERE id = ?', id).status, 'PENDING');
+  assert.throws(() => accounts.submitVerification(id, { bank_name: 'X', bank_account: '9' }, docs), /đã nộp/);
+  approve();
+  assert.equal(db.get('SELECT status FROM users WHERE id = ?', id).status, 'ACTIVE');
+});
+
+test('M&T yêu cầu bổ sung: nộp lại CV/CCCD được, tệp không chọn và ngân hàng giữ nguyên', async () => {
+  const { id } = fl('nop.lai', ['PM']);
+  const profile = () => db.get('SELECT * FROM freelancer_profiles WHERE user_id = ?', id);
+  const before = profile();
+  const input = { bank_name: 'Khác', bank_account: '999' };
+  const none = { cv: null, id_front: null, id_back: null };
+  assert.throws(() => accounts.submitVerification(id, input, { ...none, id_front: fake('nl-f2') }), /đã nộp/);
+  accounts.review(id, adminId, { decision: 'info', note: 'Ảnh CCCD bị mờ' });
+  assert.throws(() => accounts.submitVerification(id, input, none), /ít nhất một tệp/);
+  accounts.submitVerification(id, input, { ...none, id_front: fake('nl-f2') });
+  assert.deepEqual({ ...profile() }, { ...before, id_front_file: 'nl-f2' });
+  assert.equal(db.get('SELECT status FROM users WHERE id = ?', id).status, 'PENDING');
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(fs.existsSync(path.join(files.ROOT, before.id_front_file)), false);
+  assert.equal(fs.existsSync(path.join(files.ROOT, before.cv_file)), true);
+  assert.throws(() => accounts.submitVerification(id, input, { ...none, cv: fake('nl-cv2') }), /đã nộp/);
 });
 
 /** Đưa một Order tới AWAITING_DEPOSIT */
@@ -300,4 +339,16 @@ test('ảnh đại diện: chỉ nhận ảnh thật, thay ảnh thì xóa tệp
     assert.equal(files.resolve(viewer, 'avatar', prj.id), null);
     done();
   }, 50));
+});
+
+test('yêu cầu tư vấn từ trang chủ: kiểm tra đầu vào, lưu, giới hạn gửi', () => {
+  const briefs = require('../src/services/briefs');
+  const ok = { service: briefs.SERVICES[0], budget: briefs.BUDGETS[0], contact: '0901 234 567' };
+  assert.throws(() => briefs.create({ ...ok, contact: 'abc' }, '1.1.1.1'));
+  assert.throws(() => briefs.create({ ...ok, service: 'khác' }, '1.1.1.1'));
+  for (let i = 0; i < 5; i++) briefs.create(ok, '1.1.1.1');
+  assert.throws(() => briefs.create(ok, '1.1.1.1'));
+  assert.equal(briefs.open().length, 5);
+  briefs.done(briefs.open()[0].id);
+  assert.equal(briefs.open().length, 4);
 });

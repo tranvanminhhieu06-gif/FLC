@@ -181,6 +181,14 @@ router.post('/profile', act((req) => {
   return '/fl/profile';
 }, 'Đã cập nhật hồ sơ'));
 
+// Hồ sơ xác minh (multipart: CSRF đi qua query). Không hợp lệ → tệp vừa tải lên bị xóa khỏi kho.
+router.post('/profile/verification', files.receive(['cv', 'id_front', 'id_back'], { imagesOnly: ['id_front', 'id_back'] }), act((req) => {
+  accounts.submitVerification(req.user.id, req.body, {
+    cv: files.pick(req, 'cv'), id_front: files.pick(req, 'id_front'), id_back: files.pick(req, 'id_back'),
+  });
+  return '/fl/profile';
+}, 'Đã nộp hồ sơ xác minh. M&T sẽ kiểm định và báo lại cho bạn.'));
+
 // Ảnh đại diện (multipart: CSRF đi qua query). Giới hạn 2MB, chỉ PNG/JPG/WebP.
 router.post('/profile/avatar', files.receive(['avatar'], { imagesOnly: ['avatar'], maxMB: 2 }), act((req) => {
   const f = files.pick(req, 'avatar');

@@ -77,7 +77,8 @@
         <div class="alert <%= user.status === 'NEEDS_INFO' ? 'info' : user.status === 'PENDING' ? 'warn' : 'danger' %>" role="status">
           <%- icon('shield') %>
           <div><strong>Tài khoản: <%= L.ACCOUNT_STATUS[user.status].label %>.</strong>
-            <%= user.status === 'PENDING' ? 'M&T đang kiểm định hồ sơ. Bạn vẫn có thể ' + (user.kind === 'customer' ? 'tạo bản nháp Order.' : 'cập nhật hồ sơ năng lực.') : (user.status_note || '') %>
+            <% if (user.needsVerification && ['PENDING', 'NEEDS_INFO'].includes(user.status)) { %><%= user.status_note || '' %> Bạn cần <a href="/fl/profile#verify">nộp CV, CCCD và tài khoản ngân hàng</a> để M&amp;T duyệt.<% } else { %>
+            <%= user.status === 'PENDING' ? 'M&T đang kiểm định hồ sơ. Bạn vẫn có thể ' + (user.kind === 'customer' ? 'tạo bản nháp Order.' : 'cập nhật hồ sơ năng lực.') : (user.status_note || '') %><% if (user.kind === 'freelancer' && user.status === 'NEEDS_INFO') { %> <a href="/fl/profile#verify">Nộp lại CV, CCCD</a><% } %><% } %>
           </div>
         </div>
       <% } %>

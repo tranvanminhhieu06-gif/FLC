@@ -1,5 +1,38 @@
 <%- include('../partials/app-start') %>
 <div class="page-head"><div class="row" style="gap: var(--sp-4); align-items: center"><%- include('../partials/avatar', { person: user, size: 64 }) %><div><h1>Hồ sơ năng lực</h1><p class="muted"><span class="mono"><%= user.code %></span> · mã thành viên <span class="mono"><%= profile.member_code %></span> · <%- badge(L.ACCOUNT_STATUS, user.status) %></p></div></div></div>
+<% const resubmit = !user.needsVerification && user.status === 'NEEDS_INFO'; const req = resubmit ? '' : 'required'; const star = resubmit ? '' : '<span class="req" aria-hidden="true">*</span>'; %>
+<% if (user.needsVerification || resubmit) { %>
+<form class="card verify-card" id="verify" method="post" action="/fl/profile/verification?_csrf=<%= csrf() %>" enctype="multipart/form-data">
+  <% if (resubmit) { %>
+  <h2>Nộp lại CV, CCCD</h2>
+  <p class="muted">Chỉ chọn tệp cần thay, tệp còn lại giữ nguyên. Thông tin ngân hàng không đổi. Nếu cần sửa cả kỹ năng, kinh nghiệm thì nộp tệp trước.</p>
+  <% } else { %>
+  <h2>Nộp hồ sơ xác minh</h2>
+  <p class="muted">M&amp;T cần đủ các thông tin này mới duyệt được tài khoản. Ảnh CCCD và số tài khoản chỉ M&amp;T xem được.</p>
+  <% } %>
+  <div class="field">
+    <label for="f_cv">CV <%- star %></label>
+    <input class="input" id="f_cv" type="file" name="cv" accept=".pdf,.doc,.docx,image/png,image/jpeg,image/webp" <%- req %> aria-describedby="cv-hint">
+    <span class="hint" id="cv-hint">PDF, Word hoặc ảnh, tối đa 25MB</span>
+  </div>
+  <div class="form-grid">
+    <div class="field">
+      <label for="f_id_front">CCCD mặt trước <%- star %></label>
+      <input class="input" id="f_id_front" type="file" name="id_front" accept="image/png,image/jpeg,image/webp" <%- req %>>
+    </div>
+    <div class="field">
+      <label for="f_id_back">CCCD mặt sau <%- star %></label>
+      <input class="input" id="f_id_back" type="file" name="id_back" accept="image/png,image/jpeg,image/webp" <%- req %>>
+    </div>
+    <% if (!resubmit) { %>
+    <%- include('../partials/field', { name: 'bank_name', label: 'Ngân hàng', required: true }) %>
+    <%- include('../partials/field', { name: 'bank_account', label: 'Số tài khoản', required: true, attrs: 'inputmode="numeric" autocomplete="off"' }) %>
+    <% } %>
+  </div>
+  <% if (!resubmit) { %><%- include('../partials/field', { name: 'bank_holder', label: 'Chủ tài khoản', hint: 'Để trống nếu trùng họ tên' }) %><% } %>
+  <button class="btn btn-primary" type="submit"><%= resubmit ? 'Nộp lại cho M&T' : 'Nộp hồ sơ cho M&T' %></button>
+</form>
+<% } %>
 <div class="split">
   <div class="stack">
     <div class="card" id="avatar">
@@ -55,9 +88,10 @@
         <dt>Ngày sinh</dt><dd><%= fmt.date(profile.dob) %></dd>
         <dt>Gmail</dt><dd><%= user.email %></dd>
         <dt>Điện thoại</dt><dd><%= user.phone %></dd>
+        <% if (user.needsVerification) { %><dt>CV, CCCD, ngân hàng</dt><dd><a href="#verify">Chưa nộp</a></dd><% } else { %>
         <dt>Ngân hàng</dt><dd><%= profile.bank_name %> · ****<%= String(profile.bank_account || '').slice(-4) %></dd>
         <dt>CV</dt><dd><a href="/files/profile/<%= user.id %>/cv">Xem CV</a></dd>
-        <dt>CCCD</dt><dd class="muted">Đã nộp (chỉ M&amp;T xem)</dd>
+        <dt>CCCD</dt><dd class="muted">Đã nộp (chỉ M&amp;T xem)</dd><% } %>
       </dl>
       <p class="small muted" style="margin-top: var(--sp-3)">Cần đổi thông tin ngân hàng hoặc CCCD? Gửi yêu cầu tới M&amp;T để được xác minh lại.</p>
     </div>

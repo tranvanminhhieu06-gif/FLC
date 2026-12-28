@@ -78,3 +78,42 @@ window.addEventListener('pointermove', (e) => {
   document.body.style.setProperty('--my', `${e.clientY}px`);
 }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => document.body.style.removeProperty('--mx'));
+
+// Trang chủ: lọc gói dịch vụ, và chọn gói thì điền sẵn hạng mục trong form tư vấn
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-filter]');
+  if (tab) {
+    document.querySelectorAll('[data-filter]').forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
+    document.querySelectorAll('[data-category]').forEach((c) => {
+      c.hidden = tab.dataset.filter !== 'all' && c.dataset.category !== tab.dataset.filter;
+    });
+  }
+  const card = e.target.closest('[data-service]');
+  const select = document.getElementById('service');
+  if (card && select) select.value = card.dataset.service;
+});
+
+// Hiện / ẩn mật khẩu
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-toggle-password]');
+  if (!btn) return;
+  const input = document.getElementById(btn.dataset.togglePassword);
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.textContent = show ? 'Ẩn' : 'Hiện';
+  btn.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+});
+
+// Đăng ký: báo lỗi ngay trên trang trước khi gửi. Máy chủ vẫn kiểm tra lại.
+document.querySelectorAll('form[data-signup]').forEach((form) => {
+  const { email, phone, password, password2 } = form.elements;
+  const roles = [...form.querySelectorAll('[name="roles"]')];
+  const check = () => {
+    password2.setCustomValidity(password2.value && password2.value !== password.value ? 'Mật khẩu nhập lại không khớp' : '');
+    if (!email.required) email.setCustomValidity(email.value || phone.value ? '' : 'Cần Gmail hoặc số điện thoại');
+    roles[0]?.setCustomValidity(roles.some((r) => r.checked) ? '' : 'Chọn ít nhất một vai trò');
+  };
+  form.addEventListener('input', check);
+  check();
+  form.querySelector('[aria-invalid="true"]')?.focus();
+});

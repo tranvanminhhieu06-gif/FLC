@@ -12,7 +12,7 @@ FLC là nền tảng kết nối **Khách hàng** với **mạng lưới Freelan
 
 | Nhóm | Yêu cầu |
 |---|---|
-| Tài khoản | Customer đăng ký bằng SĐT hoặc Gmail + mật khẩu. Freelancer đăng ký đủ hồ sơ (họ tên, ngày sinh, SĐT, Gmail, mật khẩu, CV, CCCD 2 mặt, số tài khoản, mã thành viên tự đặt, sản phẩm đã làm, kỹ năng). Admin duyệt / yêu cầu bổ sung / từ chối / tạm dừng. |
+| Tài khoản | Customer đăng ký bằng SĐT hoặc Gmail + mật khẩu. Freelancer đăng ký bằng họ tên, ngày sinh, SĐT, Gmail, mật khẩu, mã thành viên tự đặt, vai trò, sản phẩm đã làm, kỹ năng; sau khi đăng nhập mới nộp CV, CCCD 2 mặt và số tài khoản. Chưa nộp đủ thì Admin không duyệt được. Khi bị yêu cầu bổ sung, freelancer nộp lại được CV/CCCD (không đổi được ngân hàng). Admin duyệt / yêu cầu bổ sung / từ chối / tạm dừng. |
 | Mã tự sinh | `CUS1…`, `FL1…`, `ORD1…`, `PROJ1…`, sinh tuần tự, không trùng, không tái sử dụng. |
 | Order | Đăng Order (có bản nháp), đính kèm tệp. Thông tin hóa đơn chỉ Admin xem được. Order đi qua các trạng thái ở mục 3. |
 | Báo giá & hợp đồng | Báo giá có nhiều phiên bản. Khách xác nhận báo giá. Hợp đồng ghi giá trị, tỷ lệ cọc và số tiền phải thu. |

@@ -2,25 +2,28 @@
 const express = require('express');
 const db = require('../db');
 const accounts = require('../services/accounts');
-const files = require('../services/files');
-const { flash, requireLogin, back } = require('../middleware');
+const briefs = require('../services/briefs');
+const { flash, requireLogin, back, act } = require('../middleware');
 const { audit } = require('../services/core');
 
 const router = express.Router();
 
 function home(user) {
   if (!user) return '/';
+  if (user.kind === 'freelancer' && !accounts.isVerified(user.id)) return '/fl/profile#verify';
   return { admin: '/admin', freelancer: '/fl', customer: '/customer' }[user.kind];
 }
 /** Chỉ cho phép redirect nội bộ */
 const safeNext = (n) => (typeof n === 'string' && /^\/(?!\/)/.test(n) ? n : null);
 
 router.get('/', (req, res) => {
-  const stats = db.get(
-    "SELECT (SELECT COUNT(*) FROM users WHERE kind = 'freelancer' AND status = 'ACTIVE') AS freelancers, (SELECT COUNT(*) FROM orders WHERE status IN ('COMPLETED','CLOSED')) AS done",
-  );
-  res.render('public/home', { title: 'FLC — Nền tảng kết nối dịch vụ minh bạch', stats });
+  res.render('public/home', { title: 'FLC — Nền tảng kết nối dịch vụ minh bạch', briefs });
 });
+
+router.post('/brief', act((req) => {
+  briefs.create(req.body, req.ip);
+  return '/#quick-order';
+}, 'Đã ghi nhận yêu cầu. Đội ngũ Sales FLC sẽ liên hệ với bạn.'));
 
 router.get('/login', (req, res) => {
   if (req.user) return res.redirect(home(req.user));
@@ -72,25 +75,19 @@ router.post('/register/customer', (req, res, next) => {
 const renderFl = (req, res, errors) => res.status(422).render('public/register-freelancer', {
   title: 'Đăng ký Freelancer · FLC', v: { ...req.body, roles: [].concat(req.body?.roles || []) }, errors,
 });
-// Lỗi tệp → hiển thị lại form với dữ liệu đã nhập; hồ sơ không hợp lệ → ảnh CCCD/CV bị xóa khỏi kho
-const flUpload = files.receive(['cv', 'id_front', 'id_back'], { imagesOnly: ['id_front', 'id_back'] },
-  (req, res, msg) => renderFl(req, res, { upload: msg }));
 
 router.get('/register/freelancer', (req, res) => res.render('public/register-freelancer', {
   title: 'Đăng ký Freelancer · FLC', v: { roles: [] }, errors: {},
 }));
 
-router.post('/register/freelancer', flUpload, (req, res, next) => {
-  const result = accounts.registerFreelancer(req.body, {
-    cv: files.pick(req, 'cv'), id_front: files.pick(req, 'id_front'), id_back: files.pick(req, 'id_back'),
-  });
+router.post('/register/freelancer', (req, res, next) => {
+  const result = accounts.registerFreelancer(req.body);
   if (result.errors) return renderFl(req, res, result.errors);
-  files.keep(req);
   req.session.regenerate((e) => {
     if (e) return next(e);
     req.session.uid = result.id;
-    flash(req, 'success', `Đã gửi hồ sơ. Mã tài khoản: ${result.code}. Hồ sơ đang chờ M&T kiểm định.`);
-    res.redirect('/fl/profile');
+    flash(req, 'success', `Đăng ký thành công. Mã tài khoản: ${result.code}. Hãy nộp hồ sơ xác minh để M&T duyệt.`);
+    res.redirect('/fl/profile#verify');
   });
 });
 

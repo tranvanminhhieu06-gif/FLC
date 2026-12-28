@@ -61,9 +61,11 @@ function freelancer(key, fullName, roles, extra = {}) {
     full_name: fullName, dob: '1996-05-12', phone: extra.phone, email: `${key}@demo.local`,
     password: PASS, password2: PASS, member_code: extra.member || key.replace(/\d/g, '') + '.flc' + (key.match(/\d/)?.[0] || ''),
     roles, skills: extra.skills, experience: extra.exp || '3 năm làm việc tự do', portfolio: extra.portfolio || 'https://portfolio.demo.local',
-    service_types: extra.services || ['Thiết kế website'], bank_name: 'Vietcombank', bank_account: extra.bank || '0011001234567',
-  }, { cv: sample('cv.pdf'), id_front: sample('cccd-truoc.jpg'), id_back: sample('cccd-sau.jpg') });
+    service_types: extra.services || ['Thiết kế website'],
+  });
   if (r.errors) throw new Error(`${key}: ${JSON.stringify(r.errors)}`);
+  accounts.submitVerification(r.id, { bank_name: 'Vietcombank', bank_account: extra.bank || '0011001234567' },
+    { cv: sample('cv.pdf'), id_front: sample('cccd-truoc.jpg'), id_back: sample('cccd-sau.jpg') });
   return r.id;
 }
 const fl = {

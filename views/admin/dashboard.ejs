@@ -45,6 +45,18 @@
     <% for (const r of [30, 90, 365]) { %><a class="btn btn-sm <%= range === r ? 'btn-primary' : 'btn-secondary' %>" href="?range=<%= r %>" <%- range === r ? 'aria-current="page"' : '' %>><%= r === 365 ? '12 tháng' : r + ' ngày' %></a><% } %>
   </nav>
 </div>
+<% if (briefs.length) { %>
+<div class="card flush" style="margin-bottom: var(--sp-6)">
+  <div class="card-head"><h2>Yêu cầu tư vấn từ trang chủ (<%= briefs.length %>)</h2></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Liên hệ</th><th>Hạng mục</th><th>Ngân sách</th><th>Gửi lúc (UTC)</th><th></th></tr></thead>
+    <tbody><% for (const b of briefs) { %>
+      <tr><td><strong><%= b.contact %></strong></td><td><%= b.service %></td><td><%= b.budget %></td><td class="nowrap"><%= b.created_at %></td>
+        <td><form method="post" action="/admin/briefs/<%= b.id %>/done"><input type="hidden" name="_csrf" value="<%= csrf() %>"><button class="btn btn-secondary btn-sm">Đã liên hệ</button></form></td></tr>
+    <% } %></tbody>
+  </table></div>
+</div>
+<% } %>
 
 <!-- KPI -->
 <div class="grid grid-4" style="margin-bottom: var(--sp-6)">

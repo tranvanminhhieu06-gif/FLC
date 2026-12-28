@@ -13,6 +13,7 @@ const { fail } = require('../services/core');
 const { ROLES, RATE_KEYS } = require('../lib/labels');
 const { requireKind, act } = require('../middleware');
 
+const briefs = require('../services/briefs');
 const router = express.Router();
 router.use(requireKind('admin'));
 
@@ -21,8 +22,13 @@ const readRates = (body) => Object.fromEntries(RATE_KEYS.map((k) => [k, Math.rou
 
 router.get('/', (req, res) => {
   const range = ['30', '90', '365'].includes(req.query.range) ? Number(req.query.range) : 90;
-  res.render('admin/dashboard', { title: 'Bảng điều khiển M&T', range, d: reports.dashboard(range) });
+  res.render('admin/dashboard', { title: 'Bảng điều khiển M&T', range, d: reports.dashboard(range), briefs: briefs.open() });
 });
+
+router.post('/briefs/:id/done', act((req) => {
+  briefs.done(Number(req.params.id));
+  return '/admin';
+}, 'Đã đánh dấu yêu cầu là đã liên hệ.'));
 
 /* ---------- Tài khoản ---------- */
 

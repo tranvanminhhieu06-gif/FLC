@@ -1,27 +1,29 @@
 <%- include('../partials/public-start') %>
 <main class="auth-wrap" id="main">
-  <div class="card auth-card">
+  <div class="card auth-card login-card">
     <h1>Đăng nhập</h1>
-    <p class="muted">Dùng Gmail hoặc số điện thoại đã đăng ký.</p>
-    <% if (locals.error) { %><div class="alert danger" role="alert"><%- icon('alert') %><div><%= error %></div></div><% } %>
-    <form method="post" action="/login" novalidate>
+    <% if (locals.error) { %><div class="alert danger" role="alert" id="login-error"><%- icon('alert') %><div><%= error %>. Kiểm tra lại Gmail, số điện thoại hoặc mật khẩu.</div></div><% } %>
+    <form method="post" action="/login">
       <input type="hidden" name="_csrf" value="<%= csrf() %>">
       <% if (next) { %><input type="hidden" name="next" value="<%= next %>"><% } %>
       <div class="field">
         <label for="identifier">Gmail hoặc số điện thoại</label>
-        <input class="input" id="identifier" name="identifier" value="<%= identifier %>" autocomplete="username" required autofocus>
+        <input class="input" id="identifier" name="identifier" value="<%= identifier %>" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" required <%- identifier ? '' : 'autofocus' %>>
       </div>
       <div class="field">
         <label for="password">Mật khẩu</label>
-        <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+        <div class="password-box">
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="go" required <%- identifier ? 'autofocus' : '' %> <%- locals.error ? 'aria-describedby="login-error"' : '' %>>
+          <button class="password-toggle" type="button" data-toggle-password="password" aria-label="Hiện mật khẩu">Hiện</button>
+        </div>
       </div>
-      <div class="field">
-        <label class="check" style="border:0; background:transparent; padding:0"><input type="checkbox" name="remember" value="1" <%- locals.remember ? 'checked' : '' %> aria-describedby="remember-hint"> Ghi nhớ đăng nhập</label>
-        <p class="small muted" id="remember-hint" style="margin:2px 0 0">Giữ đăng nhập 30 ngày trên trình duyệt này. Không chọn nếu dùng máy chung.</p>
-      </div>
+      <label class="login-remember">
+        <input type="checkbox" name="remember" value="1" <%- locals.remember ? 'checked' : '' %> aria-describedby="remember-hint">
+        <span>Ghi nhớ đăng nhập 30 ngày<small id="remember-hint">Không chọn nếu dùng máy chung</small></span>
+      </label>
       <button class="btn btn-primary btn-block" type="submit">Đăng nhập</button>
     </form>
-    <p class="small muted" style="margin-top: var(--sp-4)">Chưa có tài khoản? <a href="/register">Đăng ký</a></p>
+    <p class="login-alt">Chưa có tài khoản? <a href="/register">Đăng ký</a></p>
   </div>
 </main>
 <%- include('../partials/public-end') %>

@@ -59,8 +59,8 @@ function registerCustomer(input) {
   });
 }
 
-/** Bước 1 — Freelancer: hồ sơ đầy đủ + chọn một hoặc nhiều vai trò */
-function registerFreelancer(input, files) {
+/** Bước 1 — Freelancer: thông tin cá nhân + chọn một hoặc nhiều vai trò. CV, CCCD, ngân hàng nộp sau khi đăng nhập (submitVerification) */
+function registerFreelancer(input) {
   const email = normEmail(input.email);
   const phone = normPhone(input.phone);
   const errors = checkCredentials({ email, phone, pass: input.password });
@@ -71,11 +71,8 @@ function registerFreelancer(input, files) {
   if (!input.dob) errors.dob = 'Cần ngày sinh';
   if (!MEMBER_RE.test(input.member_code || '')) errors.member_code = '3–32 ký tự: chữ, số, dấu . _ -';
   else if (db.get('SELECT 1 FROM freelancer_profiles WHERE lower(member_code) = lower(?)', input.member_code)) errors.member_code = 'Mã thành viên đã có người dùng';
-  if (!input.bank_account || !input.bank_name) errors.bank_account = 'Cần ngân hàng và số tài khoản';
   const roles = [].concat(input.roles || []).filter((r) => FREELANCER_ROLES.includes(r));
   if (!roles.length) errors.roles = 'Chọn ít nhất một vai trò';
-  if (!files.cv) errors.cv = 'Cần tải lên CV';
-  if (!files.id_front || !files.id_back) errors.id_front = 'Cần ảnh CCCD mặt trước và mặt sau';
   if (Object.keys(errors).length) return { errors };
   return db.tx(() => {
     const code = nextCode('FL');
@@ -85,17 +82,56 @@ function registerFreelancer(input, files) {
     );
     const id = r.lastInsertRowid;
     db.run(
-      `INSERT INTO freelancer_profiles (user_id, dob, member_code, skills, experience, portfolio, service_types, bank_name, bank_account, bank_holder, cv_file, id_front_file, id_back_file)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO freelancer_profiles (user_id, dob, member_code, skills, experience, portfolio, service_types)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       id, input.dob, input.member_code, input.skills, input.experience, input.portfolio,
-      [].concat(input.service_types || []).join(', '), input.bank_name, input.bank_account, input.bank_holder || input.full_name,
-      files.cv.path, files.id_front.path, files.id_back.path,
+      [].concat(input.service_types || []).join(', '),
     );
     for (const role of roles) db.run('INSERT INTO user_roles (user_id, role) VALUES (?, ?)', id, role);
     audit(id, 'user.register', 'user', id, { after: { code, kind: 'freelancer', roles } });
-    notifyAdmins(`Hồ sơ freelancer mới chờ duyệt: ${code} (${roles.join(', ')})`, `/admin/accounts/${id}`);
+    notifyAdmins(`Freelancer mới đăng ký: ${code} (${roles.join(', ')}), chưa nộp hồ sơ xác minh`, `/admin/accounts/${id}`);
     return { id, code };
   });
+}
+
+/** Freelancer đã nộp đủ CV, CCCD và tài khoản ngân hàng chưa */
+function isVerified(userId) {
+  const p = db.get('SELECT * FROM freelancer_profiles WHERE user_id = ?', userId);
+  return Boolean(p && p.cv_file && p.id_front_file && p.id_back_file && p.bank_name && p.bank_account);
+}
+
+/**
+ * Freelancer nộp hồ sơ xác minh sau khi đăng nhập: lần đầu cần đủ CV, CCCD, ngân hàng.
+ * Khi M&T yêu cầu bổ sung: nộp lại CV/CCCD, tệp không chọn thì giữ bản cũ; ngân hàng không đổi được ở đây.
+ */
+function submitVerification(userId, input, files) {
+  const u = db.get('SELECT * FROM users WHERE id = ?', userId);
+  const old = db.get('SELECT * FROM freelancer_profiles WHERE user_id = ?', userId);
+  const again = isVerified(userId);
+  if (again && u.status !== 'NEEDS_INFO') fail('Hồ sơ xác minh đã nộp. Cần thay đổi, vui lòng liên hệ M&T.');
+  let bank = [old.bank_name, old.bank_account, old.bank_holder];
+  if (again) {
+    if (!files.cv && !files.id_front && !files.id_back) fail('Chọn ít nhất một tệp để nộp lại');
+  } else {
+    bank = [input.bank_name, input.bank_account, input.bank_holder].map((v) => String(v || '').trim());
+    if (!files.cv) fail('Cần tải lên CV');
+    if (!files.id_front || !files.id_back) fail('Cần ảnh CCCD mặt trước và mặt sau');
+    if (!bank[0] || !bank[1]) fail('Cần ngân hàng và số tài khoản');
+    bank[2] ||= u.full_name;
+  }
+  db.tx(() => {
+    db.run('UPDATE freelancer_profiles SET cv_file = ?, id_front_file = ?, id_back_file = ?, bank_name = ?, bank_account = ?, bank_holder = ? WHERE user_id = ?',
+      files.cv?.path ?? old.cv_file, files.id_front?.path ?? old.id_front_file, files.id_back?.path ?? old.id_back_file, ...bank, userId);
+    if (u.status === 'NEEDS_INFO') db.run("UPDATE users SET status = 'PENDING' WHERE id = ?", userId);
+    const sent = Object.keys(files).filter((k) => files[k]);
+    audit(userId, again ? 'user.verification_resubmit' : 'user.verification_submit', 'user', userId, { after: { files: sent } });
+    notifyAdmins(again ? `${u.code} đã nộp lại CV/CCCD` : `Hồ sơ freelancer chờ duyệt: ${u.code}`, `/admin/accounts/${userId}`);
+  });
+  // Tệp bị thay thế: xóa khỏi kho sau khi ghi CSDL, không để lại CCCD mồ côi
+  const { absolute } = require('./files');
+  for (const [key, col] of [['cv', 'cv_file'], ['id_front', 'id_front_file'], ['id_back', 'id_back_file']]) {
+    if (files[key] && old[col]) require('node:fs').unlink(absolute(old[col]), () => {});
+  }
 }
 
 function login(identifier, pass) {
@@ -114,6 +150,7 @@ function review(userId, adminId, { decision, note, roles }) {
   db.tx(() => {
     const u = db.get('SELECT * FROM users WHERE id = ?', userId);
     if (!u || u.kind === 'admin') fail('Không tìm thấy tài khoản', 404);
+    if (decision === 'approve' && u.kind === 'freelancer' && !isVerified(userId)) fail('Freelancer chưa nộp đủ CV, CCCD và tài khoản ngân hàng nên chưa thể duyệt');
     db.run("UPDATE users SET status = ?, status_note = ?, approved_by = ?, approved_at = datetime('now') WHERE id = ?", status, note || null, adminId, userId);
     if (u.kind === 'freelancer') {
       const granted = new Set([].concat(roles || []));
@@ -149,4 +186,4 @@ function setAvatar(userId, stored) {
   if (before && before !== stored) require('node:fs').unlink(files.absolute(before), () => {});
 }
 
-module.exports = { registerCustomer, registerFreelancer, login, review, requestRole, setAvatar, normEmail, normPhone };
+module.exports = { registerCustomer, registerFreelancer, isVerified, submitVerification, login, review, requestRole, setAvatar, normEmail, normPhone };

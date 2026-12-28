@@ -6,8 +6,10 @@
   <label for="<%= fid %>"><%= label %><% if (locals.required) { %> <span class="req" aria-hidden="true">*</span><% } %></label>
   <% if (locals.type === 'textarea') { %>
     <textarea class="textarea" id="<%= fid %>" name="<%= name %>" <%- locals.required ? 'required' : '' %> <%- err ? 'aria-invalid="true" aria-describedby="' + fid + '_e"' : '' %> <%- locals.attrs || '' %>><%= locals.value ?? '' %></textarea>
-  <% } else { %>
+  <% } else { const pw = locals.type === 'password'; %>
+    <% if (pw) { %><div class="password-box"><% } %>
     <input class="input" id="<%= fid %>" name="<%= name %>" type="<%= locals.type || 'text' %>" value="<%= locals.value ?? '' %>" <%- locals.required ? 'required' : '' %> <%- err ? 'aria-invalid="true" aria-describedby="' + fid + '_e"' : '' %> <%- locals.attrs || '' %>>
+    <% if (pw) { %><button class="password-toggle" type="button" data-toggle-password="<%= fid %>" aria-label="Hiện mật khẩu">Hiện</button></div><% } %>
   <% } %>
   <% if (err) { %><span class="error" id="<%= fid %>_e"><%= err %></span><% } else if (locals.hint) { %><span class="hint"><%= hint %></span><% } %>
 </div>

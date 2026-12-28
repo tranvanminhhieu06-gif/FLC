@@ -18,7 +18,7 @@
           <dt>Kỹ năng</dt><dd><%= fl.skills || '—' %></dd>
           <dt>Kinh nghiệm</dt><dd style="white-space:pre-line"><%= fl.experience || '—' %></dd>
           <dt>Sản phẩm đã làm</dt><dd style="white-space:pre-line"><%= fl.portfolio || '—' %></dd>
-          <dt><%- icon('lock') %> Ngân hàng</dt><dd><%= fl.bank_name %> · <span class="mono"><%= fl.bank_account %></span> · <%= fl.bank_holder %></dd>
+          <dt><%- icon('lock') %> Ngân hàng</dt><dd><% if (fl.bank_account) { %><%= fl.bank_name %> · <span class="mono"><%= fl.bank_account %></span> · <%= fl.bank_holder %><% } else { %>Chưa nộp<% } %></dd>
         <% } %>
         <% if (cu) { %>
           <dt>Doanh nghiệp</dt><dd><%= cu.company || '—' %></dd>
@@ -32,11 +32,12 @@
     <% if (fl) { %>
     <div class="card">
       <h2>Hồ sơ xác minh <span class="small muted">(chỉ M&amp;T xem)</span></h2>
+      <% if (!fl.cv_file) { %><p class="muted" style="margin:0">Freelancer chưa nộp CV, CCCD và tài khoản ngân hàng. Chưa thể duyệt.</p><% } else { %>
       <div class="row">
         <a class="btn btn-secondary btn-sm" href="/files/profile/<%= u.id %>/cv" target="_blank" rel="noopener"><%- icon('file') %>CV</a>
         <a class="btn btn-secondary btn-sm" href="/files/profile/<%= u.id %>/id_front" target="_blank" rel="noopener"><%- icon('eye') %>CCCD mặt trước</a>
         <a class="btn btn-secondary btn-sm" href="/files/profile/<%= u.id %>/id_back" target="_blank" rel="noopener"><%- icon('eye') %>CCCD mặt sau</a>
-      </div>
+      </div><% } %>
     </div>
     <% } %>
     <div class="card flush">

@@ -2,6 +2,7 @@
 const crypto = require('node:crypto');
 const db = require('./db');
 const { FlowError } = require('./services/core');
+const accounts = require('./services/accounts');
 const fmt = require('./lib/fmt');
 const labels = require('./lib/labels');
 const { icon } = require('./lib/icons');
@@ -23,6 +24,7 @@ function loadUser(req, res, next) {
       const roles = db.all('SELECT role, status FROM user_roles WHERE user_id = ?', u.id);
       u.roles = roles.filter((r) => r.status === 'ACTIVE').map((r) => r.role);
       u.allRoles = roles;
+      u.needsVerification = u.kind === 'freelancer' && !accounts.isVerified(u.id);
       u.unread = db.get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL', u.id).n;
       req.user = u;
     }

@@ -70,6 +70,15 @@ CREATE TABLE IF NOT EXISTS leads (
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS briefs (
+  id          INTEGER PRIMARY KEY,
+  service     TEXT NOT NULL,
+  budget      TEXT NOT NULL,
+  contact     TEXT NOT NULL,
+  done_at     TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS orders (
   id                       INTEGER PRIMARY KEY,
   code                     TEXT UNIQUE,
