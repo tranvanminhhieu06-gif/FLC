@@ -50,6 +50,7 @@ function submitOrder(orderId, customerId) {
       notify(o.referrer_id, `Khách bạn giới thiệu vừa gửi ${o.code}`, '/fl/referrals');
     }
     notifyRole('SALES', `Order mới chờ tiếp nhận: ${o.code} — ${o.title}`, '/fl/opportunities');
+    notifyAdmins(`Order mới: ${o.code} — ${o.title}`, `/orders/${orderId}`);
   });
 }
 

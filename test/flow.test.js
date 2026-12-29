@@ -54,7 +54,7 @@ test('khách chưa được duyệt không gửi được Order', () => {
   assert.equal(status(id), 'PENDING_INTAKE');
 });
 
-test('freelancer: đăng ký chưa cần CV/CCCD/ngân hàng, nhưng phải nộp đủ mới được duyệt', () => {
+test('freelancer: đăng ký chưa cần CV/ngân hàng, nhưng phải nộp đủ mới được duyệt', () => {
   const { id } = accounts.registerFreelancer({
     full_name: 'Mới', dob: '1995-01-01', email: 'moi@t.local', phone: '0988000111', password: PASS, password2: PASS, member_code: 'moi.code', roles: ['PM'],
   });
@@ -71,6 +71,24 @@ test('freelancer: đăng ký chưa cần CV/CCCD/ngân hàng, nhưng phải nộ
   assert.throws(() => accounts.submitVerification(id, { bank_name: 'X', bank_account: '9' }, docs), /đã nộp/);
   approve();
   assert.equal(db.get('SELECT status FROM users WHERE id = ?', id).status, 'ACTIVE');
+});
+
+test('freelancer không nộp CCCD vẫn được xác minh và duyệt; nộp CCCD thì phải đủ hai mặt', () => {
+  const { id } = accounts.registerFreelancer({
+    full_name: 'Không CCCD', dob: '1995-01-01', email: 'kc@t.local', phone: '0988000222', password: PASS, password2: PASS, member_code: 'kc.code', roles: ['PM'],
+  });
+  const bank = { bank_name: 'B', bank_account: '1' };
+  assert.throws(() => accounts.submitVerification(id, bank, { cv: fake('kc-cv'), id_front: fake('kc-f') }), /đủ mặt trước và mặt sau/);
+  accounts.submitVerification(id, bank, { cv: fake('kc-cv') });
+  assert.equal(accounts.isVerified(id), true);
+  accounts.review(id, adminId, { decision: 'approve', roles: ['PM'] });
+  assert.equal(db.get('SELECT status FROM users WHERE id = ?', id).status, 'ACTIVE');
+});
+
+test('gửi Order báo cho Admin', () => {
+  const before = db.get("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND title LIKE 'Order mới:%'", adminId).n;
+  orders.submitOrder(newOrder(), cus);
+  assert.equal(db.get("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND title LIKE 'Order mới:%'", adminId).n, before + 1);
 });
 
 test('M&T yêu cầu bổ sung: nộp lại CV/CCCD được, tệp không chọn và ngân hàng giữ nguyên', async () => {

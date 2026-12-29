@@ -94,14 +94,14 @@ function registerFreelancer(input) {
   });
 }
 
-/** Freelancer đã nộp đủ CV, CCCD và tài khoản ngân hàng chưa */
+/** Freelancer đã nộp CV và tài khoản ngân hàng chưa. CCCD không bắt buộc ở giai đoạn đầu (nộp thì phải đủ hai mặt) */
 function isVerified(userId) {
   const p = db.get('SELECT * FROM freelancer_profiles WHERE user_id = ?', userId);
-  return Boolean(p && p.cv_file && p.id_front_file && p.id_back_file && p.bank_name && p.bank_account);
+  return Boolean(p && p.cv_file && p.bank_name && p.bank_account);
 }
 
 /**
- * Freelancer nộp hồ sơ xác minh sau khi đăng nhập: lần đầu cần đủ CV, CCCD, ngân hàng.
+ * Freelancer nộp hồ sơ xác minh sau khi đăng nhập: lần đầu cần CV và ngân hàng, CCCD tùy chọn.
  * Khi M&T yêu cầu bổ sung: nộp lại CV/CCCD, tệp không chọn thì giữ bản cũ; ngân hàng không đổi được ở đây.
  */
 function submitVerification(userId, input, files) {
@@ -115,7 +115,7 @@ function submitVerification(userId, input, files) {
   } else {
     bank = [input.bank_name, input.bank_account, input.bank_holder].map((v) => String(v || '').trim());
     if (!files.cv) fail('Cần tải lên CV');
-    if (!files.id_front || !files.id_back) fail('Cần ảnh CCCD mặt trước và mặt sau');
+    if (!files.id_front !== !files.id_back) fail('Ảnh CCCD cần đủ mặt trước và mặt sau, hoặc bỏ trống cả hai');
     if (!bank[0] || !bank[1]) fail('Cần ngân hàng và số tài khoản');
     bank[2] ||= u.full_name;
   }
@@ -150,7 +150,7 @@ function review(userId, adminId, { decision, note, roles }) {
   db.tx(() => {
     const u = db.get('SELECT * FROM users WHERE id = ?', userId);
     if (!u || u.kind === 'admin') fail('Không tìm thấy tài khoản', 404);
-    if (decision === 'approve' && u.kind === 'freelancer' && !isVerified(userId)) fail('Freelancer chưa nộp đủ CV, CCCD và tài khoản ngân hàng nên chưa thể duyệt');
+    if (decision === 'approve' && u.kind === 'freelancer' && !isVerified(userId)) fail('Freelancer chưa nộp đủ CV và tài khoản ngân hàng nên chưa thể duyệt');
     db.run("UPDATE users SET status = ?, status_note = ?, approved_by = ?, approved_at = datetime('now') WHERE id = ?", status, note || null, adminId, userId);
     if (u.kind === 'freelancer') {
       const granted = new Set([].concat(roles || []));

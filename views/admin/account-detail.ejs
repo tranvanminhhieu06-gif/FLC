@@ -32,11 +32,13 @@
     <% if (fl) { %>
     <div class="card">
       <h2>Hồ sơ xác minh <span class="small muted">(chỉ M&amp;T xem)</span></h2>
-      <% if (!fl.cv_file) { %><p class="muted" style="margin:0">Freelancer chưa nộp CV, CCCD và tài khoản ngân hàng. Chưa thể duyệt.</p><% } else { %>
+      <% if (!fl.cv_file) { %><p class="muted" style="margin:0">Freelancer chưa nộp CV và tài khoản ngân hàng. Chưa thể duyệt.</p><% } else { %>
       <div class="row">
         <a class="btn btn-secondary btn-sm" href="/files/profile/<%= u.id %>/cv" target="_blank" rel="noopener"><%- icon('file') %>CV</a>
+        <% if (fl.id_front_file && fl.id_back_file) { %>
         <a class="btn btn-secondary btn-sm" href="/files/profile/<%= u.id %>/id_front" target="_blank" rel="noopener"><%- icon('eye') %>CCCD mặt trước</a>
         <a class="btn btn-secondary btn-sm" href="/files/profile/<%= u.id %>/id_back" target="_blank" rel="noopener"><%- icon('eye') %>CCCD mặt sau</a>
+        <% } else { %><span class="small muted">Chưa nộp CCCD (không bắt buộc)</span><% } %>
       </div><% } %>
     </div>
     <% } %>
