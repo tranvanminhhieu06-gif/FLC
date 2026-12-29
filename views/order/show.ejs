@@ -535,7 +535,13 @@
   <% if (can.cancel) { %>
     <details class="disclose"><summary>Hủy Order</summary>
       <form method="post" action="<%= base %>/cancel"><%- C %>
-        <%- include('../partials/field', { name: 'reason', label: 'Lý do', required: can.cancelNeedsReason }) %>
+        <% if (fin.collected > 0) { %>
+        <fieldset class="field"><legend class="label">Order đã thu <%= fmt.vnd(fin.collected) %> — xử lý tiền</legend>
+          <label class="check"><input type="radio" name="money" value="refund" required>Hoàn tiền toàn bộ cho khách</label>
+          <label class="check"><input type="radio" name="money" value="keep" required>Giữ cọc (ghi lý do bên dưới)</label>
+        </fieldset>
+        <% } %>
+        <%- include('../partials/field', { name: 'reason', label: 'Lý do', required: can.cancelNeedsReason || fin.collected > 0 }) %>
         <button class="btn btn-danger btn-sm" data-confirm="Hủy Order này?">Hủy Order</button>
       </form></details>
   <% } %>

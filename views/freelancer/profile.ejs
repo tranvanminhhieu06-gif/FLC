@@ -89,11 +89,19 @@
         <dt>Gmail</dt><dd><%= user.email %></dd>
         <dt>Điện thoại</dt><dd><%= user.phone %></dd>
         <% if (user.needsVerification) { %><dt>CV, CCCD, ngân hàng</dt><dd><a href="#verify">Chưa nộp</a></dd><% } else { %>
-        <dt>Ngân hàng</dt><dd><%= profile.bank_name %> · ****<%= String(profile.bank_account || '').slice(-4) %></dd>
-        <dt>CV</dt><dd><a href="/files/profile/<%= user.id %>/cv">Xem CV</a></dd>
-        <dt>CCCD</dt><dd class="muted">Đã nộp (chỉ M&amp;T xem)</dd><% } %>
+        <dt>Ngân hàng</dt><dd><% if (profile.bank_name) { %><%= profile.bank_name %> · ****<%= String(profile.bank_account || '').slice(-4) %><% } else { %><span class="muted">Chưa có</span><% } %></dd>
+        <dt>CV</dt><dd><% if (profile.cv_file) { %><a href="/files/profile/<%= user.id %>/cv">Xem CV</a><% } else { %><span class="muted">Chưa có</span><% } %></dd>
+        <dt>CCCD</dt><dd><% if (profile.id_front_file) { %><span class="muted">Đã nộp (chỉ M&amp;T xem)</span><% } else { %><span class="muted">Chưa nộp (không bắt buộc)</span><% } %></dd><% } %>
       </dl>
-      <p class="small muted" style="margin-top: var(--sp-3)">Cần đổi thông tin ngân hàng hoặc CCCD? Gửi yêu cầu tới M&amp;T để được xác minh lại.</p>
+      <% if (!user.needsVerification && !profile.id_front_file) { %>
+      <form method="post" action="/fl/profile/id-card?_csrf=<%= csrf() %>" enctype="multipart/form-data" style="margin-top: var(--sp-3)">
+        <h4>Bổ sung CCCD</h4>
+        <div class="field"><label for="f_id_front2">CCCD mặt trước</label><input class="input" id="f_id_front2" type="file" name="id_front" accept="image/png,image/jpeg,image/webp" required></div>
+        <div class="field"><label for="f_id_back2">CCCD mặt sau</label><input class="input" id="f_id_back2" type="file" name="id_back" accept="image/png,image/jpeg,image/webp" required></div>
+        <button class="btn btn-secondary btn-sm" type="submit">Nộp CCCD</button>
+      </form>
+      <% } %>
+      <p class="small muted" style="margin-top: var(--sp-3)">Cần đổi thông tin ngân hàng hoặc sửa CCCD đã nộp? Gửi yêu cầu tới M&amp;T để được xác minh lại.</p>
     </div>
   </div>
 </div>

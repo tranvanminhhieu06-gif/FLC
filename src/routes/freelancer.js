@@ -189,6 +189,12 @@ router.post('/profile/verification', files.receive(['cv', 'id_front', 'id_back']
   return '/fl/profile';
 }, 'Đã nộp hồ sơ xác minh. M&T sẽ kiểm định và báo lại cho bạn.'));
 
+// Bổ sung CCCD sau khi đã được duyệt (multipart: CSRF đi qua query)
+router.post('/profile/id-card', files.receive(['id_front', 'id_back'], { imagesOnly: ['id_front', 'id_back'] }), act((req) => {
+  accounts.addIdCard(req.user.id, { id_front: files.pick(req, 'id_front'), id_back: files.pick(req, 'id_back') });
+  return '/fl/profile';
+}, 'Đã bổ sung CCCD. M&T sẽ được báo để kiểm tra.'));
+
 // Ảnh đại diện (multipart: CSRF đi qua query). Giới hạn 2MB, chỉ PNG/JPG/WebP.
 router.post('/profile/avatar', files.receive(['avatar'], { imagesOnly: ['avatar'], maxMB: 2 }), act((req) => {
   const f = files.pick(req, 'avatar');

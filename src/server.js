@@ -3,7 +3,7 @@ const path = require('node:path');
 const express = require('express');
 const session = require('express-session');
 const SqliteStore = require('./lib/session-store');
-const { loadUser, csrf, blockInactive } = require('./middleware');
+const { loadUser, csrf, blockInactive, forceNewPassword } = require('./middleware');
 
 const app = express();
 const PROD = process.env.NODE_ENV === 'production';
@@ -26,7 +26,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: PROD ? '7d' : 0 }));
-app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(session({
   store: new SqliteStore(),
   name: 'mtgeco.sid',
@@ -40,6 +40,7 @@ app.use(session({
 app.use(loadUser);
 app.use(csrf);
 app.use(blockInactive);
+app.use(forceNewPassword);
 
 app.use(require('./routes/public'));
 app.use(require('./routes/files'));
@@ -63,6 +64,7 @@ app.use((err, req, res, next) => {
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
+  require('./services/backup').schedule();
   app.listen(port, () => console.log(`mtgeco đang chạy: http://localhost:${port}`));
 }
 

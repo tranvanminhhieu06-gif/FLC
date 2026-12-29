@@ -52,7 +52,7 @@ function capabilities(user, order, acc, fin) {
     signOff: owner && s === 'ACCEPTANCE',
     message: acc.workspace && !['CLOSED', 'CANCELLED'].includes(s),
     dispute: acc.workspace && !['CLOSED', 'CANCELLED', 'DRAFT'].includes(s),
-    cancel: flow.permitted(order, user, 'CANCELLED'),
+    cancel: flow.permitted(order, user, 'CANCELLED') && (admin || fin.collected <= 0),
     cancelNeedsReason: flow.ADMIN_ONLY_CANCEL.includes(s),
     rejectService: admin && flow.permitted(order, user, 'REJECTED'),
     seeMoney: admin || owner || r.has('SALES') || r.has('ACCOUNT'),
@@ -123,7 +123,7 @@ post('/:id/claim', (req, { id, acc }) => {
 }, 'Đã nhận Order');
 
 post('/:id/cancel', (req, { id, acc, order }) => {
-  flow.transition(id, 'CANCELLED', req.user.id, req.body.reason || null);
+  orders.cancel(id, req.user, { reason: req.body.reason, money: req.body.money });
 }, 'Đã hủy Order');
 
 post('/:id/quotes', (req, { id }) => {

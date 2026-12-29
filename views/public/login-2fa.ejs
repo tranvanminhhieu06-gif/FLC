@@ -1,0 +1,18 @@
+<%- include('../partials/public-start') %>
+<main class="auth-wrap" id="main">
+  <div class="card auth-card login-card">
+    <h1>Xác thực 2 bước</h1>
+    <% if (locals.error) { %><div class="alert danger" role="alert"><%- icon('alert') %><div><%= error %></div></div><% } %>
+    <p class="muted">Nhập mã 6 số trong ứng dụng Authenticator, hoặc một mã dự phòng.</p>
+    <form method="post" action="/login/2fa">
+      <input type="hidden" name="_csrf" value="<%= csrf() %>">
+      <div class="field">
+        <label for="code">Mã xác thực</label>
+        <input class="input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Xác nhận</button>
+    </form>
+    <p class="login-alt"><a href="/login">Quay lại đăng nhập</a></p>
+  </div>
+</main>
+<%- include('../partials/public-end') %>

@@ -24,7 +24,7 @@ function loadUser(req, res, next) {
       const roles = db.all('SELECT role, status FROM user_roles WHERE user_id = ?', u.id);
       u.roles = roles.filter((r) => r.status === 'ACTIVE').map((r) => r.role);
       u.allRoles = roles;
-      u.needsVerification = u.kind === 'freelancer' && !accounts.isVerified(u.id);
+      u.needsVerification = accounts.needsVerification(u);
       u.unread = db.get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL', u.id).n;
       req.user = u;
     }
@@ -57,6 +57,12 @@ function blockInactive(req, res, next) {
     return res.redirect(back(req));
   }
   next();
+}
+
+/** Sau khi M&T cấp lại mật khẩu: chỉ cho đổi mật khẩu hoặc đăng xuất cho tới khi đổi xong */
+function forceNewPassword(req, res, next) {
+  if (!req.user?.must_change_password || ['/account/password', '/logout'].includes(req.path) || req.path.startsWith('/static/')) return next();
+  res.redirect('/account/password');
 }
 
 function flash(req, type, message) {
@@ -109,4 +115,4 @@ const act = (fn, success) => (req, res, next) => {
   }
 };
 
-module.exports = { loadUser, csrf, blockInactive, flash, back, requireLogin, requireKind, requireActive, act, esc, badge };
+module.exports = { loadUser, csrf, blockInactive, forceNewPassword, flash, back, requireLogin, requireKind, requireActive, act, esc, badge };

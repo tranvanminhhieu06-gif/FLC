@@ -110,9 +110,15 @@ function guard(order, to, actor, note) {
       if (n("SELECT COUNT(*) AS n FROM disputes WHERE order_id = ? AND status = 'OPEN'")) fail('Còn tranh chấp / khiếu nại chưa xử lý');
       break;
     }
-    case 'CANCELLED':
+    case 'CANCELLED': {
       if (ADMIN_ONLY_CANCEL.includes(order.status) && !note) fail('Cần nhập lý do hủy');
+      // Đã thu tiền: chỉ M&T hủy, và phải đã chọn hoàn tiền hoặc giữ cọc (orders.cancel ghi lựa chọn trước khi chuyển)
+      if (finance.summary(order.id).collected > 0) {
+        if (actor?.kind !== 'admin') fail('Order đã thu tiền — chỉ M&T được hủy', 403);
+        if (!order.cancel_money) fail('Order đã thu tiền: cần chọn hoàn tiền hoặc giữ cọc trước khi hủy');
+      }
       break;
+    }
   }
 }
 

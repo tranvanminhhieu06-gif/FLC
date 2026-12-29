@@ -370,3 +370,187 @@ test('yêu cầu tư vấn từ trang chủ: kiểm tra đầu vào, lưu, giớ
   briefs.done(briefs.open()[0].id);
   assert.equal(briefs.open().length, 4);
 });
+
+test('đổi mật khẩu, quên mật khẩu và M&T cấp lại mật khẩu', () => {
+  const r = accounts.registerCustomer({ full_name: 'Quen MK', email: 'quen@t.local', password: PASS, password2: PASS });
+  assert.throws(() => accounts.changePassword(r.id, 'sai-mat-khau1', 'Moi@12345', 'Moi@12345'), /hiện tại không đúng/);
+  assert.throws(() => accounts.changePassword(r.id, PASS, 'yeu', 'yeu'), /tối thiểu 8/);
+  assert.throws(() => accounts.changePassword(r.id, PASS, 'Moi@12345', 'Khac@12345'), /không khớp/);
+  accounts.changePassword(r.id, PASS, 'Moi@12345', 'Moi@12345');
+  assert.ok(accounts.login('quen@t.local', 'Moi@12345') && !accounts.login('quen@t.local', PASS));
+
+  accounts.requestPasswordReset('quen@t.local');
+  accounts.requestPasswordReset('quen@t.local'); // trùng: không tạo thêm thông báo
+  accounts.requestPasswordReset('khong-ton-tai@t.local');
+  const title = `${r.code} quên mật khẩu, cần cấp lại`;
+  assert.equal(db.get('SELECT COUNT(*) n FROM notifications WHERE title = ?', title).n, 1);
+
+  const temp = accounts.resetPassword(r.id, adminId);
+  assert.ok(!accounts.login('quen@t.local', 'Moi@12345'));
+  const u = accounts.login('quen@t.local', temp);
+  assert.ok(u && u.must_change_password === 1);
+  accounts.changePassword(r.id, temp, 'Cuoi@12345', 'Cuoi@12345');
+  assert.equal(db.get('SELECT must_change_password m FROM users WHERE id = ?', r.id).m, 0);
+  assert.throws(() => accounts.resetPassword(adminId, adminId), /Không tìm thấy/);
+});
+
+test('freelancer đã duyệt tự bổ sung CCCD một lần; tài khoản ACTIVE không bị ép xác minh', () => {
+  const r = accounts.registerFreelancer({
+    full_name: 'Sau CCCD', dob: '1995-01-01', email: 'saucccd@t.local', phone: '0911222333', password: PASS, password2: PASS, member_code: 'sau.cccd', roles: ['PROJECT'],
+  });
+  accounts.submitVerification(r.id, { bank_name: 'B', bank_account: '9' }, { cv: fake('sc-cv') });
+  accounts.review(r.id, adminId, { decision: 'approve', roles: ['PROJECT'] });
+  assert.throws(() => accounts.addIdCard(r.id, { id_front: fake('sc-f') }), /đủ ảnh CCCD/);
+  accounts.addIdCard(r.id, { id_front: fake('sc-f'), id_back: fake('sc-b') });
+  assert.equal(db.get('SELECT id_front_file f FROM freelancer_profiles WHERE user_id = ?', r.id).f, 'sc-f');
+  assert.throws(() => accounts.addIdCard(r.id, { id_front: fake('sc-f2'), id_back: fake('sc-b2') }), /đã nộp CCCD/);
+
+  // Tài khoản do script tạo (ACTIVE, chưa có CV/ngân hàng) không bị đẩy về form xác minh
+  const id = db.run("INSERT INTO users (code, kind, email, password_hash, status) VALUES ('FLX', 'freelancer', 'script@t.local', ?, 'ACTIVE')", password.hash(PASS)).lastInsertRowid;
+  db.run("INSERT INTO freelancer_profiles (user_id, member_code) VALUES (?, 'script.x')", id);
+  assert.equal(accounts.needsVerification(db.get('SELECT * FROM users WHERE id = ?', id)), false);
+  const pend = accounts.registerFreelancer({ full_name: 'Moi', dob: '1995-01-01', email: 'chuaduyet@t.local', phone: '0911222444', password: PASS, password2: PASS, member_code: 'moi.x', roles: ['PM'] });
+  assert.ok(pend.id, JSON.stringify(pend.errors));
+  assert.equal(accounts.needsVerification(db.get('SELECT * FROM users WHERE id = ?', pend.id)), true);
+});
+
+test('sao lưu: chụp CSDL theo ngày, chép tệp tải lên, giữ 14 bản', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mtgeco-bk-'));
+  const dbFile = path.join(dir, 'src.db');
+  const { DatabaseSync } = require('node:sqlite');
+  const src = new DatabaseSync(dbFile); src.exec('CREATE TABLE t(x); INSERT INTO t VALUES (42)'); src.close();
+  // chạy trong tiến trình riêng để dùng đường dẫn CSDL/kho riêng
+  const out = require('node:child_process').execFileSync(process.execPath, ['-e', `
+    const b = require('./src/services/backup'); const fs = require('fs'), path = require('path');
+    fs.writeFileSync(path.join(require('./src/services/files').ROOT, 'a.txt'), 'x');
+    const n1 = b.run(new Date('2027-01-01')), n2 = b.run(new Date('2027-01-01'));
+    for (let d = 2; d <= 20; d++) b.run(new Date('2027-01-' + String(d).padStart(2, '0')));
+    const list = fs.readdirSync(b.DIR).filter(f => f.endsWith('.db'));
+    console.log(JSON.stringify({ n1, n2, count: list.length, first: list.sort()[0], file: fs.existsSync(path.join(b.DIR, 'storage', 'a.txt')) }));
+  `], { cwd: path.join(__dirname, '..'), encoding: 'utf8', env: { ...process.env, MTGECO_DB: dbFile, MTGECO_STORAGE: path.join(dir, 'st'), MTGECO_BACKUP: path.join(dir, 'bk') } });
+  const r = JSON.parse(out.trim().split('\n').pop());
+  assert.equal(r.n1, 'mtgeco-2027-01-01.db'); assert.equal(r.n2, null);
+  assert.equal(r.count, 14); assert.equal(r.first, 'mtgeco-2027-01-07.db'); assert.equal(r.file, true);
+  const copy = new DatabaseSync(path.join(dir, 'bk', 'mtgeco-2027-01-20.db'));
+  assert.equal(copy.prepare('SELECT x FROM t').get().x, 42); copy.close();
+});
+
+test('dữ liệu xấu: tiền không hợp lệ, ngày sinh, độ dài, id không tồn tại', () => {
+  const c = accounts.registerCustomer({ full_name: 'Xau', email: 'xau@t.local', password: PASS, password2: PASS });
+  accounts.review(c.id, adminId, { decision: 'approve' });
+  const o = orders.create(c.id, { title: 't', service_type: 'Khác', description: 'd' }, true);
+  assignment.claimIntake(o, sales.id);
+  for (const bad of [-1, 0, NaN, 'abc', 1000.5, 1e23, Infinity]) {
+    assert.throws(() => orders.createQuote(o, sales, { amount: bad, deposit_pct: 40, scope: 's' }), /số nguyên đồng/, `báo giá ${bad}`);
+  }
+  assert.throws(() => orders.acceptQuote(99999, c.id, true), /Không tìm thấy báo giá/);
+  assert.throws(() => finance.declarePayment({ orderId: 99999, actorId: c.id, kind: 'deposit', amount: 1000 }), /Không tìm thấy Order/);
+  for (const bad of ['abc', 0.01, 1e23, -5]) assert.throws(() => finance.declarePayment({ orderId: o, actorId: c.id, kind: 'deposit', amount: bad }), /số nguyên đồng|lớn hơn 0/);
+
+  const f = (extra) => accounts.registerFreelancer({ full_name: 'F', dob: '1990-01-01', email: `x${Math.random()}@t.local`, phone: `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`, password: PASS, password2: PASS, member_code: `m${Math.random().toString(36).slice(2, 9)}`, roles: ['PM'], ...extra });
+  assert.ok(f({ dob: '2999-01-01' }).errors?.dob);
+  assert.ok(f({ dob: '2015-06-01' }).errors?.dob);
+  assert.ok(f({ dob: 'không phải ngày' }).errors?.dob);
+  assert.ok(f({ full_name: 'A'.repeat(101) }).errors?.full_name);
+  assert.ok(accounts.registerCustomer({ full_name: 'A'.repeat(101), email: 'dai@t.local', password: PASS, password2: PASS }).errors?.full_name);
+  assert.ok(!f({}).errors);
+});
+
+test('giới hạn đăng nhập sai theo khóa', () => {
+  const t = require('../src/lib/throttle');
+  const now = 1_000_000;
+  for (let i = 0; i < 10; i++) { assert.equal(t.blocked('k', 10, 60_000, now + i), false); t.fail('k', now + i); }
+  assert.equal(t.blocked('k', 10, 60_000, now + 20), true);
+  assert.equal(t.blocked('k', 10, 60_000, now + 70_000), false); // hết cửa sổ
+  t.fail('z'); t.clear('z'); assert.equal(t.blocked('z', 1, 60_000), false);
+});
+
+test('khoản thu đã xác nhận không xóa được, kể cả bằng SQL trực tiếp', () => {
+  const id = db.get("SELECT id FROM payments WHERE confirmed_at IS NOT NULL LIMIT 1").id;
+  assert.throws(() => db.run('DELETE FROM payments WHERE id = ?', id), /không được xóa/);
+});
+
+test('xác thực 2 bước cho admin: bật, mã một lần, mã dự phòng, tắt', () => {
+  const twofactor = require('../src/services/twofactor');
+  const totp = require('../src/lib/totp');
+  // vector chuẩn RFC 6238 (SHA-1) để chắc tương thích Google Authenticator
+  assert.equal(totp.code('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', Math.floor(59 / 30)), '287082');
+  assert.equal(totp.code('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', Math.floor(1111111109 / 30)), '081804');
+
+  const id = db.run("INSERT INTO users (code, kind, email, password_hash, status) VALUES ('MT9', 'admin', 'tfa@t.local', ?, 'ACTIVE')", password.hash(PASS)).lastInsertRowid;
+  assert.equal(twofactor.check(id, '123456'), false, 'chưa bật thì không có mã nào đúng');
+  const { secret } = twofactor.begin(id);
+  assert.throws(() => twofactor.enable(id, '000000'), /Mã không đúng/);
+  const codes = twofactor.enable(id, totp.code(secret, totp.step()));
+  assert.equal(codes.length, 8);
+  assert.throws(() => twofactor.begin(id), /đã được bật/);
+
+  // mã hiện tại đã dùng khi bật → không dùng lại được; mã của bước kế tiếp thì được, và cũng chỉ một lần
+  assert.equal(twofactor.check(id, totp.code(secret, totp.step())), false, 'chống dùng lại mã');
+  const next = totp.code(secret, totp.step() + 1);
+  assert.equal(twofactor.check(id, next), true);
+  assert.equal(twofactor.check(id, next), false);
+  assert.equal(twofactor.check(id, 'abcdef'), false);
+
+  // mã dự phòng: dùng được một lần, không phân biệt dấu gạch và hoa thường
+  assert.equal(twofactor.check(id, codes[0].toUpperCase()), true);
+  assert.equal(twofactor.check(id, codes[0]), false);
+  assert.equal(twofactor.backupLeft(id), 7);
+
+  assert.throws(() => twofactor.disable(id, 'sai-mat-khau1', codes[1]), /Mật khẩu không đúng/);
+  assert.throws(() => twofactor.disable(id, PASS, '00000000'), /Mã xác thực không đúng/);
+  twofactor.disable(id, PASS, codes[1]);
+  assert.equal(db.get('SELECT totp_enabled e, totp_secret s FROM users WHERE id = ?', id).e, 0);
+});
+
+test('form Order của khách: ngân sách và hạn chót vô lý bị từ chối', () => {
+  const { validate } = require('../src/lib/orderForm');
+  const ok = { title: 'T', service_type: 'Khác', description: 'd', budget: 5e6, deadline: '2027-06-01' };
+  const today = new Date('2027-01-10');
+  assert.deepEqual(validate(ok, today), {});
+  assert.deepEqual(validate({ ...ok, budget: null, deadline: null }, today), {}, 'ngân sách và hạn chót tùy chọn');
+  for (const budget of [-5, 5e15, 1e23, 1000.5, NaN]) assert.ok(validate({ ...ok, budget }, today).budget, `ngân sách ${budget}`);
+  for (const deadline of ['2000-01-01', '2027-01-09', 'hôm qua', '2027-13-45', '2999-01-01', '06/01/2027']) assert.ok(validate({ ...ok, deadline }, today).deadline, `hạn ${deadline}`);
+  assert.deepEqual(validate({ ...ok, deadline: '2027-01-10' }, today), {}, 'hạn chót là hôm nay vẫn được');
+  assert.ok(validate({ ...ok, title: 'x'.repeat(201) }, today).title);
+});
+
+test('hủy Order đã thu tiền: bắt buộc chọn hoàn tiền hoặc giữ cọc, chỉ M&T được hủy', () => {
+  const mk = () => {
+    const c = accounts.registerCustomer({ full_name: 'Huy', email: `huy${Math.random()}@t.local`, password: PASS, password2: PASS });
+    accounts.review(c.id, adminId, { decision: 'approve' });
+    const o = orders.create(c.id, { title: 't', service_type: 'Khác', description: 'd' }, true);
+    assignment.claimIntake(o, sales.id);
+    orders.createQuote(o, sales, { amount: 10_000_000, deposit_pct: 40, scope: 's' });
+    orders.acceptQuote(db.get("SELECT id FROM quotes WHERE order_id = ? AND status = 'SENT'", o).id, c.id, true);
+    finance.confirmPayment({ paymentId: finance.declarePayment({ orderId: o, actorId: c.id, kind: 'deposit', amount: 4_000_000 }), adminId });
+    return { c, o };
+  };
+  const { c, o } = mk();
+  assert.throws(() => orders.cancel(o, { id: c.id, kind: 'customer' }, { reason: 'đổi ý' }), /chỉ M&T/);
+  assert.throws(() => flow.transition(o, 'CANCELLED', adminId, 'đường vòng'), /chọn hoàn tiền hoặc giữ cọc/, 'không có đường vòng qua máy trạng thái');
+  assert.throws(() => orders.cancel(o, admin, { reason: 'x' }), /chọn hoàn tiền hoặc giữ cọc/);
+  assert.throws(() => orders.cancel(o, admin, { reason: 'x', money: 'tùy' }), /chọn hoàn tiền hoặc giữ cọc/);
+  assert.throws(() => orders.cancel(o, admin, { money: 'keep' }), /lý do/);
+  assert.notEqual(db.get('SELECT status FROM orders WHERE id = ?', o).status, 'CANCELLED');
+  assert.equal(finance.summary(o).collected, 4_000_000, 'các lần thất bại không hoàn tiền nửa chừng');
+
+  orders.cancel(o, admin, { reason: 'Khách đổi ý, hoàn lại', money: 'refund' });
+  const done = db.get('SELECT status, cancel_money FROM orders WHERE id = ?', o);
+  assert.deepEqual([done.status, done.cancel_money], ['CANCELLED', 'REFUNDED']);
+  assert.equal(finance.summary(o).collected, 0, 'đã hoàn toàn bộ');
+
+  const k = mk();
+  orders.cancel(k.o, admin, { reason: 'Khách vi phạm hợp đồng, giữ cọc', money: 'keep' });
+  const kept = db.get('SELECT status, cancel_money, cancel_money_note FROM orders WHERE id = ?', k.o);
+  assert.deepEqual([kept.status, kept.cancel_money], ['CANCELLED', 'RETAINED']);
+  assert.equal(finance.summary(k.o).collected, 4_000_000, 'giữ cọc: không có dòng hoàn tiền');
+  assert.ok(db.get("SELECT 1 FROM audit_logs WHERE action = 'order.retain_deposit' AND entity_id = ?", k.o), 'có nhật ký giữ cọc');
+
+  // chưa thu đồng nào: khách vẫn tự hủy được như cũ
+  const c2 = accounts.registerCustomer({ full_name: 'Huy2', email: `huy2${Math.random()}@t.local`, password: PASS, password2: PASS });
+  accounts.review(c2.id, adminId, { decision: 'approve' });
+  const o2 = orders.create(c2.id, { title: 't', service_type: 'Khác', description: 'd' }, true);
+  orders.cancel(o2, { id: c2.id, kind: 'customer' }, { reason: 'không cần nữa' });
+  assert.equal(db.get('SELECT status FROM orders WHERE id = ?', o2).status, 'CANCELLED');
+});

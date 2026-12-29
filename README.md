@@ -144,6 +144,11 @@ Giới hạn gói free: dịch vụ ngủ sau 15 phút không có truy cập (l�
 3. Biến môi trường: `SESSION_SECRET`, `MTGECO_ADMIN_EMAIL`, `MTGECO_ADMIN_PASSWORD`, `MTGECO_DB=/home/<user>/mtgeco-data/mtgeco.db`, `MTGECO_STORAGE=/home/<user>/mtgeco-data/storage`. Để dữ liệu ngoài `mtgeco-app` thì cập nhật code không ghi đè.
 4. Bấm **Run NPM Install**, rồi **Restart**. Tên miền phải có HTTPS, nếu không sẽ không đăng nhập được (cookie `secure`).
 
+### Sao lưu và mật khẩu
+
+- Ứng dụng tự sao lưu mỗi ngày vào `<thư mục CSDL>/backups` (14 bản CSDL gần nhất + bản sao tệp tải lên); đổi chỗ bằng biến `MTGECO_BACKUP`. Bản sao nằm cùng hosting, nên vẫn cần tải thư mục này về máy định kỳ.
+- Quên mật khẩu: người dùng gửi yêu cầu ở `/forgot`, Admin vào trang tài khoản bấm **Cấp mật khẩu tạm**; người dùng phải đổi ngay khi đăng nhập. Admin quên mật khẩu thì dùng `scripts/create-user.js` hoặc tạo lại dữ liệu.
+
 ## Triển khai production
 
 1. Đặt biến môi trường: `NODE_ENV=production`, `SESSION_SECRET` (chuỗi ngẫu nhiên dài), `PORT`. Tùy chọn thêm `MTGECO_DB` (đường dẫn tệp CSDL) và `MTGECO_STORAGE` (thư mục lưu tệp).
@@ -164,7 +169,7 @@ Code đang chạy theo các giả định dưới đây. Mỗi giả định n�
 
 ## Chưa có trong MVP (lộ trình V2/V3)
 
-- OTP qua SMS/email, quên mật khẩu.
+- OTP qua SMS/email (quên mật khẩu hiện do M&T cấp lại thủ công).
 - Cổng thanh toán VNPay/MoMo (hiện Admin xác nhận chuyển khoản thủ công).
 - Thông báo qua email/Zalo (hiện chỉ có thông báo trong web).
 - Nhắc hạn "2 giờ hành chính" tự động.

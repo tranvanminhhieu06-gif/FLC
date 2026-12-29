@@ -18,6 +18,7 @@
       ]},
       { label: 'Hệ thống', items: [
         { href: '/admin/audit', icon: 'history', text: 'Nhật ký' },
+        { href: '/admin/security', icon: 'shield', text: 'Bảo mật (2FA)' },
       ]},
     ];
   } else if (user.kind === 'freelancer') {
@@ -69,6 +70,7 @@
       <div class="small muted"><% if (user.kind === 'freelancer' && user.roles.length) { %>Vai trò: <% for (const role of user.roles) { %><span class="tag"><%= L.ROLES[role].label %></span> <% } %><% } %></div>
       <div class="row">
         <span class="row small" style="gap: var(--sp-2)"><%- include('avatar', { person: user, size: 28 }) %><span><strong><%= user.full_name || user.email || user.phone %></strong> <span class="muted mono"><%= user.code %></span></span></span>
+        <a class="btn btn-ghost btn-sm" href="/account/password">Đổi mật khẩu</a>
         <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf() %>"><button class="btn btn-ghost btn-sm" type="submit"><%- icon('logout') %>Đăng xuất</button></form>
       </div>
     </header>
@@ -82,4 +84,5 @@
           </div>
         </div>
       <% } %>
+      <% if (user.kind === 'admin' && !user.totp_enabled && path !== '/admin/security') { %><div class="alert warn" role="status"><%- icon('shield') %><div><strong>Tài khoản admin chưa bật xác thực 2 bước.</strong> Lộ mật khẩu là mất toàn bộ hệ thống. <a href="/admin/security">Bật ngay</a></div></div><% } %>
       <%- include('flash') %>

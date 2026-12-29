@@ -2,6 +2,8 @@
 const express = require('express');
 const db = require('../db');
 const accounts = require('../services/accounts');
+const twofactor = require('../services/twofactor');
+const totp = require('../lib/totp');
 const assignment = require('../services/assignment');
 const finance = require('../services/finance');
 const commission = require('../services/commission');
@@ -64,6 +66,23 @@ router.post('/accounts/:id/review', act((req) => {
   accounts.review(Number(req.params.id), req.user.id, { decision: req.body.decision, note: req.body.note, roles: req.body.roles });
   return `/admin/accounts/${req.params.id}`;
 }, 'Đã cập nhật trạng thái tài khoản'));
+
+/* ---------- Bảo mật tài khoản admin: xác thực 2 bước ---------- */
+
+router.get('/security', (req, res) => {
+  const u = db.get('SELECT totp_enabled, totp_secret FROM users WHERE id = ?', req.user.id);
+  const setup = !u.totp_enabled && u.totp_secret ? { secret: u.totp_secret, uri: totp.uri(u.totp_secret, req.user.email || req.user.code) } : null;
+  const codes = req.session.backupCodes; delete req.session.backupCodes; // chỉ hiện một lần
+  res.render('admin/security', { title: 'Bảo mật tài khoản', enabled: !!u.totp_enabled, setup, codes, left: u.totp_enabled ? twofactor.backupLeft(req.user.id) : 0 });
+});
+router.post('/security/begin', act((req) => { twofactor.begin(req.user.id); return '/admin/security'; }));
+router.post('/security/enable', act((req) => { req.session.backupCodes = twofactor.enable(req.user.id, req.body.code); return '/admin/security'; }, 'Đã bật xác thực 2 bước. Hãy lưu các mã dự phòng bên dưới.'));
+router.post('/security/disable', act((req) => { twofactor.disable(req.user.id, req.body.password, req.body.code); return '/admin/security'; }, 'Đã tắt xác thực 2 bước'));
+
+router.post('/accounts/:id/reset-password', act((req) => {
+  req.tempPassword = accounts.resetPassword(Number(req.params.id), req.user.id);
+  return `/admin/accounts/${req.params.id}`;
+}, (req) => `Mật khẩu tạm: ${req.tempPassword} — hãy gửi cho người dùng qua kênh riêng. Họ sẽ phải đổi mật khẩu ở lần đăng nhập đầu tiên.`));
 
 /* ---------- Order ---------- */
 

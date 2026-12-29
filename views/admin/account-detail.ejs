@@ -66,6 +66,11 @@
         <button class="btn btn-danger btn-block" name="decision" value="reject" data-confirm="Từ chối tài khoản này?">Từ chối</button>
       </div>
     </form>
+    <form class="card" method="post" action="/admin/accounts/<%= u.id %>/reset-password"><%- C %>
+      <h3>Cấp lại mật khẩu</h3>
+      <p class="small muted">Dùng khi người dùng quên mật khẩu. Hệ thống tạo mật khẩu tạm, người dùng phải đổi ngay khi đăng nhập.</p>
+      <button class="btn btn-secondary btn-block" data-confirm="Cấp mật khẩu tạm mới? Mật khẩu hiện tại sẽ mất hiệu lực.">Cấp mật khẩu tạm</button>
+    </form>
     <div class="card"><h3>Lịch sử</h3>
       <ul class="timeline"><% for (const h of history) { %><li><strong><%= h.action %></strong><% if (h.reason) { %> — <%= h.reason %><% } %><time><%= h.actor_code || '—' %> · <%= fmt.dateTime(h.created_at) %></time></li><% } %></ul>
     </div>

@@ -1,0 +1,45 @@
+<%- include('../partials/app-start') %>
+<div class="page-head"><div><h1>Bảo mật tài khoản</h1><p class="muted">Xác thực 2 bước: ngoài mật khẩu, đăng nhập admin cần thêm mã 6 số đổi mỗi 30 giây từ điện thoại.</p></div></div>
+<% if (codes) { %>
+<div class="card" role="alert">
+  <h2>Mã dự phòng — lưu ngay</h2>
+  <p>Dùng khi mất điện thoại. Mỗi mã chỉ dùng được một lần và <strong>sẽ không hiện lại</strong>. Cất ở nơi an toàn (trình quản lý mật khẩu hoặc giấy).</p>
+  <pre class="mono" style="font-size:1.1rem; line-height:1.8"><%= codes.join('\n') %></pre>
+</div>
+<% } %>
+<% if (enabled) { %>
+<div class="card">
+  <h2>Đang bật <%- badge({ ON: { label: 'Bật', tone: 'success' } }, 'ON') %></h2>
+  <p class="muted">Còn <strong><%= left %></strong> mã dự phòng.</p>
+  <form method="post" action="/admin/security/disable" style="max-width: 24rem">
+    <input type="hidden" name="_csrf" value="<%= csrf() %>">
+    <h3>Tắt xác thực 2 bước</h3>
+    <%- include('../partials/field', { name: 'password', label: 'Mật khẩu', type: 'password', required: true, attrs: 'autocomplete="current-password"' }) %>
+    <%- include('../partials/field', { name: 'code', label: 'Mã 6 số hoặc mã dự phòng', required: true, attrs: 'inputmode="numeric" autocomplete="one-time-code"' }) %>
+    <button class="btn btn-danger" data-confirm="Tắt xác thực 2 bước? Tài khoản chỉ còn được bảo vệ bằng mật khẩu.">Tắt</button>
+  </form>
+</div>
+<% } else if (setup) { %>
+<div class="card">
+  <h2>Bước 2: nhập khóa vào ứng dụng</h2>
+  <ol>
+    <li>Mở Google Authenticator, Authy hoặc 1Password trên điện thoại.</li>
+    <li>Chọn <strong>Thêm tài khoản → Nhập khóa thiết lập</strong>, đặt tên "mtgeco", dán khóa dưới đây, loại <strong>theo thời gian</strong>.</li>
+  </ol>
+  <p>Khóa thiết lập:</p>
+  <pre class="mono" style="font-size:1.2rem; user-select: all"><%= setup.secret.match(/.{1,4}/g).join(' ') %></pre>
+  <p class="small muted">Cách khác (trên điện thoại): mở liên kết <a href="<%= setup.uri %>">otpauth</a> để ứng dụng tự thêm. Không chia sẻ khóa này với ai.</p>
+  <form method="post" action="/admin/security/enable" style="max-width: 20rem">
+    <input type="hidden" name="_csrf" value="<%= csrf() %>">
+    <%- include('../partials/field', { name: 'code', label: 'Mã 6 số hiện trong ứng dụng', required: true, attrs: 'inputmode="numeric" autocomplete="one-time-code"' }) %>
+    <button class="btn btn-primary">Xác nhận và bật</button>
+  </form>
+</div>
+<% } else { %>
+<div class="card">
+  <h2>Chưa bật</h2>
+  <p class="muted">Bạn cần một ứng dụng Authenticator trên điện thoại (Google Authenticator, Authy, 1Password…).</p>
+  <form method="post" action="/admin/security/begin"><input type="hidden" name="_csrf" value="<%= csrf() %>"><button class="btn btn-primary">Bắt đầu cài đặt</button></form>
+</div>
+<% } %>
+<%- include('../partials/app-end') %>

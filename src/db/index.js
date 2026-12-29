@@ -27,6 +27,13 @@ function migrate() {
   }
 
   const steps = [];
+  if (!columns('orders').includes('cancel_money')) {
+    for (const c of ['cancel_money TEXT', 'cancel_money_note TEXT']) steps.push(() => db.exec(`ALTER TABLE orders ADD COLUMN ${c};`));
+  }
+  if (!columns('users').includes('totp_secret')) {
+    for (const c of ['totp_secret TEXT', 'totp_enabled INTEGER NOT NULL DEFAULT 0', 'totp_last_step INTEGER NOT NULL DEFAULT 0', 'totp_backup TEXT']) steps.push(() => db.exec(`ALTER TABLE users ADD COLUMN ${c};`));
+  }
+  if (!columns('users').includes('must_change_password')) steps.push(() => db.exec('ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0;'));
   if (!columns('users').includes('avatar_file')) steps.push(() => db.exec('ALTER TABLE users ADD COLUMN avatar_file TEXT;'));
   if (!tableSql('revenue_allocations').includes("'DEV'")) steps.push(() => rebuild('revenue_allocations'));
   if (columns('payments').includes('rejected')) {

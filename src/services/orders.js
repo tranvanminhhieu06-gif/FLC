@@ -1,10 +1,11 @@
 'use strict';
 // Order, báo giá, hợp đồng, nhiệm vụ, bàn giao, nghiệm thu
 const db = require('../db');
-const { fail, audit, history, notify, notifyRole, notifyAdmins, nextCode } = require('./core');
+const { isMoney, fail, audit, history, notify, notifyRole, notifyAdmins, nextCode } = require('./core');
 const flow = require('./orderFlow');
 const assignment = require('./assignment');
 const finance = require('./finance');
+const fmt = require('../lib/fmt');
 
 function create(customerId, data, submit) {
   return db.tx(() => {
@@ -71,7 +72,7 @@ function createQuote(orderId, actor, { amount, deposit_pct, scope, timeline, ter
     requireSalesOrAccount(orderId, actor);
     const o = db.get('SELECT * FROM orders WHERE id = ?', orderId);
     if (!['CONSULTING', 'QUOTED', 'REJECTED'].includes(o.status)) fail('Order không ở giai đoạn báo giá');
-    if (!amount || amount <= 0) fail('Giá trị báo giá phải lớn hơn 0');
+    if (!isMoney(amount)) fail('Giá trị báo giá phải là số nguyên đồng, lớn hơn 0 và tối đa 1.000 tỷ');
     if (!scope) fail('Cần mô tả phạm vi công việc');
     const dp = Number.isInteger(deposit_pct) ? deposit_pct : 50;
     if (dp < 0 || dp > 100) fail('Tỷ lệ cọc từ 0–100%');
@@ -93,6 +94,7 @@ function createQuote(orderId, actor, { amount, deposit_pct, scope, timeline, ter
 function acceptQuote(quoteId, customerId, agreed) {
   return db.tx(() => {
     const q = db.get('SELECT * FROM quotes WHERE id = ?', quoteId);
+    if (!q) fail('Không tìm thấy báo giá', 404);
     const o = db.get('SELECT * FROM orders WHERE id = ?', q.order_id);
     if (o.customer_id !== customerId) fail('Không có quyền', 403);
     if (q.status !== 'SENT' || o.status !== 'QUOTED') fail('Báo giá không còn hiệu lực');
@@ -118,6 +120,31 @@ function rejectQuote(quoteId, customerId, note) {
     if (q.status !== 'SENT') fail('Báo giá không còn hiệu lực');
     db.run("UPDATE quotes SET status = 'REJECTED', customer_note = ?, responded_at = datetime('now') WHERE id = ?", note, quoteId);
     flow.transition(o.id, 'REJECTED', customerId, note || 'Khách từ chối báo giá');
+  });
+}
+
+/**
+ * Hủy Order. Nếu đã thu tiền: chỉ M&T hủy được và phải chọn money = 'refund' (hoàn toàn bộ số đã thu) hoặc 'keep' (giữ cọc, bắt buộc ghi lý do).
+ * shortcut: hoàn toàn bộ hoặc giữ toàn bộ; hoàn một phần thì ghi hoàn tiền riêng trước rồi mới hủy.
+ */
+function cancel(orderId, actor, { reason, money } = {}) {
+  db.tx(() => {
+    const o = db.get('SELECT * FROM orders WHERE id = ?', orderId);
+    if (!o) fail('Không tìm thấy Order', 404);
+    const collected = finance.summary(orderId).collected;
+    if (collected > 0) {
+      if (actor.kind !== 'admin') fail('Order đã thu tiền — chỉ M&T được hủy', 403);
+      if (!['refund', 'keep'].includes(money)) fail(`Order đã thu ${fmt.vnd(collected)}: cần chọn hoàn tiền hoặc giữ cọc`);
+      if (!reason) fail('Cần ghi lý do hủy và xử lý tiền');
+      if (money === 'refund') {
+        finance.recordRefund({ orderId, adminId: actor.id, amount: collected, reason: `Hủy Order: ${reason}` });
+        db.run("UPDATE orders SET cancel_money = 'REFUNDED', cancel_money_note = ? WHERE id = ?", reason, orderId);
+      } else {
+        db.run("UPDATE orders SET cancel_money = 'RETAINED', cancel_money_note = ? WHERE id = ?", reason, orderId);
+        audit(actor.id, 'order.retain_deposit', 'order', orderId, { after: { retained: collected }, reason });
+      }
+    }
+    flow.transition(orderId, 'CANCELLED', actor.id, reason || null);
   });
 }
 
@@ -295,7 +322,7 @@ function raiseDispute(orderId, userId, { kind, title, body }, file) {
 }
 
 module.exports = {
-  create, update, submitOrder, addAttachment, createQuote, acceptQuote, rejectQuote, rejectService, depositException,
+  create, update, submitOrder, cancel, addAttachment, createQuote, acceptQuote, rejectQuote, rejectService, depositException,
   isReviewer, createTask, setTaskStatus, submitDeliverable, reviewDeliverable, customerDecision, signOff,
   postMessage, raiseDispute, resolveDispute,
 };

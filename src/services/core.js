@@ -44,4 +44,7 @@ function notifyAdmins(title, link) {
   for (const u of db.all("SELECT id FROM users WHERE kind = 'admin' AND status = 'ACTIVE'")) notify(u.id, title, link);
 }
 
-module.exports = { FlowError, fail, nextCode, audit, history, notify, notifyRole, notifyAdmins };
+const MAX_MONEY = 1e12; // 1.000 tỷ đồng
+const isMoney = (v) => Number.isSafeInteger(v) && v > 0 && v <= MAX_MONEY;
+
+module.exports = { isMoney, FlowError, fail, nextCode, audit, history, notify, notifyRole, notifyAdmins };

@@ -4,7 +4,7 @@ const db = require('../db');
 const orders = require('../services/orders');
 const files = require('../services/files');
 const fmt = require('../lib/fmt');
-const { SERVICE_TYPES } = require('../lib/labels');
+const { validate } = require('../lib/orderForm');
 const { requireKind, act, flash } = require('../middleware');
 const { FlowError } = require('../services/core');
 
@@ -38,15 +38,6 @@ function readForm(body) {
     invoice_info: body.invoice_info,
   };
 }
-function validate(data) {
-  const e = {};
-  if (!data.title) e.title = 'Cần tên Order';
-  if (!SERVICE_TYPES.includes(data.service_type)) e.service_type = 'Chọn loại dịch vụ';
-  if (!data.description) e.description = 'Mô tả yêu cầu để Sales tư vấn chính xác';
-  if (data.budget != null && data.budget < 0) e.budget = 'Ngân sách không hợp lệ';
-  return e;
-}
-
 const refs = files.receive([{ name: 'refs', maxCount: 8 }]);
 
 router.get('/orders/new', (req, res) => res.render('customer/order-form', { title: 'Đăng Order', v: {}, errors: {}, order: null }));

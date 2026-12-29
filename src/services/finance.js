@@ -1,6 +1,6 @@
 'use strict';
 const db = require('../db');
-const { fail, audit, history, notify, notifyAdmins } = require('./core');
+const { isMoney, fail, audit, history, notify, notifyAdmins } = require('./core');
 const fmt = require('../lib/fmt');
 
 /** Tổng hợp tài chính của một Order từ các khoản đã xác nhận */
@@ -42,8 +42,9 @@ function orderPaymentState(orderId, s = summary(orderId)) {
 /** Khách hàng (hoặc Admin thay mặt) khai báo đã chuyển khoản — chờ Admin xác nhận */
 function declarePayment({ orderId, actorId, kind, amount, method, ref, note }) {
   if (!['deposit', 'installment'].includes(kind)) fail('Loại thanh toán không hợp lệ');
-  if (!amount || amount <= 0) fail('Số tiền phải lớn hơn 0');
+  if (!isMoney(amount)) fail('Số tiền phải là số nguyên đồng, lớn hơn 0 và tối đa 1.000 tỷ');
   const order = db.get('SELECT * FROM orders WHERE id = ?', orderId);
+  if (!order) fail('Không tìm thấy Order', 404);
   const allowed = kind === 'deposit' ? ['AWAITING_DEPOSIT'] : ['DEPOSITED', 'MATCHING', 'PENDING_MATCH_APPROVAL', 'IN_PROGRESS', 'IN_REVIEW', 'DEMO', 'PREVIEW', 'AWAITING_PAYMENT'];
   if (!allowed.includes(order.status)) fail('Order chưa ở giai đoạn nhận khoản thanh toán này');
   const s = summary(orderId);

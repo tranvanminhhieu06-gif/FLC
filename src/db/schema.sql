@@ -18,6 +18,11 @@ CREATE TABLE IF NOT EXISTS users (
   status        TEXT NOT NULL DEFAULT 'PENDING'
                 CHECK (status IN ('PENDING', 'NEEDS_INFO', 'ACTIVE', 'REJECTED', 'SUSPENDED')),
   status_note   TEXT,
+  totp_secret   TEXT,                       -- khóa 2FA (base32); chỉ có hiệu lực khi totp_enabled = 1
+  totp_enabled  INTEGER NOT NULL DEFAULT 0,
+  totp_last_step INTEGER NOT NULL DEFAULT 0, -- bước 30 giây của mã đã dùng gần nhất: chống dùng lại
+  totp_backup   TEXT,                       -- JSON: băm SHA-256 của các mã dự phòng còn lại
+  must_change_password INTEGER NOT NULL DEFAULT 0,  -- 1 sau khi M&T cấp lại mật khẩu: bắt buộc đổi ở lần dùng đầu
   approved_by   INTEGER REFERENCES users(id),
   approved_at   TEXT,
   created_at    TEXT NOT NULL DEFAULT (datetime('now')),
@@ -97,6 +102,8 @@ CREATE TABLE IF NOT EXISTS orders (
   needs_pm                 INTEGER,             -- NULL = chưa quyết, 0/1
   deposit_exception        INTEGER NOT NULL DEFAULT 0,
   deposit_exception_reason TEXT,
+  cancel_money             TEXT,                -- khi hủy Order đã thu tiền: 'REFUNDED' (đã hoàn) | 'RETAINED' (M&T giữ cọc)
+  cancel_money_note        TEXT,
   submitted_at             TEXT,
   created_at               TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at               TEXT NOT NULL DEFAULT (datetime('now'))
@@ -372,6 +379,10 @@ BEGIN SELECT RAISE(ABORT, 'status_history chỉ cho phép thêm mới'); END;
 CREATE TRIGGER IF NOT EXISTS payments_locked BEFORE UPDATE OF amount, tax, deductions, order_id ON payments
 WHEN OLD.confirmed_at IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'Khoản thu đã xác nhận không được sửa — hãy tạo dòng điều chỉnh'); END;
+
+CREATE TRIGGER IF NOT EXISTS payments_no_delete BEFORE DELETE ON payments
+WHEN OLD.confirmed_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'Khoản thu đã xác nhận không được xóa'); END;
 
 -- Hoa hồng đã duyệt/đã trả không được sửa số tiền
 CREATE TRIGGER IF NOT EXISTS commissions_locked BEFORE UPDATE OF amount, base_amount, rate_bp, share_bp, user_id, role ON commissions

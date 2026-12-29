@@ -28,6 +28,7 @@ function registerCustomer(input) {
   const phone = normPhone(input.phone);
   const errors = checkCredentials({ email, phone, pass: input.password });
   if (input.password !== input.password2) errors.password2 = 'Mật khẩu nhập lại không khớp';
+  if (String(input.full_name || '').length > 100) errors.full_name = 'Họ tên tối đa 100 ký tự';
   let referrer = null;
   if (input.referrer_code) {
     referrer = db.get(
@@ -68,7 +69,11 @@ function registerFreelancer(input) {
   if (!phone) errors.phone = 'Freelancer cần số điện thoại';
   if (input.password !== input.password2) errors.password2 = 'Mật khẩu nhập lại không khớp';
   if (!input.full_name) errors.full_name = 'Cần họ và tên';
+  else if (String(input.full_name).length > 100) errors.full_name = 'Họ tên tối đa 100 ký tự';
+  const dob = new Date(input.dob);
   if (!input.dob) errors.dob = 'Cần ngày sinh';
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dob) || Number.isNaN(dob.getTime())) errors.dob = 'Ngày sinh không hợp lệ';
+  else if (dob > new Date(Date.now() - 18 * 365.25 * 864e5)) errors.dob = 'Cần đủ 18 tuổi để làm freelancer';
   if (!MEMBER_RE.test(input.member_code || '')) errors.member_code = '3–32 ký tự: chữ, số, dấu . _ -';
   else if (db.get('SELECT 1 FROM freelancer_profiles WHERE lower(member_code) = lower(?)', input.member_code)) errors.member_code = 'Mã thành viên đã có người dùng';
   const roles = [].concat(input.roles || []).filter((r) => FREELANCER_ROLES.includes(r));
@@ -134,6 +139,58 @@ function submitVerification(userId, input, files) {
   }
 }
 
+/** Chỉ ép xác minh với tài khoản chưa được duyệt; tài khoản ACTIVE (kể cả do script tạo) không bị đẩy về form */
+function needsVerification(u) {
+  return u.kind === 'freelancer' && u.status !== 'ACTIVE' && !isVerified(u.id);
+}
+
+/** Bổ sung CCCD sau khi đã được duyệt: chỉ khi chưa có CCCD; muốn sửa bản đã nộp thì liên hệ M&T */
+function addIdCard(userId, files) {
+  const old = db.get('SELECT * FROM freelancer_profiles WHERE user_id = ?', userId);
+  if (old.id_front_file || old.id_back_file) fail('Bạn đã nộp CCCD. Cần thay đổi, vui lòng liên hệ M&T.');
+  if (!files.id_front || !files.id_back) fail('Cần đủ ảnh CCCD mặt trước và mặt sau');
+  db.tx(() => {
+    db.run('UPDATE freelancer_profiles SET id_front_file = ?, id_back_file = ? WHERE user_id = ?', files.id_front.path, files.id_back.path, userId);
+    audit(userId, 'user.id_card_add', 'user', userId, { after: { files: ['id_front', 'id_back'] } });
+    notifyAdmins(`${db.get('SELECT code FROM users WHERE id = ?', userId).code} đã bổ sung CCCD`, `/admin/accounts/${userId}`);
+  });
+}
+
+/** Người dùng tự đổi mật khẩu (cần mật khẩu hiện tại) */
+function changePassword(userId, current, next, next2) {
+  const u = db.get('SELECT * FROM users WHERE id = ?', userId);
+  if (!password.verify(current || '', u.password_hash)) fail('Mật khẩu hiện tại không đúng');
+  if (!password.isStrong(next)) fail('Mật khẩu mới tối thiểu 8 ký tự, gồm chữ và số');
+  if (next !== next2) fail('Mật khẩu nhập lại không khớp');
+  if (next === current) fail('Mật khẩu mới phải khác mật khẩu hiện tại');
+  db.run('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?', password.hash(next), userId);
+  audit(userId, 'user.password_change', 'user', userId);
+}
+
+/** Quên mật khẩu: chỉ báo cho M&T (không tiết lộ tài khoản có tồn tại hay không). Admin tự khôi phục bằng scripts/create-user.js */
+function requestPasswordReset(identifier) {
+  const id = String(identifier || '').trim();
+  const u = id && db.get("SELECT * FROM users WHERE kind <> 'admin' AND (email = ? OR phone = ?)", normEmail(id), normPhone(id));
+  if (!u) return;
+  const title = `${u.code} quên mật khẩu, cần cấp lại`;
+  const link = `/admin/accounts/${u.id}`;
+  // Tránh spam: đã có thông báo chưa đọc giống hệt thì không tạo thêm
+  if (db.get("SELECT 1 FROM notifications n JOIN users a ON a.id = n.user_id WHERE a.kind = 'admin' AND n.title = ? AND n.read_at IS NULL", title)) return;
+  notifyAdmins(title, link);
+}
+
+/** M&T cấp mật khẩu tạm (trả về để đọc cho người dùng); người dùng bị buộc đổi ở lần đăng nhập kế tiếp */
+function resetPassword(userId, adminId) {
+  const u = db.get("SELECT * FROM users WHERE id = ? AND kind <> 'admin'", userId);
+  if (!u) fail('Không tìm thấy tài khoản');
+  const alpha = 'abcdefghjkmnpqrstuvwxyz', digits = '23456789';
+  const rnd = (set, n) => Array.from({ length: n }, () => set[require('node:crypto').randomInt(set.length)]).join('');
+  const temp = `${rnd(alpha, 6)}${rnd(digits, 3)}${rnd(alpha.toUpperCase(), 2)}`;
+  db.run('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?', password.hash(temp), userId);
+  audit(adminId, 'user.password_reset', 'user', userId);
+  return temp;
+}
+
 function login(identifier, pass) {
   const id = String(identifier || '').trim();
   const user = db.get('SELECT * FROM users WHERE email = ? OR phone = ?', normEmail(id), normPhone(id));
@@ -186,4 +243,4 @@ function setAvatar(userId, stored) {
   if (before && before !== stored) require('node:fs').unlink(files.absolute(before), () => {});
 }
 
-module.exports = { registerCustomer, registerFreelancer, isVerified, submitVerification, login, review, requestRole, setAvatar, normEmail, normPhone };
+module.exports = { needsVerification, addIdCard, changePassword, requestPasswordReset, resetPassword, registerCustomer, registerFreelancer, isVerified, submitVerification, login, review, requestRole, setAvatar, normEmail, normPhone };

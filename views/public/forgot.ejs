@@ -1,0 +1,22 @@
+<%- include('../partials/public-start') %>
+<main class="auth-wrap" id="main">
+  <div class="card auth-card login-card">
+    <h1>Quên mật khẩu</h1>
+    <% if (sent) { %>
+      <div class="alert info" role="status"><%- icon('shield') %><div>Nếu tài khoản tồn tại, M&amp;T đã nhận được yêu cầu của bạn. M&amp;T sẽ liên hệ và cấp mật khẩu tạm, bạn sẽ được yêu cầu đổi ngay khi đăng nhập.</div></div>
+      <p class="login-alt"><a href="/login">Quay lại đăng nhập</a></p>
+    <% } else { %>
+      <p class="muted">Nhập Gmail hoặc số điện thoại đã đăng ký. M&amp;T sẽ cấp lại mật khẩu cho bạn.</p>
+      <form method="post" action="/forgot">
+        <input type="hidden" name="_csrf" value="<%= csrf() %>">
+        <div class="field">
+          <label for="identifier">Gmail hoặc số điện thoại</label>
+          <input class="input" id="identifier" name="identifier" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Gửi yêu cầu cho M&amp;T</button>
+      </form>
+      <p class="login-alt"><a href="/login">Quay lại đăng nhập</a></p>
+    <% } %>
+  </div>
+</main>
+<%- include('../partials/public-end') %>
