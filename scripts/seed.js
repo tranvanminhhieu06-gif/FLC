@@ -5,7 +5,7 @@
  *   npm run seed -- --reset — xóa CSDL + tệp đã tải lên rồi tạo lại
  *
  * Tài khoản demo (chỉ dùng cho môi trường phát triển):
- *   Admin M&T     admin@flc.local      / mật khẩu: biến FLC_ADMIN_PASSWORD hoặc "FlcAdmin@2026"
+ *   Admin M&T     admin@flc.local      / mật khẩu: biến MTGECO_ADMIN_PASSWORD hoặc "FlcAdmin@2026"
  *   Mọi tài khoản demo khác             / mật khẩu "Demo@12345"
  *   Customer: khach.an@demo.local, khach.binh@demo.local, khach.moi@demo.local (chờ duyệt)
  *   Freelancer: referrer@ · sales@ · account@ · pm@ · project1@ · project2@ · da.vai.tro@ (chờ duyệt)  (@demo.local)
@@ -16,7 +16,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 if (process.argv.includes('--reset')) {
-  for (const f of ['flc.db', 'flc.db-wal', 'flc.db-shm']) fs.rmSync(path.join(ROOT, 'data', f), { force: true });
+  for (const f of ['mtgeco.db', 'mtgeco.db-wal', 'mtgeco.db-shm']) fs.rmSync(path.join(ROOT, 'data', f), { force: true });
   fs.rmSync(path.join(ROOT, 'storage', 'private'), { recursive: true, force: true });
 }
 
@@ -38,10 +38,10 @@ if (db.get('SELECT COUNT(*) AS n FROM users').n > 0) {
 }
 
 const PASS = 'Demo@12345';
-const ADMIN_PASS = process.env.FLC_ADMIN_PASSWORD || 'FlcAdmin@2026';
+const ADMIN_PASS = process.env.MTGECO_ADMIN_PASSWORD || 'FlcAdmin@2026';
 
 /** Tạo tệp mẫu trong kho private */
-function sample(name, content = 'Tệp mẫu FLC') {
+function sample(name, content = 'Tệp mẫu mtgeco') {
   const stored = `seed-${Math.random().toString(36).slice(2)}-${name}`;
   fs.writeFileSync(path.join(files.ROOT, stored), content);
   return { path: stored, name };
@@ -76,7 +76,7 @@ const fl = {
   p1: freelancer('project1', 'Võ Hoàng Em', ['PROJECT'], { phone: '0901000005', skills: 'Next.js, Node.js, thiết kế website' }),
   p2: freelancer('project2', 'Đặng Gia Phúc', ['PROJECT'], { phone: '0901000006', skills: 'Figma, UI/UX, thiết kế đồ họa, nhận diện', services: ['Thiết kế đồ họa & nhận diện', 'Thiết kế website'] }),
   multi: freelancer('da.vai.tro', 'Bùi Ngọc Giang', ['REFERRER', 'SALES'], { phone: '0901000007', member: 'giang.multi', skills: 'Bán hàng B2B' }),
-  coder: freelancer('coder', 'Hiếu', ['PROJECT'], { phone: '0901000008', member: 'hieu.coder', skills: 'Node.js, xây dựng nền tảng FLC' }),
+  coder: freelancer('coder', 'Hiếu', ['PROJECT'], { phone: '0901000008', member: 'hieu.coder', skills: 'Node.js, xây dựng nền tảng mtgeco' }),
 };
 for (const [k, id] of Object.entries(fl)) {
   if (k === 'multi') continue;

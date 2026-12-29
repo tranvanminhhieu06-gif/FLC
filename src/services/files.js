@@ -8,7 +8,7 @@ const db = require('../db');
 const finance = require('./finance');
 const access = require('./access');
 
-const ROOT = process.env.FLC_STORAGE || path.join(__dirname, '..', '..', 'storage', 'private');
+const ROOT = process.env.MTGECO_STORAGE || path.join(__dirname, '..', '..', 'storage', 'private');
 fs.mkdirSync(ROOT, { recursive: true });
 
 // MIME do trình duyệt khai báo có thể giả mạo → kiểm tra cả phần mở rộng.

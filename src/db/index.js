@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-const DB_PATH = process.env.FLC_DB || path.join(__dirname, '..', '..', 'data', 'flc.db');
+const DB_PATH = process.env.MTGECO_DB || path.join(__dirname, '..', '..', 'data', 'mtgeco.db');
 if (DB_PATH !== ':memory:') fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
 const db = new DatabaseSync(DB_PATH);

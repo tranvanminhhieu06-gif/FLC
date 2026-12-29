@@ -1,11 +1,11 @@
 /*
- * FLC — công thức doanh thu dùng chung cho server (require) và trình duyệt (window.FLCRevenue).
+ * mtgeco — công thức doanh thu dùng chung cho server (require) và trình duyệt (window.MtgecoRevenue).
  * Đây là NGUỒN DUY NHẤT của quy tắc chia doanh thu: đối soát (src/services/commission.js)
  * và bộ tính trên trang "Doanh thu & dự án" đều gọi vào đây, nên con số luôn khớp nhau.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.FLCRevenue = factory();
+  else root.MtgecoRevenue = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 

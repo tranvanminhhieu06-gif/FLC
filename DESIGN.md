@@ -1,5 +1,5 @@
 ---
-name: FLC
+name: mtgeco
 description: Nền tảng kết nối doanh nghiệp với freelancer đã kiểm định, giao diện iOS 26 Liquid Glass (emerald + amber, font hệ thống, dark mode theo hệ điều hành).
 colors:
   emerald-primary: "#047857"
@@ -242,13 +242,13 @@ components:
     padding: "12px 16px"
 ---
 
-# Design System: FLC
+# Design System: mtgeco
 
 ## Overview
 
 **Creative North Star: "Kính trên giấy" (Glass over Paper)**
 
-FLC nói ngôn ngữ iOS 26 Liquid Glass, nhưng chia vai rõ ràng thành hai tầng. Tầng dưới là **giấy**: nội dung, tiền, trạng thái, bảng số liệu nằm trên các tấm grouped đặc (trắng ở chế độ sáng, #1c1c1e ở chế độ tối), bo tròn rộng, không viền, đọc rõ tuyệt đối. Tầng trên là **kính**: header, sidebar, topbar, thanh tab và nút phụ đang nổi là lớp kính lỏng mờ nhòe, viền sáng, highlight cạnh trên, nổi lơ lửng cách mép màn hình. Người dùng luôn biết mình đang ở đâu nhờ lớp kính, và đọc dữ liệu trên tấm giấy mà không bị kính làm nhòe.
+mtgeco nói ngôn ngữ iOS 26 Liquid Glass, nhưng chia vai rõ ràng thành hai tầng. Tầng dưới là **giấy**: nội dung, tiền, trạng thái, bảng số liệu nằm trên các tấm grouped đặc (trắng ở chế độ sáng, #1c1c1e ở chế độ tối), bo tròn rộng, không viền, đọc rõ tuyệt đối. Tầng trên là **kính**: header, sidebar, topbar, thanh tab và nút phụ đang nổi là lớp kính lỏng mờ nhòe, viền sáng, highlight cạnh trên, nổi lơ lửng cách mép màn hình. Người dùng luôn biết mình đang ở đâu nhờ lớp kính, và đọc dữ liệu trên tấm giấy mà không bị kính làm nhòe.
 
 Phía sau mọi thứ là nền systemGrouped (#f2f2f7 / đen) với hai quầng màu cố định rất nhạt (emerald góc trái trên, amber góc phải trên) để kính có màu mà khúc xạ. Màu thương hiệu tiết chế: emerald là tint chính (điều hướng đang chọn, nút chính, liên kết, biểu tượng), amber dành cho một hành động nổi bật và các điểm "đang diễn ra". Font hệ thống (SF Pro trên Apple, Segoe UI trên Windows) giữ cảm giác ứng dụng bản địa; tiêu đề trang là Large Title 34px.
 

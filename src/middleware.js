@@ -33,7 +33,7 @@ function loadUser(req, res, next) {
   const csrfToken = () => (req.session.csrf ||= crypto.randomBytes(24).toString('hex'));
   Object.assign(res.locals, {
     user: req.user || null, csrf: csrfToken, path: req.path, fmt, L: labels, icon, esc, badge,
-    flash: req.session.flash || [], title: 'FLC',
+    flash: req.session.flash || [], title: 'mtgeco',
   });
   delete req.session.flash;
   next();

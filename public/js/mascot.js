@@ -1,4 +1,4 @@
-// FLC — Linh vật "Ti": bạn đồng hành nổi ở góc màn hình.
+// mtgeco — Linh vật "Ti": bạn đồng hành nổi ở góc màn hình.
 // Đổi biểu cảm theo ngữ cảnh trang, nhún nhảy khi rảnh, ngủ khi người dùng im lặng lâu,
 // thả tim khi được bấm. Tôn trọng prefers-reduced-motion. Không phụ thuộc thư viện.
 (() => {
@@ -8,7 +8,7 @@
     proud: 'ti-06', love: 'ti-07', reading: 'ti-08', busy: 'ti-09', fired: 'ti-10',
   };
   const IDLE_MS = 40000;
-  const STORE_KEY = 'flc.ti.min';
+  const STORE_KEY = 'mtgeco.ti.min';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const TIPS = [
@@ -21,7 +21,7 @@
     ['love', 'Ti thương bạn nhiều lắm!'],
     ['idea', null], // null → lấy một mẹo ngẫu nhiên
     ['lounge', 'Nghỉ tay chút rồi làm tiếp nha~'],
-    ['proud', 'FLC minh bạch từng đồng!'],
+    ['proud', 'mtgeco minh bạch từng đồng!'],
     ['confused', 'Ủa… bấm hoài vậy nè?'],
   ];
 
@@ -31,7 +31,7 @@
     if (document.querySelector('.alert.danger, [aria-invalid="true"]')) return ['fired', 'Còn vài chỗ cần sửa — cố lên, Ti ở đây!'];
     if (document.querySelector('.alert.success')) return ['love', 'Xong rồi! Giỏi quá đi~'];
     if (document.querySelector('.error-page, [data-error-page]')) return ['confused', 'Hình như mình lạc đường rồi…'];
-    if (p === '/') return ['proud', 'Chào bạn! Mình là Ti, linh vật của FLC.'];
+    if (p === '/') return ['proud', 'Chào bạn! Mình là Ti, linh vật của mtgeco.'];
     if (p === '/login') return ['proud', 'Đăng nhập để tiếp tục nhé!'];
     if (p.startsWith('/register')) return ['love', 'Đăng ký chỉ mất một phút thôi!'];
     if (p === '/customer/orders/new') return ['idea', 'Mô tả càng rõ, báo giá càng nhanh!'];
@@ -56,7 +56,7 @@
   root.className = 'ti';
   root.innerHTML = `
     <div class="ti-bubble" aria-hidden="true"></div>
-    <button class="ti-body" type="button" aria-label="Ti — linh vật FLC. Bấm để chơi cùng Ti">
+    <button class="ti-body" type="button" aria-label="Ti — linh vật mtgeco. Bấm để chơi cùng Ti">
       <span class="ti-tilt"><span class="ti-motion"><img class="ti-img" alt="" width="256" height="253" decoding="async"></span></span>
       <span class="ti-floor" aria-hidden="true"></span>
     </button>
@@ -173,7 +173,7 @@
     root.classList.toggle('is-min', v);
     root.classList.remove('is-talking');
     minBtn.setAttribute('aria-label', v ? 'Mở Ti' : 'Thu gọn Ti');
-    body.setAttribute('aria-label', v ? 'Mở Ti — linh vật FLC' : 'Ti — linh vật FLC. Bấm để chơi cùng Ti');
+    body.setAttribute('aria-label', v ? 'Mở Ti — linh vật mtgeco' : 'Ti — linh vật mtgeco. Bấm để chơi cùng Ti');
     store.set(v);
     if (!v) { replay('is-jumping'); say('Ti đây!', 2500); }
   }

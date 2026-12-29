@@ -17,17 +17,17 @@ function home(user) {
 const safeNext = (n) => (typeof n === 'string' && /^\/(?!\/)/.test(n) ? n : null);
 
 router.get('/', (req, res) => {
-  res.render('public/home', { title: 'FLC — Nền tảng kết nối dịch vụ minh bạch', briefs });
+  res.render('public/home', { title: 'mtgeco — Nền tảng kết nối dịch vụ minh bạch', briefs });
 });
 
 router.post('/brief', act((req) => {
   briefs.create(req.body, req.ip);
   return '/#quick-order';
-}, 'Đã ghi nhận yêu cầu. Đội ngũ Sales FLC sẽ liên hệ với bạn.'));
+}, 'Đã ghi nhận yêu cầu. Đội ngũ Sales mtgeco sẽ liên hệ với bạn.'));
 
 router.get('/login', (req, res) => {
   if (req.user) return res.redirect(home(req.user));
-  res.render('public/login', { title: 'Đăng nhập · FLC', next: safeNext(req.query.next), identifier: '' });
+  res.render('public/login', { title: 'Đăng nhập · mtgeco', next: safeNext(req.query.next), identifier: '' });
 });
 
 const REMEMBER_MS = 30 * 24 * 3600 * 1000;
@@ -36,7 +36,7 @@ router.post('/login', (req, res, next) => {
   const user = accounts.login(req.body.identifier, req.body.password);
   if (!user) {
     return res.status(401).render('public/login', {
-      title: 'Đăng nhập · FLC', next: safeNext(req.body.next), identifier: req.body.identifier || '',
+      title: 'Đăng nhập · mtgeco', next: safeNext(req.body.next), identifier: req.body.identifier || '',
       error: 'Thông tin đăng nhập không đúng', remember: req.body.remember === '1',
     });
   }
@@ -53,16 +53,16 @@ router.post('/login', (req, res, next) => {
 
 router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/')));
 
-router.get('/register', (req, res) => res.render('public/register-choose', { title: 'Đăng ký · FLC' }));
+router.get('/register', (req, res) => res.render('public/register-choose', { title: 'Đăng ký · mtgeco' }));
 
 router.get('/register/customer', (req, res) => res.render('public/register-customer', {
-  title: 'Đăng ký khách hàng · FLC', v: { referrer_code: req.query.ref || '' }, errors: {},
+  title: 'Đăng ký khách hàng · mtgeco', v: { referrer_code: req.query.ref || '' }, errors: {},
 }));
 
 router.post('/register/customer', (req, res, next) => {
   const result = accounts.registerCustomer(req.body);
   if (result.errors) {
-    return res.status(422).render('public/register-customer', { title: 'Đăng ký khách hàng · FLC', v: req.body, errors: result.errors });
+    return res.status(422).render('public/register-customer', { title: 'Đăng ký khách hàng · mtgeco', v: req.body, errors: result.errors });
   }
   req.session.regenerate((err) => {
     if (err) return next(err);
@@ -73,11 +73,11 @@ router.post('/register/customer', (req, res, next) => {
 });
 
 const renderFl = (req, res, errors) => res.status(422).render('public/register-freelancer', {
-  title: 'Đăng ký Freelancer · FLC', v: { ...req.body, roles: [].concat(req.body?.roles || []) }, errors,
+  title: 'Đăng ký Freelancer · mtgeco', v: { ...req.body, roles: [].concat(req.body?.roles || []) }, errors,
 });
 
 router.get('/register/freelancer', (req, res) => res.render('public/register-freelancer', {
-  title: 'Đăng ký Freelancer · FLC', v: { roles: [] }, errors: {},
+  title: 'Đăng ký Freelancer · mtgeco', v: { roles: [] }, errors: {},
 }));
 
 router.post('/register/freelancer', (req, res, next) => {

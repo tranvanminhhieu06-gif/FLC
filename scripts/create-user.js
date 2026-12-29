@@ -1,10 +1,10 @@
 'use strict';
 /**
  * Tạo tài khoản đã duyệt sẵn (không qua form đăng ký) — dùng cho Admin đầu tiên hoặc người của M&T.
- * Mật khẩu đọc từ biến môi trường FLC_NEW_PASSWORD để không nằm trong mã nguồn hay tham số dòng lệnh.
+ * Mật khẩu đọc từ biến môi trường MTGECO_NEW_PASSWORD để không nằm trong mã nguồn hay tham số dòng lệnh.
  *
- *   FLC_NEW_PASSWORD='...' node scripts/create-user.js --kind admin --email a@x.com --name "Tên"
- *   FLC_NEW_PASSWORD='...' node scripts/create-user.js --kind freelancer --email b@x.com --name "Tên" --member ma.tv [--roles PROJECT,PM] [--dev]
+ *   MTGECO_NEW_PASSWORD='...' node scripts/create-user.js --kind admin --email a@x.com --name "Tên"
+ *   MTGECO_NEW_PASSWORD='...' node scripts/create-user.js --kind freelancer --email b@x.com --name "Tên" --member ma.tv [--roles PROJECT,PM] [--dev]
  *
  *   --dev   đặt tài khoản này làm người nhận phần Coder web (thay người cũ)
  */
@@ -26,13 +26,13 @@ const die = (msg) => { console.error(`Lỗi: ${msg}`); process.exit(1); };
 
 const kind = args.kind || 'freelancer';
 const email = String(args.email || '').trim().toLowerCase();
-const pass = process.env.FLC_NEW_PASSWORD;
+const pass = process.env.MTGECO_NEW_PASSWORD;
 const roles = args.roles ? String(args.roles).toUpperCase().split(',').map((r) => r.trim()).filter(Boolean) : [];
 
 if (!['admin', 'freelancer', 'customer'].includes(kind)) die('--kind phải là admin, freelancer hoặc customer');
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) die('--email không hợp lệ');
 if (!args.name || args.name === true) die('Cần --name');
-if (!password.isStrong(pass)) die('Đặt FLC_NEW_PASSWORD (tối thiểu 8 ký tự, gồm chữ và số)');
+if (!password.isStrong(pass)) die('Đặt MTGECO_NEW_PASSWORD (tối thiểu 8 ký tự, gồm chữ và số)');
 if (db.get('SELECT 1 FROM users WHERE lower(email) = ?', email)) die(`Email ${email} đã có tài khoản`);
 if (roles.some((r) => !FREELANCER_ROLES.includes(r))) die(`--roles chỉ gồm: ${FREELANCER_ROLES.join(', ')}`);
 if (kind === 'freelancer') {

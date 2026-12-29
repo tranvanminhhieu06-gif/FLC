@@ -1,4 +1,4 @@
--- FLC schema (SQLite). Tiền: INTEGER VND. Tỷ lệ: INTEGER basis point (1% = 100).
+-- mtgeco schema (SQLite). Tiền: INTEGER VND. Tỷ lệ: INTEGER basis point (1% = 100).
 -- Viết SQL chuẩn để chuyển sang PostgreSQL: INTEGER PRIMARY KEY -> BIGSERIAL, TEXT datetime -> TIMESTAMPTZ.
 
 CREATE TABLE IF NOT EXISTS sequences (

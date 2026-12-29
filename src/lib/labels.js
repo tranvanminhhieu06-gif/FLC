@@ -41,7 +41,7 @@ const ROLES = {
   ACCOUNT:  { label: 'Account',  full: 'Account – Quản lý khách hàng', desc: 'Làm rõ yêu cầu, quản lý trao đổi, ghép nhân sự, xử lý phản hồi' },
   PM:       { label: 'PM',       full: 'PM – Quản lý dự án',          desc: 'Lập kế hoạch, phân công, theo dõi tiến độ, kiểm soát chất lượng' },
   PROJECT:  { label: 'Project',  full: 'Project – Triển khai dự án',  desc: 'Nhận nhiệm vụ chuyên môn, cập nhật tiến độ, nộp sản phẩm' },
-  DEV:      { label: 'Coder web', full: 'Coder web – Người xây dựng nền tảng FLC', desc: 'Phí phát triển & vận hành nền tảng, tính trên mọi Order' },
+  DEV:      { label: 'Coder web', full: 'Coder web – Người xây dựng nền tảng mtgeco', desc: 'Phí phát triển & vận hành nền tảng, tính trên mọi Order' },
   MT:       { label: 'M&T',      full: 'M&T Group',                   desc: 'Quản trị, kiểm duyệt' },
 };
 /** Thứ tự các phần chia doanh thu — định nghĩa trong module dùng chung với trình duyệt */

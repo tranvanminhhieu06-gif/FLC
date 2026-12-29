@@ -13,7 +13,7 @@ router.get('/files/:kind/:id/:which?', requireLogin, (req, res) => {
   if (!found || !fs.existsSync(abs)) {
     return res.status(404).render('error', { title: 'Không tải được tệp', message: 'Tệp không tồn tại hoặc bạn chưa đủ điều kiện tải (ví dụ: file gốc chỉ mở sau khi thanh toán đủ).' });
   }
-  // Tệp do người dùng tải lên không bao giờ được chạy như một trang của FLC
+  // Tệp do người dùng tải lên không bao giờ được chạy như một trang của mtgeco
   // Ảnh đại diện được cache ngắn (URL kèm ?v= đổi theo tệp); các tệp khác không cache
   res.set({ 'Cache-Control': found.cacheable ? 'private, max-age=86400' : 'private, no-store', 'Content-Security-Policy': "sandbox; default-src 'none'; img-src 'self'; media-src 'self'" });
   const inlineType = files.INLINE_TYPES[path.extname(found.file).toLowerCase()];

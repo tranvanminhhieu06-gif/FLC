@@ -1,5 +1,5 @@
 'use strict';
-process.env.FLC_DB = ':memory:';
+process.env.MTGECO_DB = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { computeLines, validateRates } = require('../src/services/commission');

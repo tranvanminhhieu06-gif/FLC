@@ -2,7 +2,7 @@
 (function () {
   const form = document.getElementById('calc-form');
   const dataEl = document.getElementById('calc-data');
-  if (!form || !dataEl || !window.FLCRevenue) return;
+  if (!form || !dataEl || !window.MtgecoRevenue) return;
   const { rates, myRoles, hasDev } = JSON.parse(dataEl.textContent);
   const money = new Intl.NumberFormat('vi-VN');
   const vnd = (n) => money.format(n) + ' ₫';
@@ -12,7 +12,7 @@
 
   function recalc() {
     const share = val('my_share') ? Math.min(100, Math.max(1, Number(val('my_share').value) || 100)) : 100;
-    const r = window.FLCRevenue.simulate({
+    const r = window.MtgecoRevenue.simulate({
       input: {
         gross: num('gross'), discount: num('discount'), allowance: num('allowance'), returns: num('returns'),
         vatPct: Number(val('vat_pct').value) || 0, vatIncluded: val('vat_included').checked,
@@ -28,7 +28,7 @@
     set('out-net', vnd(r.net));
     set('out-total', vnd(r.net));
     set('out-mine', vnd(r.mine));
-    const groups = window.FLCRevenue.byRole(r.lines);
+    const groups = window.MtgecoRevenue.byRole(r.lines);
     document.querySelectorAll('#out-table tr[data-role]').forEach((tr) => {
       const g = groups[tr.dataset.role];
       tr.querySelector('[data-amount]').textContent = vnd(g.amount);

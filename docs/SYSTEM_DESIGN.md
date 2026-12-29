@@ -1,8 +1,8 @@
-# FLC — Thiết kế hệ thống (MVP · Giai đoạn 1)
+# mtgeco — Thiết kế hệ thống (MVP · Giai đoạn 1)
 
 > Phiên bản 0.1 · 27/10/2026 · Trạng thái: **bản nháp chờ M&T chốt các giả định ở mục 1.4**
 
-FLC là nền tảng kết nối **Khách hàng** với **mạng lưới Freelancer** (Referrer, Sales, Account, PM, Project) dưới sự kiểm duyệt của **M&T Group**. Hệ thống không vận hành theo kiểu "đăng Order → tự nhận việc", mà theo một quy trình có kiểm soát gồm 7 bước, có sổ doanh thu và hoa hồng tách riêng theo từng vai trò.
+mtgeco là nền tảng kết nối **Khách hàng** với **mạng lưới Freelancer** (Referrer, Sales, Account, PM, Project) dưới sự kiểm duyệt của **M&T Group**. Hệ thống không vận hành theo kiểu "đăng Order → tự nhận việc", mà theo một quy trình có kiểm soát gồm 7 bước, có sổ doanh thu và hoa hồng tách riêng theo từng vai trò.
 
 ---
 

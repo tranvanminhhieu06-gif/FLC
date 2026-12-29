@@ -13,6 +13,8 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 app.disable('x-powered-by');
 if (PROD) app.set('trust proxy', 1);
+// cPanel không bật được Force HTTPS cho ứng dụng Node, nên tự chuyển http sang https (để nguyên đường dẫn xác minh AutoSSL)
+if (PROD) app.use((req, res, next) => (req.secure || req.path.startsWith('/.well-known/') ? next() : res.redirect(301, `https://${req.headers.host}${req.originalUrl}`)));
 
 app.use((req, res, next) => {
   res.set({
@@ -27,8 +29,8 @@ app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(session({
   store: new SqliteStore(),
-  name: 'flc.sid',
-  secret: process.env.SESSION_SECRET || 'flc-dev-secret-change-me',
+  name: 'mtgeco.sid',
+  secret: process.env.SESSION_SECRET || 'mtgeco-dev-secret-change-me',
   resave: false,
   saveUninitialized: false,
   rolling: true, // gia hạn cookie "ghi nhớ" sau mỗi lần dùng (30 ngày tính từ lần truy cập cuối)
@@ -61,7 +63,7 @@ app.use((err, req, res, next) => {
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
-  app.listen(port, () => console.log(`FLC đang chạy: http://localhost:${port}`));
+  app.listen(port, () => console.log(`mtgeco đang chạy: http://localhost:${port}`));
 }
 
 module.exports = app;

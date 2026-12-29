@@ -104,7 +104,7 @@
           <dt>Phạm vi</dt><dd style="white-space:pre-line"><%= q.scope %></dd>
           <dt>Tiến độ</dt><dd style="white-space:pre-line"><%= q.timeline || '—' %></dd>
           <% if (can.seeMoney) { %><dt>Giá trị</dt><dd><%= fmt.vnd(q.amount) %> · cọc <%= q.deposit_pct %>% = <%= fmt.vnd(Math.round(q.amount * q.deposit_pct / 100)) %></dd><% } %>
-          <dt>Điều khoản</dt><dd style="white-space:pre-line"><%= q.terms || 'Theo điều khoản chuẩn của FLC' %></dd>
+          <dt>Điều khoản</dt><dd style="white-space:pre-line"><%= q.terms || 'Theo điều khoản chuẩn của mtgeco' %></dd>
           <% if (q.customer_note) { %><dt>Phản hồi khách</dt><dd><%= q.customer_note %></dd><% } %>
           <dt>Ngày gửi</dt><dd><%= fmt.dateTime(q.created_at) %></dd>
         </dl>

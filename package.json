@@ -1,8 +1,8 @@
 {
-  "name": "flc",
+  "name": "mtgeco",
   "version": "0.1.0",
   "private": true,
-  "description": "FLC â€” ná»n táº£ng Order dá»‹ch vá»¥ Ä‘a vai trĂ² (Customer Â· Freelancer Â· M&T Admin)",
+  "description": "mtgeco — nền tảng Order dịch vụ đa vai trò (Customer · Freelancer · M&T Admin)",
   "main": "src/server.js",
   "engines": {
     "node": ">=22.13"

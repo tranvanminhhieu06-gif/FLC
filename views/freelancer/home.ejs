@@ -1,7 +1,7 @@
 <%- include('../partials/app-start') %>
 <% const R = ranking; const q = (g) => `/fl/home?group=${g}${service ? '&service=' + encodeURIComponent(service) : ''}`; %>
 <div class="page-head">
-  <div><h1>Trang chủ FLC</h1><p class="muted">Các dự án khách hàng đã đăng và bảng xếp hạng thành viên theo số dự án hoàn thành.</p></div>
+  <div><h1>Trang chủ mtgeco</h1><p class="muted">Các dự án khách hàng đã đăng và bảng xếp hạng thành viên theo số dự án hoàn thành.</p></div>
   <% if (user.roles.includes('SALES') || user.roles.includes('ACCOUNT')) { %><a class="btn btn-accent" href="/fl/opportunities"><%- icon('target') %>Cơ hội đang chờ nhận</a><% } %>
 </div>
 

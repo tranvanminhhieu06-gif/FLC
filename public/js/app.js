@@ -1,4 +1,4 @@
-// FLC — JS tối thiểu: menu mobile, xác nhận thao tác quan trọng, chọn tất cả
+// mtgeco — JS tối thiểu: menu mobile, xác nhận thao tác quan trọng, chọn tất cả
 document.addEventListener('click', (e) => {
   const toggle = e.target.closest('[data-toggle-nav]');
   if (toggle) {
@@ -72,7 +72,7 @@ document.addEventListener('input', (e) => {
   update();
 })();
 
-// Nền chấm phát sáng theo con trỏ (xem body::before trong flc.css)
+// Nền chấm phát sáng theo con trỏ (xem body::before trong mtgeco.css)
 window.addEventListener('pointermove', (e) => {
   document.body.style.setProperty('--mx', `${e.clientX}px`);
   document.body.style.setProperty('--my', `${e.clientY}px`);

@@ -1,6 +1,6 @@
-# FLC — Nền tảng Order dịch vụ đa vai trò
+# mtgeco — Nền tảng Order dịch vụ đa vai trò
 
-FLC kết nối **Khách hàng** với mạng lưới **Freelancer** (Referrer, Sales, Account, PM, Project) dưới sự kiểm duyệt của **M&T Group**. Một Order không phải là "đăng lên → ai nhận trước làm". Order đi qua quy trình 7 bước có điều kiện chuyển bước, phân công theo vai trò, sổ doanh thu và hoa hồng riêng.
+mtgeco kết nối **Khách hàng** với mạng lưới **Freelancer** (Referrer, Sales, Account, PM, Project) dưới sự kiểm duyệt của **M&T Group**. Một Order không phải là "đăng lên → ai nhận trước làm". Order đi qua quy trình 7 bước có điều kiện chuyển bước, phân công theo vai trò, sổ doanh thu và hoa hồng riêng.
 
 Đây là bản **MVP (Giai đoạn 1)**, gồm ba khu vực giao diện:
 - **Customer Portal** (`/customer`)
@@ -31,7 +31,7 @@ Danh sách đầy đủ nằm ở đầu tệp [scripts/seed.js](scripts/seed.js
 
 | Vai trò | Đăng nhập | Ghi chú |
 |---|---|---|
-| M&T Admin | `admin@flc.local` | Mật khẩu là biến `FLC_ADMIN_PASSWORD`, hoặc giá trị mặc định ghi trong seed.js |
+| M&T Admin | `admin@flc.local` | Mật khẩu là biến `MTGECO_ADMIN_PASSWORD`, hoặc giá trị mặc định ghi trong seed.js |
 | Khách hàng | `khach.an@demo.local`, `khach.binh@demo.local` | `khach.moi@…` đang chờ duyệt |
 | Freelancer | `referrer@`, `sales@`, `account@`, `pm@`, `project1@`, `project2@` (`@demo.local`) | `da.vai.tro@…` (Referrer + Sales) đang chờ duyệt |
 | Coder web | `coder@demo.local` | Nhận 4% trên mọi Order. Xem tại trang *Doanh thu & dự án* |
@@ -55,7 +55,7 @@ Dữ liệu demo có sẵn các Order ở các giai đoạn khác nhau:
 | `npm start` | Chạy server (cổng `PORT`, mặc định 3000) |
 | `npm run dev` | Chạy và tự khởi động lại khi sửa code (`node --watch`) |
 | `npm run seed -- --reset` | Xóa CSDL và tệp đã tải lên, rồi tạo lại dữ liệu demo |
-| `FLC_NEW_PASSWORD='…' node scripts/create-user.js --kind admin\|freelancer\|customer --email … --name "…" [--member … --roles PROJECT --dev]` | Tạo tài khoản đã duyệt sẵn. Mật khẩu lấy từ biến môi trường, không ghi vào mã nguồn. `--dev` đặt người đó nhận phần Coder web |
+| `MTGECO_NEW_PASSWORD='…' node scripts/create-user.js --kind admin\|freelancer\|customer --email … --name "…" [--member … --roles PROJECT --dev]` | Tạo tài khoản đã duyệt sẵn. Mật khẩu lấy từ biến môi trường, không ghi vào mã nguồn. `--dev` đặt người đó nhận phần Coder web |
 | `npm test` | 24 bài kiểm thử: thuật toán hoa hồng, doanh thu thuần, bảng tỷ lệ, quyền chuyển trạng thái và các quy tắc hệ thống |
 
 ## Cấu trúc
@@ -81,7 +81,7 @@ src/
   routes/              public · customer · freelancer · orders (dùng chung) · admin · files
   lib/                 labels (nhãn + màu trạng thái), fmt, password (scrypt), icons, session-store
 views/                 EJS — order/show.ejs là trang Order dùng chung cho mọi vai trò
-public/css/flc.css     Design system (token + component)
+public/css/mtgeco.css     Design system (token + component)
 public/js/revenue-core.js  ★ Công thức doanh thu thuần + chia hoa hồng, dùng chung cho server và trình duyệt
 docs/                  SYSTEM_DESIGN.md · DESIGN_SYSTEM.md
 test/                  node:test
@@ -129,19 +129,26 @@ test/                  node:test
 
 ## Đưa lên mạng bằng Render
 
-GitHub Pages chỉ phục vụ file tĩnh nên không chạy được FLC (cần Node, SQLite, phiên đăng nhập). Repo có sẵn [render.yaml](render.yaml) để chạy trên Render:
+GitHub Pages chỉ phục vụ file tĩnh nên không chạy được mtgeco (cần Node, SQLite, phiên đăng nhập). Repo có sẵn [render.yaml](render.yaml) để chạy trên Render:
 
-1. Đăng nhập [render.com](https://render.com) bằng GitHub, chọn **New → Blueprint** và trỏ tới repo này (hoặc mở `https://render.com/deploy?repo=https://github.com/tranvanminhhieu06-gif/FLC`).
-2. Render hỏi hai biến: `FLC_ADMIN_EMAIL` và `FLC_ADMIN_PASSWORD` (tối thiểu 8 ký tự, gồm chữ và số). Lần khởi động đầu, [scripts/bootstrap-admin.js](scripts/bootstrap-admin.js) tạo Admin từ hai biến này. CSDL bắt đầu trống, không có dữ liệu demo. `SESSION_SECRET` do Render tự sinh.
+1. Đăng nhập [render.com](https://render.com) bằng GitHub, chọn **New → Blueprint** và trỏ tới repo này (hoặc mở `https://render.com/deploy?repo=https://github.com/tranvanminhhieu06-gif/mtgeco`).
+2. Render hỏi hai biến: `MTGECO_ADMIN_EMAIL` và `MTGECO_ADMIN_PASSWORD` (tối thiểu 8 ký tự, gồm chữ và số). Lần khởi động đầu, [scripts/bootstrap-admin.js](scripts/bootstrap-admin.js) tạo Admin từ hai biến này. CSDL bắt đầu trống, không có dữ liệu demo. `SESSION_SECRET` do Render tự sinh.
 3. Mỗi lần push lên `main`, Render tự deploy lại.
 
-Giới hạn gói free: dịch vụ ngủ sau 15 phút không có truy cập (lần mở đầu chờ khoảng 30 giây), và **ổ đĩa không lưu lâu dài**: CSDL và tệp tải lên mất khi deploy lại hoặc khởi động lại, Admin được tạo lại từ biến môi trường. Muốn giữ dữ liệu, nâng gói có Persistent Disk, gắn ổ vào `/var/data` rồi đặt `FLC_DB=/var/data/flc.db` và `FLC_STORAGE=/var/data/storage`.
+Giới hạn gói free: dịch vụ ngủ sau 15 phút không có truy cập (lần mở đầu chờ khoảng 30 giây), và **ổ đĩa không lưu lâu dài**: CSDL và tệp tải lên mất khi deploy lại hoặc khởi động lại, Admin được tạo lại từ biến môi trường. Muốn giữ dữ liệu, nâng gói có Persistent Disk, gắn ổ vào `/var/data` rồi đặt `MTGECO_DB=/var/data/mtgeco.db` và `MTGECO_STORAGE=/var/data/storage`.
+
+## Đưa lên hosting cPanel (Setup Node.js App)
+
+1. Tạo gói: `git archive --format=zip -o mtgeco-cpanel.zip HEAD cpanel.js package.json package-lock.json src views public scripts/bootstrap-admin.js scripts/create-user.js`, rồi giải nén vào thư mục `mtgeco-app` trong thư mục home (không đặt trong `public_html`).
+2. Tạo ứng dụng: Node.js 24, mode Production, application root `mtgeco-app`, startup file `cpanel.js`.
+3. Biến môi trường: `SESSION_SECRET`, `MTGECO_ADMIN_EMAIL`, `MTGECO_ADMIN_PASSWORD`, `MTGECO_DB=/home/<user>/mtgeco-data/mtgeco.db`, `MTGECO_STORAGE=/home/<user>/mtgeco-data/storage`. Để dữ liệu ngoài `mtgeco-app` thì cập nhật code không ghi đè.
+4. Bấm **Run NPM Install**, rồi **Restart**. Tên miền phải có HTTPS, nếu không sẽ không đăng nhập được (cookie `secure`).
 
 ## Triển khai production
 
-1. Đặt biến môi trường: `NODE_ENV=production`, `SESSION_SECRET` (chuỗi ngẫu nhiên dài), `PORT`. Tùy chọn thêm `FLC_DB` (đường dẫn tệp CSDL) và `FLC_STORAGE` (thư mục lưu tệp).
+1. Đặt biến môi trường: `NODE_ENV=production`, `SESSION_SECRET` (chuỗi ngẫu nhiên dài), `PORT`. Tùy chọn thêm `MTGECO_DB` (đường dẫn tệp CSDL) và `MTGECO_STORAGE` (thư mục lưu tệp).
 2. Chạy sau một reverse proxy có HTTPS (Nginx hoặc Caddy). App đã bật `trust proxy`.
-3. Tạo tài khoản Admin đầu tiên bằng `scripts/create-user.js --kind admin`, hoặc đặt `FLC_ADMIN_EMAIL` và `FLC_ADMIN_PASSWORD` rồi chạy `node scripts/bootstrap-admin.js` trước khi khởi động. Không chạy seed trên production: mật khẩu demo nằm công khai trong repo.
+3. Tạo tài khoản Admin đầu tiên bằng `scripts/create-user.js --kind admin`, hoặc đặt `MTGECO_ADMIN_EMAIL` và `MTGECO_ADMIN_PASSWORD` rồi chạy `node scripts/bootstrap-admin.js` trước khi khởi động. Không chạy seed trên production: mật khẩu demo nằm công khai trong repo.
 4. Sao lưu định kỳ hai thư mục `data/` và `storage/private/`.
 5. Khi tải lớn hơn: chuyển sang PostgreSQL (schema đã viết theo chuẩn, xem ghi chú đầu `schema.sql` và `reports.js`), chuyển tệp sang S3/R2. Chi tiết ở [docs/SYSTEM_DESIGN.md §7](docs/SYSTEM_DESIGN.md).
 

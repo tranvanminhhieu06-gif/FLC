@@ -3,8 +3,8 @@
 const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
-process.env.FLC_DB = ':memory:';
-process.env.FLC_STORAGE = fs.mkdtempSync(path.join(os.tmpdir(), 'flc-test-'));
+process.env.MTGECO_DB = ':memory:';
+process.env.MTGECO_STORAGE = fs.mkdtempSync(path.join(os.tmpdir(), 'mtgeco-test-'));
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
