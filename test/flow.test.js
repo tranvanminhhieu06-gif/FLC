@@ -554,3 +554,29 @@ test('hủy Order đã thu tiền: bắt buộc chọn hoàn tiền hoặc giữ
   orders.cancel(o2, { id: c2.id, kind: 'customer' }, { reason: 'không cần nữa' });
   assert.equal(db.get('SELECT status FROM orders WHERE id = ?', o2).status, 'CANCELLED');
 });
+
+test('thông báo: khách nhắn tin/khiếu nại tới nhân viên, nhân viên nhắn tới khách; không khai trùng mã chuyển khoản', () => {
+  const c = accounts.registerCustomer({ full_name: 'Nhan tin', email: `nt${Math.random()}@t.local`, password: PASS, password2: PASS });
+  accounts.review(c.id, adminId, { decision: 'approve' });
+  const o = orders.create(c.id, { title: 't', service_type: 'Khác', description: 'd' }, true);
+  const code = db.get('SELECT code c FROM orders WHERE id = ?', o).c;
+  const n = (uid, like) => db.get('SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND title LIKE ?', uid, like).n;
+  orders.postMessage(o, c.id, 'chưa ai nhận');
+  assert.ok(n(adminId, `%${code}: có tin nhắn mới%`) >= 1, 'chưa có nhân viên → báo M&T');
+  assignment.claimIntake(o, sales.id); assignment.claimAccount(o, acc.id);
+  orders.postMessage(o, c.id, 'xin chào');
+  assert.equal(n(sales.id, `%${code}: có tin nhắn mới%`), 1);
+  assert.equal(n(acc.id, `%${code}: có tin nhắn mới%`), 1);
+  orders.postMessage(o, sales.id, 'dạ chào bạn');
+  assert.equal(n(c.id, `%${code}: có tin nhắn mới%`), 1, 'nhân viên nhắn → khách được báo');
+  assert.equal(n(sales.id, `%${code}: có tin nhắn mới%`), 1, 'người gửi không tự nhận thông báo');
+  orders.raiseDispute(o, c.id, { kind: 'complaint', title: 'Chậm', body: 'b' });
+  assert.equal(n(acc.id, `%${code}: khiếu nại%`), 1, 'Account được báo khiếu nại');
+  assert.equal(n(sales.id, `%${code}: khiếu nại%`), 0, 'Sales không phải người điều phối');
+
+  orders.createQuote(o, sales, { amount: 10_000_000, deposit_pct: 40, scope: 's' });
+  orders.acceptQuote(db.get("SELECT id FROM quotes WHERE order_id = ? AND status = 'SENT'", o).id, c.id, true);
+  finance.declarePayment({ orderId: o, actorId: c.id, kind: 'deposit', amount: 4_000_000, ref: 'MGD-1' });
+  assert.throws(() => finance.declarePayment({ orderId: o, actorId: c.id, kind: 'deposit', amount: 4_000_000, ref: 'MGD-1' }), /đã được khai báo/);
+  finance.declarePayment({ orderId: o, actorId: c.id, kind: 'deposit', amount: 1_000_000, ref: 'MGD-2' });
+});

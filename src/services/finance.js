@@ -47,6 +47,7 @@ function declarePayment({ orderId, actorId, kind, amount, method, ref, note }) {
   if (!order) fail('Không tìm thấy Order', 404);
   const allowed = kind === 'deposit' ? ['AWAITING_DEPOSIT'] : ['DEPOSITED', 'MATCHING', 'PENDING_MATCH_APPROVAL', 'IN_PROGRESS', 'IN_REVIEW', 'DEMO', 'PREVIEW', 'AWAITING_PAYMENT'];
   if (!allowed.includes(order.status)) fail('Order chưa ở giai đoạn nhận khoản thanh toán này');
+  if (ref && db.get("SELECT 1 FROM payments WHERE order_id = ? AND ref = ? AND status IN ('DECLARED','CONFIRMED','RECONCILED')", orderId, ref)) fail('Mã giao dịch này đã được khai báo cho Order, không cần khai lại');
   const s = summary(orderId);
   const pending = db.get("SELECT COALESCE(SUM(amount), 0) AS p FROM payments WHERE order_id = ? AND status = 'DECLARED'", orderId).p;
   const room = s.value - s.collected - pending;

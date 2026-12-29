@@ -1,0 +1,32 @@
+<%- include('../partials/app-start') %>
+<div class="page-head"><div><h1>Nhân sự phụ trách</h1><p class="muted">Xem ai đã nhận làm từng Order của bạn và Order đang chờ ai xử lý.</p></div></div>
+<% if (!list.length) { %>
+  <div class="card"><div class="empty"><%- icon('users') %><p>Bạn chưa có Order nào.</p><a class="btn btn-primary" href="/customer/orders/new">Đăng Order đầu tiên</a></div></div>
+<% } %>
+<% for (const o of list) { %>
+  <section class="card" id="order-<%= o.id %>" style="margin-bottom: var(--sp-4)">
+    <div class="card-head">
+      <h2><a href="/orders/<%= o.id %>"><span class="mono"><%= o.code %></span> · <%= o.title %></a></h2>
+      <%- badge(L.ORDER_STATUS, o.status) %>
+    </div>
+    <p class="muted"><%= o.waiting %></p>
+    <% if (!o.team.length) { %>
+      <p><strong>Chưa có nhân viên nào nhận.</strong><% if (o.status === 'PENDING_INTAKE') { %> Order của bạn đã được gửi và thông báo tới các Sales, sẽ có người nhận sớm.<% } %></p>
+    <% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Vai trò</th><th>Nhân viên</th><th>Mã</th><th>Nhận từ</th></tr></thead>
+        <tbody>
+          <% for (const m of o.team) { %>
+            <tr>
+              <td><strong><%= L.ROLES[m.role].label %></strong><% if (m.is_primary) { %> <span class="tag">phụ trách chính</span><% } %></td>
+              <td><%= m.full_name || m.code %></td>
+              <td class="mono"><%= m.code %></td>
+              <td class="muted"><%= fmt.date(m.since) %></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table></div>
+    <% } %>
+  </section>
+<% } %>
+<%- include('../partials/app-end') %>

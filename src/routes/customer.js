@@ -6,7 +6,7 @@ const files = require('../services/files');
 const fmt = require('../lib/fmt');
 const { validate } = require('../lib/orderForm');
 const { requireKind, act, flash } = require('../middleware');
-const { FlowError } = require('../services/core');
+const { FlowError, fail } = require('../services/core');
 
 const router = express.Router();
 router.use(requireKind('customer'));
@@ -39,6 +39,40 @@ function readForm(body) {
   };
 }
 const refs = files.receive([{ name: 'refs', maxCount: 8 }]);
+
+/** Ai đang phụ trách từng Order của khách. Chỉ lộ tên + mã + vai trò: không email, SĐT, ngân hàng, tỷ lệ chia. */
+const WAITING = {
+  DRAFT: 'Bản nháp — bạn chưa gửi cho M&T.',
+  PENDING_INTAKE: 'Đang chờ một Sales tiếp nhận Order của bạn.',
+  CONSULTING: 'Sales đang tư vấn và chuẩn bị báo giá cho bạn.',
+  QUOTED: 'Chờ bạn xem và phản hồi báo giá.',
+  REJECTED: 'Báo giá bị từ chối hoặc Order chưa được nhận — M&T/Sales sẽ liên hệ.',
+  AWAITING_DEPOSIT: 'Chờ bạn đặt cọc, sau đó M&T xác nhận.',
+  DEPOSITED: 'Đã nhận cọc — Account đang ghép đội thực hiện.',
+  MATCHING: 'Account đang ghép đội thực hiện.',
+  PENDING_MATCH_APPROVAL: 'M&T đang duyệt đội thực hiện.',
+  IN_PROGRESS: 'Đội đang thực hiện.',
+  IN_REVIEW: 'Đội đang kiểm duyệt nội bộ trước khi gửi bạn.',
+  DEMO: 'Chờ bạn xem bản demo.',
+  PREVIEW: 'Chờ bạn xem bản preview.',
+  AWAITING_PAYMENT: 'Chờ bạn thanh toán phần còn lại.',
+  ACCEPTANCE: 'Chờ bạn ký biên bản nghiệm thu.',
+  RECONCILIATION: 'M&T đang đối soát.',
+  COMPLETED: 'Hoàn tất.', CLOSED: 'Đã đóng.', CANCELLED: 'Đã hủy.',
+};
+router.get('/staff', (req, res) => {
+  const list = db.all('SELECT * FROM orders WHERE customer_id = ? ORDER BY id DESC', req.user.id).map((o) => ({
+    ...o,
+    waiting: WAITING[o.status] || '',
+    team: db.all(
+      `SELECT a.role, a.is_primary, a.status, COALESCE(a.responded_at, a.created_at) AS since, u.full_name, u.code
+         FROM order_assignments a JOIN users u ON u.id = a.user_id
+        WHERE a.order_id = ? AND a.role <> 'REFERRER' AND a.status IN ('ACCEPTED','LOCKED')
+        ORDER BY CASE a.role WHEN 'SALES' THEN 1 WHEN 'ACCOUNT' THEN 2 WHEN 'PM' THEN 3 ELSE 4 END, a.id`, o.id,
+    ),
+  }));
+  res.render('customer/staff', { title: 'Nhân sự phụ trách', list });
+});
 
 router.get('/orders/new', (req, res) => res.render('customer/order-form', { title: 'Đăng Order', v: {}, errors: {}, order: null }));
 
@@ -87,7 +121,9 @@ router.get('/profile', (req, res) => {
   res.render('customer/profile', { title: 'Hồ sơ khách hàng', profile });
 });
 
+const MAX = { full_name: [100, 'Họ tên'], company: [150, 'Doanh nghiệp'], tax_code: [20, 'Mã số thuế'], address: [300, 'Địa chỉ'] };
 router.post('/profile', act((req) => {
+  for (const [k, [n, label]] of Object.entries(MAX)) if (String(req.body[k] || '').length > n) fail(`${label} tối đa ${n} ký tự`);
   db.run('UPDATE users SET full_name = ? WHERE id = ?', req.body.full_name, req.user.id);
   db.run('UPDATE customer_profiles SET company = ?, tax_code = ?, address = ? WHERE user_id = ?',
     req.body.company, req.body.tax_code, req.body.address, req.user.id);

@@ -307,10 +307,24 @@ function signOff(orderId, customerId, note) {
   });
 }
 
+/** Người tham gia Order (trừ Referrer, họ không vào workspace) cần được báo khi có tin mới */
+function workspaceUsers(orderId) {
+  return db.all("SELECT DISTINCT user_id FROM order_assignments WHERE order_id = ? AND role <> 'REFERRER' AND status IN ('ACCEPTED','LOCKED')", orderId).map((r) => r.user_id);
+}
+
 function postMessage(orderId, userId, body, file) {
   if (!body && !file) fail('Tin nhắn trống');
+  const o = db.get('SELECT code, customer_id FROM orders WHERE id = ?', orderId);
   db.run('INSERT INTO messages (order_id, user_id, body, file_path, file_name) VALUES (?, ?, ?, ?, ?)',
     orderId, userId, body || '(tệp đính kèm)', file?.path, file?.name);
+  // Báo cho phía bên kia: khách nhắn → nhân viên phụ trách (chưa ai nhận thì báo M&T); nhân viên/admin nhắn → khách
+  const title = `${o.code}: có tin nhắn mới`, link = `/orders/${orderId}#messages`;
+  if (userId === o.customer_id) {
+    const staff = workspaceUsers(orderId);
+    if (staff.length) staff.forEach((u) => notify(u, title, link)); else notifyAdmins(title, link);
+  } else {
+    notify(o.customer_id, title, link);
+  }
 }
 
 function raiseDispute(orderId, userId, { kind, title, body }, file) {
@@ -319,6 +333,10 @@ function raiseDispute(orderId, userId, { kind, title, body }, file) {
   db.run('INSERT INTO disputes (order_id, raised_by, kind, title, body, evidence_path, evidence_name) VALUES (?, ?, ?, ?, ?, ?, ?)',
     orderId, userId, kind, title, body, file?.path, file?.name);
   notifyAdmins(`${o.code}: ${title}`, '/admin/disputes');
+  // Người điều phối Order (Account/PM) cần biết để phối hợp xử lý với M&T
+  for (const a of db.all("SELECT DISTINCT user_id FROM order_assignments WHERE order_id = ? AND role IN ('ACCOUNT','PM') AND status IN ('ACCEPTED','LOCKED') AND user_id <> ?", orderId, userId)) {
+    notify(a.user_id, `${o.code}: khiếu nại/yêu cầu — ${title}`, `/orders/${orderId}#disputes`);
+  }
 }
 
 module.exports = {

@@ -2,11 +2,13 @@
 <%
   const stepName = (n) => L.STEPS.find((s) => s.n === n)?.name || '';
   const actorText = (list) => list.map((a) => ACTORS[a]).join(', ');
-  const simple = [
+  const simpleAll = [
     { id: 'commission', short: 'Hoa hồng', title: 'Trạng thái hoa hồng', field: 'commission_status', map: L.COMMISSION_STATUS, note: 'Gắn với từng dòng hoa hồng (một khoản thu × một người nhận × một vai trò), không chỉ ở cấp Order.' },
     { id: 'payment', short: 'Khoản thu', title: 'Trạng thái khoản thu', field: 'payment_status', map: L.PAYMENT_STATUS, note: 'Gắn với từng khoản thu. Tình trạng thanh toán của cả Order (chưa đủ cọc, đã thanh toán đủ…) được tính từ các khoản này.' },
     { id: 'task', short: 'Nhiệm vụ', title: 'Trạng thái nhiệm vụ', field: 'task_status', map: L.TASK_STATUS, note: 'Gắn với từng nhiệm vụ trong nhóm dự án.' },
   ];
+  // Khách hàng không cần (và không nên) thấy cơ chế hoa hồng nội bộ
+  const simple = user.kind === 'customer' ? simpleAll.filter((g) => g.id !== 'commission') : simpleAll;
 %>
 <div class="page-head">
   <div><h1>Bảng trạng thái</h1>
