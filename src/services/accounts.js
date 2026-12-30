@@ -1,5 +1,6 @@
 'use strict';
 const db = require('../db');
+const { clean: cleanCrafts } = require('../lib/crafts');
 const { fail, audit, notify, notifyAdmins, nextCode } = require('./core');
 const password = require('../lib/password');
 const { FREELANCER_ROLES } = require('../lib/labels');
@@ -90,7 +91,7 @@ function registerFreelancer(input) {
       `INSERT INTO freelancer_profiles (user_id, dob, member_code, skills, experience, portfolio, service_types)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       id, input.dob, input.member_code, input.skills, input.experience, input.portfolio,
-      [].concat(input.service_types || []).join(', '),
+      cleanCrafts(input.service_types).join(', '),
     );
     for (const role of roles) db.run('INSERT INTO user_roles (user_id, role) VALUES (?, ?)', id, role);
     audit(id, 'user.register', 'user', id, { after: { code, kind: 'freelancer', roles } });
@@ -220,6 +221,12 @@ function review(userId, adminId, { decision, note, roles }) {
     audit(adminId, `user.${decision}`, 'user', userId, { before: { status: u.status }, after: { status, roles }, reason: note });
     const text = { approve: 'Tài khoản đã được duyệt', info: `Cần bổ sung hồ sơ: ${note}`, reject: `Tài khoản bị từ chối: ${note}`, suspend: `Tài khoản tạm dừng: ${note}` }[decision];
     notify(userId, text, u.kind === 'freelancer' ? '/fl/profile' : '/customer/profile');
+    // Sales đang tư vấn khách mới cần biết để gửi báo giá
+    if (decision === 'approve' && u.kind === 'customer') {
+      for (const a of db.all("SELECT DISTINCT a.user_id, o.id, o.code FROM order_assignments a JOIN orders o ON o.id = a.order_id WHERE o.customer_id = ? AND o.status = 'CONSULTING' AND a.role IN ('SALES', 'ACCOUNT') AND a.status = 'ACCEPTED'", userId)) {
+        notify(a.user_id, `${a.code}: khách đã được duyệt, có thể gửi báo giá`, `/orders/${a.id}`);
+      }
+    }
   });
 }
 

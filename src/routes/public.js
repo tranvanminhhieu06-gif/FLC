@@ -6,6 +6,8 @@ const briefs = require('../services/briefs');
 const { flash, requireLogin, back, act } = require('../middleware');
 const { audit } = require('../services/core');
 const throttle = require('../lib/throttle');
+const members = require('../services/members');
+const { bySlug } = require('../lib/crafts');
 const twofactor = require('../services/twofactor');
 
 const router = express.Router();
@@ -20,7 +22,13 @@ function home(user) {
 const safeNext = (n) => (typeof n === 'string' && /^\/(?!\/)/.test(n) ? n : null);
 
 router.get('/', (req, res) => {
-  res.render('public/home', { title: 'mtgeco — Nền tảng kết nối dịch vụ minh bạch', briefs });
+  res.render('public/home', { title: 'mtgeco — Nền tảng kết nối dịch vụ minh bạch', briefs, members: members.list() });
+});
+
+/** Tất cả thành viên kèm số sao, lọc theo chức vụ */
+router.get('/thanh-vien', (req, res) => {
+  const craft = bySlug(req.query.nghe)?.name || null;
+  res.render('public/members', { title: 'Chọn người làm dự án · mtgeco', craft, members: members.list({ craft }) });
 });
 
 router.post('/brief', act((req) => {
@@ -114,7 +122,7 @@ router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/')
 router.get('/register', (req, res) => res.render('public/register-choose', { title: 'Đăng ký · mtgeco' }));
 
 router.get('/register/customer', (req, res) => res.render('public/register-customer', {
-  title: 'Đăng ký khách hàng · mtgeco', v: { referrer_code: req.query.ref || '' }, errors: {},
+  title: 'Đăng ký khách hàng · mtgeco', v: { referrer_code: req.query.ref || '', next: safeNext(req.query.next) }, errors: {},
 }));
 
 router.post('/register/customer', (req, res, next) => {
@@ -125,8 +133,8 @@ router.post('/register/customer', (req, res, next) => {
   req.session.regenerate((err) => {
     if (err) return next(err);
     req.session.uid = result.id;
-    flash(req, 'success', `Đăng ký thành công. Mã khách hàng của bạn: ${result.code}. M&T sẽ duyệt tài khoản để bạn gửi Order chính thức.`);
-    res.redirect('/customer');
+    flash(req, 'success', `Đăng ký thành công. Mã khách hàng của bạn: ${result.code}. Bạn có thể gửi Order ngay bây giờ.`);
+    res.redirect(safeNext(req.body.next) || '/customer');
   });
 });
 

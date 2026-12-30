@@ -1,0 +1,21 @@
+<%# Bảng thi đua, gọn để vừa góc trên bên phải. Tham số: board = { top, me } từ board.achievements() %>
+<%
+  const SHOW = 5;
+  const rows = board.top.some((x) => x.id === user.id) || !board.me ? board.top : [...board.top, board.me];
+  // Luôn thấy hạng của mình, kể cả khi đứng ngoài 5 người đầu
+  const first = rows.filter((m, i) => i < SHOW || m.id === user.id), rest = rows.filter((m) => !first.includes(m));
+%>
+<section class="card ach" aria-labelledby="ach-title">
+  <h2 id="ach-title">Bảng thi đua</h2>
+  <% const list = (items) => { %><ol>
+    <% for (const m of items) { const titles = m.titles.join(', ') || 'Chưa chọn chức vụ'; %>
+      <li class="<%= m.id === user.id ? 'me' : '' %>">
+        <span class="rank-no<%= m.rank <= 3 ? ' top' + m.rank : '' %>" aria-label="Hạng <%= m.rank %>"><%= m.rank %></span>
+        <span class="ach-name"><strong><%= m.full_name %><%= m.id === user.id ? ' (bạn)' : '' %></strong><span class="muted" title="<%= titles %>"><%= titles %></span></span>
+        <span class="ach-score"><strong><%= fmt.vnd(m.earned) %></strong><span class="muted"><%= m.jobs %> job</span></span>
+      </li>
+    <% } %></ol><% }; %>
+  <% if (!rows.length) { %><p class="muted small">Chưa có ai nhận job.</p><% } else { list(first); %>
+  <% if (rest.length) { %><details><summary class="small">Xem thêm <%= rest.length %> người</summary><% list(rest); %></details><% } %>
+  <p class="small muted">Hoa hồng đã nhận và số job đã nhận.</p><% } %>
+</section>

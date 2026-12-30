@@ -11,11 +11,14 @@ const flow = require('../services/orderFlow');
 const orders = require('../services/orders');
 const reports = require('../services/reports');
 const fmt = require('../lib/fmt');
-const { fail } = require('../services/core');
-const { ROLES, RATE_KEYS } = require('../lib/labels');
+const { fail, audit } = require('../services/core');
+const { ROLES, RATE_KEYS, PAYMENT_KIND, ACCOUNT_STATUS } = require('../lib/labels');
+const { sheet } = require('../lib/sheet');
 const { requireKind, act } = require('../middleware');
 
 const briefs = require('../services/briefs');
+const bank = require('../lib/bank');
+const { OVERDUE_SQL } = require('../lib/sla');
 const router = express.Router();
 router.use(requireKind('admin'));
 
@@ -24,11 +27,12 @@ const readRates = (body) => Object.fromEntries(RATE_KEYS.map((k) => [k, Math.rou
 
 router.get('/', (req, res) => {
   const range = ['30', '90', '365'].includes(req.query.range) ? Number(req.query.range) : 90;
-  res.render('admin/dashboard', { title: 'Bảng điều khiển M&T', range, d: reports.dashboard(range), briefs: briefs.open() });
+  res.render('admin/dashboard', { title: 'Bảng điều khiển M&T', range, d: reports.dashboard(range), briefs: briefs.open(), bankReady: !!bank.info(),
+    overdue: db.get(`SELECT COUNT(*) AS n FROM orders o WHERE ${OVERDUE_SQL}`).n });
 });
 
 router.post('/briefs/:id/done', act((req) => {
-  briefs.done(Number(req.params.id));
+  briefs.done(Number(req.params.id), req.user);
   return '/admin';
 }, 'Đã đánh dấu yêu cầu là đã liên hệ.'));
 
@@ -89,16 +93,17 @@ router.post('/accounts/:id/reset-password', act((req) => {
 router.get('/orders', (req, res) => {
   const status = req.query.status || '';
   const q = (req.query.q || '').trim();
+  const late = req.query.late === '1' ? 1 : 0;
   const list = db.all(
     `SELECT o.*, u.code AS customer_code, c.value,
             (SELECT u2.code FROM order_assignments a JOIN users u2 ON u2.id = a.user_id WHERE a.order_id = o.id AND a.role = 'ACCOUNT' AND a.status IN ('ACCEPTED','LOCKED')) AS account_code,
             (SELECT COALESCE(SUM(amount),0) FROM payments p WHERE p.order_id = o.id AND p.confirmed_at IS NOT NULL) AS collected
        FROM orders o JOIN users u ON u.id = o.customer_id LEFT JOIN contracts c ON c.order_id = o.id
-      WHERE (? = '' OR o.status = ?) AND (? = '' OR o.code LIKE ? OR o.title LIKE ? OR u.code LIKE ?)
-      ORDER BY o.updated_at DESC LIMIT 300`, status, status, q, `%${q}%`, `%${q}%`, `%${q}%`,
+      WHERE (? = '' OR o.status = ?) AND (? = '' OR o.code LIKE ? OR o.title LIKE ? OR u.code LIKE ?) AND (? = 0 OR ${OVERDUE_SQL})
+      ORDER BY o.updated_at DESC LIMIT 300`, status, status, q, `%${q}%`, `%${q}%`, `%${q}%`, late,
   );
   const counts = Object.fromEntries(db.all('SELECT status, COUNT(*) AS n FROM orders GROUP BY status').map((r) => [r.status, r.n]));
-  res.render('admin/orders', { title: 'Quản lý Order', list, status, q, counts });
+  res.render('admin/orders', { title: 'Quản lý Order', list, status, q, counts, late });
 });
 
 const orderAct = (path, fn, msg) => router.post(`/orders/:id/${path}`, act((req) => {
@@ -223,6 +228,33 @@ router.post('/disputes/:id', act((req) => {
 }, 'Đã xử lý yêu cầu'));
 
 /* ---------- Báo cáo & nhật ký ---------- */
+
+/* ---------- Sổ theo dõi ---------- */
+
+const TX_KIND = { ...PAYMENT_KIND, payout: 'Chi freelancer' };
+router.get('/ledger', (req, res) => {
+  const period = reports.PERIODS[req.query.period] ? req.query.period : 'all';
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  res.render('admin/ledger', {
+    title: 'Sổ theo dõi', period, q, PERIODS: reports.PERIODS, TX_KIND, t: reports.totals(period),
+    customers: reports.customers(q), prospects: reports.prospects(), transactions: reports.transactions(period),
+  });
+});
+
+/** Tải bảng về máy. Có thông tin cá nhân của khách nên mỗi lần tải đều ghi nhật ký. */
+const download = (path, name, build) => router.get(path, (req, res) => {
+  audit(req.user.id, 'export', name, null);
+  res.type('text/csv; charset=utf-16le').set('Cache-Control', 'no-store')
+    .attachment(`mtgeco-${name}-${new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)}.csv`).send(build(req));
+});
+download('/ledger/khach-hang.csv', 'khach-hang', () => sheet(
+  ['Mã', 'Họ tên', 'Doanh nghiệp', 'Điện thoại', 'Email', 'MST', 'Địa chỉ', 'Trạng thái', 'Số đơn', 'Doanh số đã ký', 'Đã thu', 'Còn nợ', 'Đơn gần nhất'],
+  reports.customers().map((c) => [c.code, c.full_name, c.company, c.phone, c.email, c.tax_code, c.address, ACCOUNT_STATUS[c.status].label, c.orders, c.signed, c.paid, c.outstanding, c.last_order ? fmt.date(c.last_order) : '']),
+));
+download('/ledger/thu-chi.csv', 'thu-chi', (req) => sheet(
+  ['Thời gian', 'Loại', 'Đơn', 'Mã người', 'Họ tên', 'Số tiền', 'Mã giao dịch'],
+  reports.transactions(reports.PERIODS[req.query.period] ? req.query.period : 'all').map((x) => [fmt.dateTime(x.at), TX_KIND[x.kind], x.order_code, x.user_code, x.full_name, x.amount, x.ref]),
+));
 
 router.get('/reports', (req, res) => res.render('admin/reports', { title: 'Báo cáo', r: reports.full() }));
 

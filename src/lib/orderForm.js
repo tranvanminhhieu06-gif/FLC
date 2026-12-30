@@ -2,6 +2,12 @@
 const { SERVICE_TYPES } = require('./labels');
 const { isMoney } = require('../services/core');
 
+/** Khách không đặt tên thì lấy dòng đầu của mô tả */
+function titleFrom(title, description) {
+  const t = String(title || '').trim() || String(description || '').trim().split('\n')[0].trim();
+  return title?.trim() || t.length <= 80 ? t : `${t.slice(0, 79).trimEnd()}…`;
+}
+
 /** Kiểm tra form Order của khách: trả về { tên_trường: lỗi }. today dùng để test. */
 function validate(data, today = new Date()) {
   const e = {};
@@ -20,4 +26,4 @@ function validate(data, today = new Date()) {
   return e;
 }
 
-module.exports = { validate };
+module.exports = { validate, titleFrom };

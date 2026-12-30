@@ -12,6 +12,7 @@
         { href: '/admin/disputes', icon: 'alert', text: 'Khiếu nại' },
       ]},
       { label: 'Tài chính', items: [
+        { href: '/admin/ledger', icon: 'file', text: 'Sổ theo dõi' },
         { href: '/admin/finance', icon: 'wallet', text: 'Đối soát & chi trả' },
         { href: '/admin/rates', icon: 'sliders', text: 'Tỷ lệ doanh thu' },
         { href: '/admin/reports', icon: 'list', text: 'Báo cáo' },
@@ -22,17 +23,15 @@
       ]},
     ];
   } else if (user.kind === 'freelancer') {
-    const items = [
-      { href: '/fl/home', icon: 'home', text: 'Trang chủ' },
-      { href: '/fl', icon: 'briefcase', text: 'Tổng quan', exact: true },
-    ];
-    if (r.has('SALES') || r.has('ACCOUNT')) items.push({ href: '/fl/opportunities', icon: 'target', text: 'Cơ hội' });
-    if (r.size) items.push({ href: '/fl/invitations', icon: 'inbox', text: 'Lời mời' });
-    if (r.has('REFERRER')) items.push({ href: '/fl/referrals', icon: 'link', text: 'Giới thiệu' });
-    items.push({ href: '/fl/revenue', icon: 'chart', text: 'Doanh thu & dự án' });
-    items.push({ href: '/fl/earnings', icon: 'wallet', text: 'Sổ hoa hồng' });
-    items.push({ href: '/fl/profile', icon: 'user', text: 'Hồ sơ năng lực' });
-    groups = [{ label: 'Freelancer Portal', items }];
+    // Cơ hội, Lời mời, bảng dự án đều đi từ "Việc của tôi"; doanh thu dự kiến đi từ "Thu nhập"
+    const items = [{ href: '/fl', icon: 'home', text: 'Việc của tôi', exact: true, also: ['/fl/opportunities', '/fl/invitations', '/fl/home'] }];
+    if (r.has('REFERRER')) items.push({ href: '/fl/referrals', icon: 'link', text: 'Giới thiệu khách' });
+    items.push({ href: '/fl/earnings', icon: 'wallet', text: 'Thu nhập', also: ['/fl/revenue'] });
+    items.push({ href: '/fl/profile', icon: 'user', text: 'Hồ sơ' });
+    groups = [{ label: 'Nhân viên', items }];
+    if (r.size) groups.push({ label: 'Chức vụ của tôi', items: user.crafts.length
+      ? user.crafts.map((name) => ({ href: `/fl/chuc-vu/${CRAFTS[name].slug}`, icon: CRAFTS[name].icon, text: name }))
+      : [{ href: '/fl/profile#chuc-vu', icon: 'plus', text: 'Chọn chức vụ' }] });
   } else {
     groups = [{ label: 'Customer Portal', items: [
       { href: '/customer', icon: 'home', text: 'Order của tôi', exact: true },
@@ -41,7 +40,7 @@
       { href: '/customer/profile', icon: 'user', text: 'Hồ sơ' },
     ]}];
   }
-  const isCurrent = (it) => it.exact ? path === it.href : (path === it.href || path.startsWith(it.href + '/'));
+  const isCurrent = (it) => it.also?.includes(path) || (it.exact ? path === it.href : (path === it.href || path.startsWith(it.href + '/')));
 %>
 <body>
 <a class="sr-only" href="#main">Bỏ qua tới nội dung</a>
@@ -60,7 +59,7 @@
     <% } %>
     <div class="nav-group">
       <nav class="nav">
-        <a href="/statuses" <%- path === '/statuses' ? 'aria-current="page"' : '' %>><%- icon('list') %><span>Bảng trạng thái</span></a>
+        <% if (user.kind !== 'freelancer') { %><a href="/statuses" <%- path === '/statuses' ? 'aria-current="page"' : '' %>><%- icon('list') %><span>Bảng trạng thái</span></a><% } %>
         <a href="/notifications" <%- path === '/notifications' ? 'aria-current="page"' : '' %>><%- icon('bell') %><span>Thông báo</span><% if (user.unread) { %><span class="count"><%= user.unread %><span class="sr-only"> chưa đọc</span></span><% } %></a>
         <a href="/account/password" <%- path === '/account/password' ? 'aria-current="page"' : '' %>><%- icon('lock') %><span>Đổi mật khẩu</span></a>
       </nav>
@@ -71,6 +70,7 @@
       <button class="btn btn-secondary btn-sm menu-toggle" type="button" data-toggle-nav aria-controls="sidebar" aria-expanded="false"><%- icon('menu') %><span class="sr-only">Mở menu</span></button>
       <div class="small muted"><% if (user.kind === 'freelancer' && user.roles.length) { %>Vai trò: <% for (const role of user.roles) { %><span class="tag"><%= L.ROLES[role].label %></span> <% } %><% } %></div>
       <div class="row">
+        <a class="btn btn-ghost btn-sm topbar-bell" href="/notifications"><%- icon('bell') %><span class="sr-only">Thông báo</span><% if (user.unread) { %><span class="count"><%= user.unread > 99 ? '99+' : user.unread %><span class="sr-only"> chưa đọc</span></span><% } %></a>
         <span class="row small" style="gap: var(--sp-2)"><%- include('avatar', { person: user, size: 28 }) %><span><strong><%= user.full_name || user.email || user.phone %></strong> <span class="muted mono"><%= user.code %></span></span></span>
         <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf() %>"><button class="btn btn-ghost btn-sm" type="submit"><%- icon('logout') %>Đăng xuất</button></form>
       </div>
@@ -81,7 +81,7 @@
           <%- icon('shield') %>
           <div><strong>Tài khoản: <%= L.ACCOUNT_STATUS[user.status].label %>.</strong>
             <% if (user.needsVerification && ['PENDING', 'NEEDS_INFO'].includes(user.status)) { %><%= user.status_note || '' %> Bạn cần <a href="/fl/profile#verify">nộp CV, CCCD và tài khoản ngân hàng</a> để M&amp;T duyệt.<% } else { %>
-            <%= user.status === 'PENDING' ? 'M&T đang kiểm định hồ sơ. Bạn vẫn có thể ' + (user.kind === 'customer' ? 'tạo bản nháp Order.' : 'cập nhật hồ sơ năng lực.') : (user.status_note || '') %><% if (user.kind === 'freelancer' && user.status === 'NEEDS_INFO') { %> <a href="/fl/profile#verify">Nộp lại CV, CCCD</a><% } %><% } %>
+            <%= user.status === 'PENDING' ? 'M&T đang kiểm định hồ sơ. Bạn vẫn có thể ' + (user.kind === 'customer' ? 'gửi Order và trao đổi với Sales. Báo giá chính thức được gửi sau khi duyệt.' : 'cập nhật hồ sơ năng lực.') : (user.status_note || '') %><% if (user.kind === 'freelancer' && user.status === 'NEEDS_INFO') { %> <a href="/fl/profile#verify">Nộp lại CV, CCCD</a><% } %><% } %>
           </div>
         </div>
       <% } %>

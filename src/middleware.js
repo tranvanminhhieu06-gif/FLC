@@ -5,6 +5,8 @@ const { FlowError } = require('./services/core');
 const accounts = require('./services/accounts');
 const fmt = require('./lib/fmt');
 const labels = require('./lib/labels');
+const { CRAFTS, parse } = require('./lib/crafts');
+const sla = require('./lib/sla');
 const { icon } = require('./lib/icons');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +26,7 @@ function loadUser(req, res, next) {
       const roles = db.all('SELECT role, status FROM user_roles WHERE user_id = ?', u.id);
       u.roles = roles.filter((r) => r.status === 'ACTIVE').map((r) => r.role);
       u.allRoles = roles;
+      if (u.kind === 'freelancer') u.crafts = parse(db.get('SELECT service_types FROM freelancer_profiles WHERE user_id = ?', u.id)?.service_types);
       u.needsVerification = accounts.needsVerification(u);
       u.unread = db.get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL', u.id).n;
       req.user = u;
@@ -32,7 +35,7 @@ function loadUser(req, res, next) {
   // Token CSRF chỉ được tạo khi trang thật sự có form — khách vãng lai/crawler không sinh phiên mới
   const csrfToken = () => (req.session.csrf ||= crypto.randomBytes(24).toString('hex'));
   Object.assign(res.locals, {
-    user: req.user || null, csrf: csrfToken, path: req.path, fmt, L: labels, icon, esc, badge,
+    user: req.user || null, csrf: csrfToken, path: req.path, fmt, sla, L: labels, CRAFTS, icon, esc, badge,
     flash: req.session.flash || [], title: 'mtgeco',
   });
   delete req.session.flash;

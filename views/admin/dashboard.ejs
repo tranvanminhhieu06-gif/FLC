@@ -34,6 +34,7 @@
     ['Tài khoản chờ duyệt', Q.accounts, '/admin/accounts'],
     ['Khoản thu chờ xác nhận', Q.payments, '/admin/finance'],
     ['Phương án chờ duyệt ghép', Q.match_approvals, '/admin/orders?status=PENDING_MATCH_APPROVAL'],
+    ['Order trễ hạn', overdue, '/admin/orders?late=1'],
     ['Order chờ đối soát', Q.reconciliation, '/admin/orders?status=RECONCILIATION'],
     ['Hoa hồng chờ duyệt', Q.commissions, '/admin/finance'],
     ['Khiếu nại đang mở', Q.disputes, '/admin/disputes'],
@@ -45,18 +46,8 @@
     <% for (const r of [30, 90, 365]) { %><a class="btn btn-sm <%= range === r ? 'btn-primary' : 'btn-secondary' %>" href="?range=<%= r %>" <%- range === r ? 'aria-current="page"' : '' %>><%= r === 365 ? '12 tháng' : r + ' ngày' %></a><% } %>
   </nav>
 </div>
-<% if (briefs.length) { %>
-<div class="card flush" style="margin-bottom: var(--sp-6)">
-  <div class="card-head"><h2>Yêu cầu tư vấn từ trang chủ (<%= briefs.length %>)</h2></div>
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th>Liên hệ</th><th>Hạng mục</th><th>Ngân sách</th><th>Gửi lúc (UTC)</th><th></th></tr></thead>
-    <tbody><% for (const b of briefs) { %>
-      <tr><td><strong><%= b.contact %></strong></td><td><%= b.service %></td><td><%= b.budget %></td><td class="nowrap"><%= b.created_at %></td>
-        <td><form method="post" action="/admin/briefs/<%= b.id %>/done"><input type="hidden" name="_csrf" value="<%= csrf() %>"><button class="btn btn-secondary btn-sm">Đã liên hệ</button></form></td></tr>
-    <% } %></tbody>
-  </table></div>
-</div>
-<% } %>
+<% if (!bankReady) { %><div class="alert danger" role="alert"><%- icon('alert') %><div><strong>Khách chưa thấy số tài khoản nhận tiền.</strong> Đặt ba biến <span class="mono">MTGECO_BANK</span> (mã ngân hàng, ví dụ VCB), <span class="mono">MTGECO_BANK_ACCOUNT</span>, <span class="mono">MTGECO_BANK_HOLDER</span> trong cPanel rồi Restart. Nếu đã đặt mà vẫn thấy dòng này thì có biến bị sai.</div></div><% } %>
+<% if (briefs.length) { %><%- include('../partials/briefs', { action: '/admin/briefs' }) %><% } %>
 
 <!-- KPI -->
 <div class="grid grid-4" style="margin-bottom: var(--sp-6)">

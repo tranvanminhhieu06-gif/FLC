@@ -1,16 +1,16 @@
 <%- include('../partials/app-start') %>
+<% const sent = order && order.status !== 'DRAFT'; %>
 <div class="page-head">
   <div>
-    <h1><%= order ? `Sửa bản nháp ${order.code}` : 'Đăng Order mới' %></h1>
-    <p class="muted">Mô tả càng rõ, báo giá càng sát. Bạn có thể lưu nháp và gửi sau.</p>
+    <h1><%= order ? `Sửa ${order.code}` : 'Đăng Order mới' %></h1>
+    <p class="muted"><%= sent ? 'Bạn sửa được tới khi Sales gửi báo giá. Người phụ trách sẽ được báo.' : 'Chỉ cần chọn dịch vụ và mô tả việc cần làm. Sales sẽ hỏi thêm nếu cần.' %></p>
   </div>
 </div>
-<% if (user.status !== 'ACTIVE') { %>
-  <div class="alert info" role="status"><%- icon('shield') %><div>Tài khoản đang chờ duyệt: bạn có thể lưu bản nháp, còn nút <strong>Gửi Order</strong> sẽ mở sau khi M&amp;T duyệt tài khoản.</div></div>
+<% if (!['ACTIVE', 'PENDING'].includes(user.status)) { %>
+  <div class="alert info" role="status"><%- icon('shield') %><div>Tài khoản cần được M&amp;T duyệt trước khi gửi Order. Bạn vẫn lưu bản nháp được.</div></div>
 <% } %>
-<form class="split" method="post" action="<%= order ? `/customer/orders/${order.id}` : '/customer/orders' %>?_csrf=<%= csrf() %>" enctype="multipart/form-data" novalidate>
+<form class="stack order-form" method="post" action="<%= order ? `/customer/orders/${order.id}` : '/customer/orders' %>?_csrf=<%= csrf() %>" enctype="multipart/form-data">
   <div class="card">
-    <%- include('../partials/field', { name: 'title', label: 'Tên Order', required: true, value: v.title, hint: 'VD: Website giới thiệu công ty 5 trang' }) %>
     <div class="field">
       <label for="f_service_type">Loại dịch vụ <span class="req">*</span></label>
       <select class="select" id="f_service_type" name="service_type" required <%- errors.service_type ? 'aria-invalid="true"' : '' %>>
@@ -19,30 +19,41 @@
       </select>
       <% if (errors.service_type) { %><span class="error"><%= errors.service_type %></span><% } %>
     </div>
-    <%- include('../partials/field', { name: 'description', label: 'Mô tả yêu cầu', type: 'textarea', required: true, value: v.description }) %>
-    <%- include('../partials/field', { name: 'goals', label: 'Mục tiêu', type: 'textarea', value: v.goals, hint: 'Bạn muốn đạt được điều gì sau dự án?' }) %>
-    <%- include('../partials/field', { name: 'deliverables', label: 'Sản phẩm cần bàn giao', type: 'textarea', value: v.deliverables, hint: 'VD: mã nguồn, file thiết kế gốc, tài liệu hướng dẫn' }) %>
+    <%- include('../partials/field', { name: 'description', label: 'Bạn cần làm gì?', type: 'textarea', required: true, value: v.description, attrs: 'rows="5" placeholder="VD: Website giới thiệu công ty 5 trang, có form liên hệ, màu xanh theo logo."' }) %>
+    <div class="form-grid">
+      <%- include('../partials/field', { name: 'budget', label: 'Ngân sách (VND, nếu có)', value: v.budget ? fmt.num(fmt.parseMoney(v.budget)) : '', attrs: 'inputmode="numeric" data-money', errors }) %>
+      <%- include('../partials/field', { name: 'deadline', label: 'Cần xong trước ngày (nếu có)', type: 'date', value: v.deadline }) %>
+    </div>
+    <div class="field">
+      <label for="f_preferred">Chọn riêng người làm (nếu muốn)</label>
+      <select class="select" id="f_preferred" name="preferred">
+        <option value="">M&amp;T chọn người phù hợp giúp tôi</option>
+        <% for (const m of members) { %><option value="<%= m.code %>" <%- v.preferred === m.code ? 'selected' : '' %>><%= m.name %> · <%= m.titles.join(', ') %><%= m.votes ? ` · ${m.stars.toLocaleString('vi-VN')} sao` : '' %></option><% } %>
+      </select>
+      <span class="hint">M&amp;T ưu tiên mời người bạn chọn. <a href="/thanh-vien" target="_blank" rel="noopener">Xem đánh giá thành viên</a></span>
+    </div>
+    <div class="field">
+      <label for="f_refs">Hình ảnh, tài liệu tham khảo (nếu có)</label>
+      <input class="input" id="f_refs" type="file" name="refs" multiple data-files accept=".pdf,.zip,.rar,.7z,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.webp,.gif,.psd,.ai,.fig,.sketch,.mp4,.webm,.mov">
+      <span class="hint">Ảnh, PDF, Word, Excel, video… Tối đa 8 tệp, mỗi tệp 25MB</span>
+    </div>
   </div>
-  <div class="stack">
-    <div class="card">
-      <%- include('../partials/field', { name: 'budget', label: 'Ngân sách dự kiến (VND)', value: v.budget ? fmt.num(v.budget) : '', attrs: 'inputmode="numeric" data-money', errors }) %>
-      <%- include('../partials/field', { name: 'deadline', label: 'Thời hạn mong muốn', type: 'date', value: v.deadline }) %>
-      <%- include('../partials/field', { name: 'contact_info', label: 'Thông tin liên hệ cho dự án', type: 'textarea', value: v.contact_info, attrs: 'rows="2"' }) %>
-      <div class="field">
-        <label for="f_refs">Tài liệu, hình ảnh tham khảo</label>
-        <input class="input" id="f_refs" type="file" name="refs" multiple>
-        <span class="hint">Tối đa 8 tệp, mỗi tệp 25MB</span>
-      </div>
-    </div>
-    <div class="card">
-      <div class="row" style="margin-bottom: var(--sp-2)"><%- icon('lock') %><strong class="small">Thông tin xuất hóa đơn</strong></div>
-      <p class="small muted">Chỉ M&amp;T Admin xem được mục này. Freelancer không thấy.</p>
-      <%- include('../partials/field', { name: 'invoice_info', label: 'Tên công ty, MST, địa chỉ, email nhận hóa đơn', type: 'textarea', value: v.invoice_info, attrs: 'rows="3"' }) %>
-    </div>
-    <div class="form-actions">
+  <details class="disclose" <%- errors.title ? 'open' : '' %>>
+    <summary>Thêm chi tiết (không bắt buộc)</summary>
+    <%- include('../partials/field', { name: 'title', label: 'Tên Order', value: v.title, attrs: 'maxlength="200"', hint: 'Để trống thì lấy dòng đầu của phần mô tả' }) %>
+    <%- include('../partials/field', { name: 'goals', label: 'Mục tiêu', type: 'textarea', value: v.goals, attrs: 'rows="2"', hint: 'Bạn muốn đạt được điều gì sau dự án?' }) %>
+    <%- include('../partials/field', { name: 'deliverables', label: 'Sản phẩm cần bàn giao', type: 'textarea', value: v.deliverables, attrs: 'rows="2"', hint: 'VD: mã nguồn, file thiết kế gốc, tài liệu hướng dẫn' }) %>
+    <%- include('../partials/field', { name: 'contact_info', label: 'Liên hệ khác cho dự án này', type: 'textarea', value: v.contact_info, attrs: 'rows="2"', hint: 'Để trống thì dùng liên hệ trong tài khoản của bạn' }) %>
+    <%- include('../partials/field', { name: 'invoice_info', label: 'Thông tin xuất hóa đơn: tên công ty, MST, địa chỉ, email', type: 'textarea', value: v.invoice_info, attrs: 'rows="3"', hint: 'Chỉ M&T Admin xem được, freelancer không thấy' }) %>
+  </details>
+  <div class="form-actions">
+    <% if (sent) { %>
+      <a class="btn btn-secondary" href="/orders/<%= order.id %>">Không sửa nữa</a>
+      <button class="btn btn-primary" type="submit">Lưu thay đổi</button>
+    <% } else { %>
       <button class="btn btn-secondary" name="intent" value="draft" type="submit">Lưu nháp</button>
-      <button class="btn btn-primary" name="intent" value="submit" type="submit" <%- user.status !== 'ACTIVE' ? 'disabled' : '' %>>Gửi Order</button>
-    </div>
+      <button class="btn btn-primary" name="intent" value="submit" type="submit" <%- !['ACTIVE', 'PENDING'].includes(user.status) ? 'disabled' : '' %>>Gửi Order</button>
+    <% } %>
   </div>
 </form>
 <%- include('../partials/app-end') %>

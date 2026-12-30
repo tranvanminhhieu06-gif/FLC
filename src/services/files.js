@@ -125,7 +125,7 @@ function resolve(user, kind, id, which) {
     }
     case 'deliverable': {
       const d = db.get('SELECT * FROM deliverables WHERE id = ?', id);
-      if (!d) return null;
+      if (!d?.file_path) return null;
       const acc = access.forOrder(user, d.order_id);
       if (!acc.workspace) return null;
       if (acc.isCustomer) {
@@ -135,7 +135,7 @@ function resolve(user, kind, id, which) {
         }
         return { file: d.file_path, name: d.file_name, inline: true, preview: true };
       }
-      return { file: d.file_path, name: d.file_name };
+      return { file: d.file_path, name: d.file_name, inline: which === 'view' && d.kind !== 'final' }; // 'view': xem trong không gian duyệt
     }
     default:
       return null;

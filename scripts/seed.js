@@ -167,7 +167,7 @@ const B = orders.create(cu.binh, {
 }, true);
 assignment.claimIntake(B, fl.sales);
 assignment.claimAccount(B, fl.account);
-orders.createQuote(B, account, { amount: 20000000, deposit_pct: 50, scope: 'Logo (3 phương án), bộ nhận diện 12 hạng mục', timeline: '3 tuần' });
+orders.createQuote(B, account, { amount: 20000000, deposit_pct: 50, scope: 'Logo (3 phương án), bộ nhận diện 12 hạng mục', timeline: '3 tuần', terms: 'Điều khoản' });
 orders.acceptQuote(db.get("SELECT id FROM quotes WHERE order_id = ? AND status = 'SENT'", B).id, cu.binh, true);
 const depB = finance.declarePayment({ orderId: B, actorId: cu.binh, kind: 'deposit', amount: 10000000, ref: 'TCB778899' });
 finance.confirmPayment({ paymentId: depB, adminId });
@@ -186,7 +186,7 @@ commission.confirmByUser({ ids: db.all("SELECT id FROM commissions WHERE order_i
 // --- Order C: đang chờ khách xác nhận báo giá ---
 const C = orders.create(cu.an, { title: 'Chiến dịch quảng cáo Tết 2027', service_type: 'Marketing & quảng cáo', description: 'Quảng cáo Facebook + TikTok cho dòng sản phẩm mới', budget: 60000000, deadline: '2027-01-20' }, true);
 assignment.claimIntake(C, fl.sales);
-orders.createQuote(C, sales, { amount: 65000000, deposit_pct: 30, scope: 'Kế hoạch nội dung, 20 video ngắn, chạy quảng cáo 6 tuần', timeline: '8 tuần' });
+orders.createQuote(C, sales, { amount: 65000000, deposit_pct: 30, scope: 'Kế hoạch nội dung, 20 video ngắn, chạy quảng cáo 6 tuần', timeline: '8 tuần', terms: 'Điều khoản' });
 
 // --- Order D: mới gửi, chờ Sales tiếp nhận · Order E: bản nháp ---
 orders.create(cu.binh, { title: 'Ứng dụng đặt bàn cho quán', service_type: 'Phát triển ứng dụng', description: 'App đặt bàn + tích điểm khách hàng thân thiết', budget: 80000000, deadline: '2027-03-01' }, true);

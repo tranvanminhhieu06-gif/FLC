@@ -1,0 +1,28 @@
+<%- include('../partials/app-start') %>
+<div class="split with-ach">
+  <div class="stack">
+<div class="page-head">
+  <div><h1><%= craft.name %></h1><p class="muted"><%= craft.show %></p></div>
+  <% if (crafts.length > 1) { %><nav class="row" aria-label="Chức vụ khác"><% for (const c of crafts) { %><a class="btn btn-sm <%= c.slug === craft.slug ? 'btn-primary' : 'btn-secondary' %>" href="/fl/chuc-vu/<%= c.slug %>" <%- c.slug === craft.slug ? 'aria-current="page"' : '' %>><%= c.name %></a><% } %></nav><% } %>
+</div>
+    <%- include('../partials/todo-list', { todo, empty: `Không có việc ${craft.name.toLowerCase()} nào chờ bạn.` }) %>
+    <% if (waiting.length) { %>
+    <section class="card"><h2>Đang chờ người khác (<%= waiting.length %>)</h2>
+      <ul class="timeline"><% for (const o of waiting) { %><li><a href="/orders/<%= o.id %>"><%= o.title %></a> <span class="small muted"><%= o.code %></span><time><%= o.note %></time></li><% } %></ul></section>
+    <% } %>
+    <section class="card flush">
+      <div class="card-head"><h2>Đơn khách đang cần</h2><span class="badge info"><%= open.length %></span></div>
+      <% if (!open.length) { %><div class="empty"><%- icon('briefcase') %><p>Chưa có đơn mới cho chức vụ này.</p></div><% } else { %>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Đơn</th><th class="num">Ngân sách</th><th>Hạn mong muốn</th><th>Trạng thái</th></tr></thead>
+        <tbody><% for (const o of open) { %><tr><td class="wrap"><strong><%= o.title %></strong> <span class="mono small muted"><%= o.code %></span></td><td class="num"><%= o.budget ? fmt.vnd(o.budget) : 'Chưa nêu' %></td><td class="muted nowrap"><%= fmt.date(o.deadline) %></td><td><%- badge(L.ORDER_STATUS, o.status) %></td></tr><% } %></tbody></table></div>
+      <p class="small muted" style="padding: var(--sp-3) var(--sp-5); margin:0">Account chọn người từ những ai có đúng chức vụ và đang sẵn sàng. <a href="/fl/profile">Cập nhật hồ sơ</a> để dễ được mời.</p><% } %>
+    </section>
+  </div>
+  <div class="stack">
+    <%- include('../partials/achievements', { board }) %>
+    <section class="card"><h2>Trước khi nộp bản nháp</h2>
+      <ul class="craft-checks"><% for (const c of craft.checks) { %><li><%- icon('check') %><span><%= c %></span></li><% } %></ul>
+      <h3>File gốc cần có</h3><p class="small"><%= craft.final %></p></section>
+  </div>
+</div>
+<%- include('../partials/app-end') %>

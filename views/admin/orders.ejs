@@ -8,6 +8,7 @@
     <option value="">Mọi trạng thái</option>
     <% for (const [k, v] of Object.entries(L.ORDER_STATUS)) { %><option value="<%= k %>" <%- status === k ? 'selected' : '' %>><%= v.label %> (<%= counts[k] || 0 %>)</option><% } %>
   </select>
+  <label class="check"><input type="checkbox" name="late" value="1" <%- late ? 'checked' : '' %>> Chỉ đơn trễ hạn</label>
   <button class="btn btn-secondary">Lọc</button>
 </form>
 <div class="card flush">
@@ -20,7 +21,7 @@
         <td><%= o.title %><div class="small muted"><%= o.service_type %></div></td>
         <td class="mono small"><%= o.customer_code %></td>
         <td class="mono small"><%= o.account_code || '—' %></td>
-        <td><%- badge(L.ORDER_STATUS, o.status) %><% if (o.deposit_exception) { %> <span class="badge warn" title="Ngoại lệ đặt cọc">Ngoại lệ</span><% } %></td>
+        <td><%- badge(L.ORDER_STATUS, o.status) %><% if (sla.isOverdue(o)) { %> <span class="badge danger">Trễ hạn <%= fmt.date(o.deadline) %></span><% } %><% if (o.deposit_exception) { %> <span class="badge warn" title="Ngoại lệ đặt cọc">Ngoại lệ</span><% } %></td>
         <td class="num"><%= fmt.vnd(o.value) %></td>
         <td class="num"><%= o.value ? fmt.vnd(o.collected) : '—' %></td>
         <td class="muted nowrap"><%= fmt.date(o.updated_at) %></td>

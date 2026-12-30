@@ -61,6 +61,11 @@
           <% for (const [k, t] of Object.entries({ AVAILABLE: 'Sẵn sàng nhận việc', BUSY: 'Đang bận, nhận thêm ít', AWAY: 'Tạm nghỉ' })) { %><option value="<%= k %>" <%- profile.availability === k ? 'selected' : '' %>><%= t %></option><% } %>
         </select>
       </div>
+      <div class="field" id="chuc-vu"><span class="label">Chức vụ</span>
+        <div class="checks"><% for (const s of L.SERVICE_TYPES) { %><label class="check"><input type="checkbox" name="service_types" value="<%= s %>" <%- (profile.service_types || '').split(', ').includes(s) ? 'checked' : '' %>><%= s %></label><% } %></div>
+        <span class="hint">Mỗi chức vụ có một trang riêng trong menu, và Account dựa vào đây để mời bạn.</span></div>
+      <div class="field"><label class="check"><input type="checkbox" name="show_public" value="1" <%- profile.hidden ? '' : 'checked' %>>Cho khách hàng thấy và chọn tôi</label>
+        <span class="hint">Trang công khai chỉ hiện tên ngắn, mã, chức vụ và số sao. Bỏ chọn để ẩn.</span></div>
       <%- include('../partials/field', { name: 'skills', label: 'Kỹ năng', value: profile.skills }) %>
       <%- include('../partials/field', { name: 'experience', label: 'Kinh nghiệm', type: 'textarea', value: profile.experience }) %>
       <%- include('../partials/field', { name: 'portfolio', label: 'Sản phẩm đã từng làm', type: 'textarea', value: profile.portfolio }) %>

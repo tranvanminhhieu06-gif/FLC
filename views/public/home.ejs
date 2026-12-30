@@ -16,6 +16,7 @@
         <li><%- icon('eye') %><span>Duyệt <strong>Demo</strong> trước khi trả đủ</span></li>
       </ul>
       </div>
+      <div class="hero-side">
       <button class="hero-mascot" type="button" data-mascot-hero aria-label="Ti — linh vật của mtgeco. Bấm để Ti nhảy">
         <span class="ti-spark s1" aria-hidden="true"></span>
         <span class="ti-spark s2" aria-hidden="true"></span>
@@ -24,6 +25,17 @@
         <span class="hero-mascot-motion"><img src="/static/img/mascot/ti-06-lg.webp" width="560" height="554" alt=""></span>
         <span class="ti-floor" aria-hidden="true"></span>
       </button>
+      <section class="card hero-members" aria-labelledby="hm-title">
+        <h2 id="hm-title">Khách hàng đánh giá</h2>
+        <% if (!members.length) { %><p class="small muted">Danh sách thành viên sẽ sớm có mặt.</p><% } %>
+        <ol><% for (const m of members.slice(0, 3)) { %>
+          <li><%- include('../partials/avatar', { person: { full_name: m.name }, size: 34 }) %>
+            <span class="ach-name"><strong><%= m.name %></strong><span class="muted" title="<%= m.titles.join(', ') %>"><%= m.titles.join(', ') %></span><%- include('../partials/stars', { m }) %></span>
+            <% if (!user || user.kind === 'customer') { %><a class="btn btn-secondary btn-sm" href="/customer/orders/new?tv=<%= m.code %>" aria-label="Chọn <%= m.name %>">Chọn</a><% } %></li>
+        <% } %></ol>
+        <a class="small" href="/thanh-vien">Xem tất cả <%= members.length || '' %> thành viên</a>
+      </section>
+      </div>
     </div>
   </section>
 
@@ -108,12 +120,16 @@
         <div class="section-head"><h2>Để lại liên hệ, Sales gọi lại trong 2 giờ làm việc</h2><span class="small muted">08:30 – 21:00 hàng ngày · Không cần tài khoản</span></div>
         <form method="post" action="/brief" class="brief-form">
           <input type="hidden" name="_csrf" value="<%= csrf() %>">
+          <div class="field"><label for="name">Tên của bạn</label>
+            <input class="input" id="name" name="name" required maxlength="100" autocomplete="name"></div>
           <div class="field"><label for="service">Hạng mục cần làm</label>
             <select class="select" id="service" name="service"><% for (const o of briefs.SERVICES) { %><option><%= o %></option><% } %></select></div>
           <div class="field"><label for="budget">Ngân sách dự kiến</label>
             <select class="select" id="budget" name="budget"><% for (const o of briefs.BUDGETS) { %><option><%= o %></option><% } %></select></div>
-          <div class="field"><label for="contact">Số điện thoại hoặc Gmail</label>
-            <input class="input" id="contact" name="contact" required maxlength="120" placeholder="09xx xxx xxx hoặc email@congty.vn"></div>
+          <div class="field"><label for="contact">Số điện thoại hoặc email</label>
+            <input class="input" id="contact" name="contact" required maxlength="120" pattern="<%= briefs.CONTACT.source.slice(1, -1) %>" title="Số điện thoại hoặc địa chỉ email" placeholder="09xx xxx xxx hoặc email@congty.vn"></div>
+          <div class="field field-wide"><label for="note">Bạn cần làm gì?</label>
+            <textarea class="textarea" id="note" name="note" rows="3" required maxlength="1000" placeholder="VD: website 5 trang giới thiệu công ty, cần xong trong tháng 2"></textarea></div>
           <button class="btn btn-accent" type="submit">Gửi yêu cầu ngay</button>
         </form>
       </div>
@@ -125,7 +141,7 @@
       <div class="card">
         <h3>Dành cho khách hàng</h3>
         <p><strong>Chỉ cần số điện thoại hoặc Gmail.</strong></p>
-        <p class="muted">Tài khoản được M&amp;T duyệt trước khi bạn gửi Order. Nếu bạn được ai đó giới thiệu, nhập mã thành viên của họ khi đăng ký.</p>
+        <p class="muted">Đăng ký xong là gửi Order được ngay. M&amp;T duyệt tài khoản trước khi gửi báo giá chính thức. Nếu bạn được ai đó giới thiệu, nhập mã thành viên của họ khi đăng ký.</p>
         <a class="btn btn-primary" href="/register/customer">Đăng ký khách hàng</a>
       </div>
       <div class="card">

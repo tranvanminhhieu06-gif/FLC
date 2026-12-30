@@ -24,7 +24,7 @@
       <button class="btn btn-primary btn-block" type="submit">Đăng nhập</button>
     </form>
     <p class="login-alt"><a href="/forgot">Quên mật khẩu?</a></p>
-    <p class="login-alt">Chưa có tài khoản? <a href="/register">Đăng ký</a></p>
+    <p class="login-alt">Chưa có tài khoản? <a href="<%= next?.startsWith('/customer') ? '/register/customer?next=' + encodeURIComponent(next) : '/register' %>">Đăng ký</a></p>
   </div>
 </main>
 <%- include('../partials/public-end') %>

@@ -62,13 +62,19 @@ function permitted(order, actor, to) {
   return actorRoles(order, actor).some((r) => allowed.includes(r));
 }
 
+const PENDING_MAX = 3; // chặn tài khoản mới gửi Order rác hàng loạt
+
 /** Kiểm tra điều kiện nghiệp vụ trước khi chuyển. Ném FlowError nếu không đạt. */
 function guard(order, to, actor, note) {
   const finance = require('./finance');
   switch (to) {
     case 'PENDING_INTAKE': {
       const customer = db.get('SELECT status FROM users WHERE id = ?', order.customer_id);
-      if (customer.status !== 'ACTIVE') fail('Tài khoản cần được M&T duyệt trước khi gửi Order');
+      // Khách mới gửi được ngay, M&T duyệt trước bước báo giá (orders.createQuote)
+      if (!['ACTIVE', 'PENDING'].includes(customer.status)) fail('Tài khoản cần được M&T duyệt trước khi gửi Order');
+      if (customer.status === 'PENDING' && db.get("SELECT COUNT(*) AS n FROM orders WHERE customer_id = ? AND submitted_at IS NOT NULL", order.customer_id).n >= PENDING_MAX) {
+        fail(`Tài khoản chờ duyệt chỉ gửi được ${PENDING_MAX} Order. Vui lòng đợi M&T duyệt để gửi thêm.`);
+      }
       break;
     }
     case 'REJECTED':

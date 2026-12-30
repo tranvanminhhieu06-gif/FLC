@@ -158,7 +158,7 @@ function runOrder(cust) {
       }
       case 'QUOTED': {
         const q = db.get("SELECT id, amount FROM quotes WHERE order_id = ? AND status='SENT'", oid);
-        if (!q) { act(oid, 'báo giá lại', () => orders.createQuote(oid, U(sales || pick(staff.SALES)), { amount: int(1, 50) * 1e6, deposit_pct: 40, scope: 'x' })); break; }
+        if (!q) { act(oid, 'báo giá lại', () => orders.createQuote(oid, U(sales || pick(staff.SALES)), { amount: int(1, 50) * 1e6, deposit_pct: 40, scope: 'x', terms: 'Điều khoản' })); break; }
         const rejectP = unhappy ? 0.6 : 0.15;
         if (chance(rejectP)) act(oid, 'khách từ chối báo giá', () => orders.rejectQuote(q.id, cust.id, pick(NASTY)));
         else act(oid, 'khách ký', () => orders.acceptQuote(q.id, cust.id, chance(0.9)));

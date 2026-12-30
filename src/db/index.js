@@ -33,6 +33,12 @@ function migrate() {
   if (!columns('users').includes('totp_secret')) {
     for (const c of ['totp_secret TEXT', 'totp_enabled INTEGER NOT NULL DEFAULT 0', 'totp_last_step INTEGER NOT NULL DEFAULT 0', 'totp_backup TEXT']) steps.push(() => db.exec(`ALTER TABLE users ADD COLUMN ${c};`));
   }
+  if (!columns('orders').includes('preferred_id')) steps.push(() => db.exec('ALTER TABLE orders ADD COLUMN preferred_id INTEGER REFERENCES users(id);'));
+  if (!columns('freelancer_profiles').includes('hidden')) steps.push(() => db.exec('ALTER TABLE freelancer_profiles ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;'));
+  if (!columns('deliverables').includes('link_url')) steps.push(() => db.exec('ALTER TABLE deliverables ADD COLUMN link_url TEXT;'));
+  if (!columns('briefs').includes('taken_by')) {
+    for (const c of ['name TEXT', 'note TEXT', 'taken_by INTEGER REFERENCES users(id)']) steps.push(() => db.exec(`ALTER TABLE briefs ADD COLUMN ${c};`));
+  }
   if (!columns('users').includes('must_change_password')) steps.push(() => db.exec('ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0;'));
   if (!columns('users').includes('avatar_file')) steps.push(() => db.exec('ALTER TABLE users ADD COLUMN avatar_file TEXT;'));
   if (!tableSql('revenue_allocations').includes("'DEV'")) steps.push(() => rebuild('revenue_allocations'));

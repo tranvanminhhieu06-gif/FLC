@@ -1,0 +1,102 @@
+<%- include('../partials/app-start') %>
+<%
+  const C = `<input type="hidden" name="_csrf" value="${csrf()}">`;
+  const base = `/orders/${order.id}`, here = `${base}/review/${d.id}`, file = `/files/deliverable/${d.id}/view`;
+  const pinned = ['image', 'video'].includes(media);
+  const open = comments.filter((c) => !c.resolved_at);
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const mine = open.filter((c) => c.user_id === user.id).length;
+%>
+<div class="page-head">
+  <div>
+    <div class="row small muted"><a href="<%= base %>#deliverables"><%= order.code %> · <%= order.title %></a></div>
+    <h1>Duyệt <%= L.DELIVERABLE_KIND[d.kind].toLowerCase() %> bản <%= d.version %></h1>
+    <p class="muted"><%= pinned && canComment ? 'Bấm thẳng lên chỗ cần sửa rồi viết góp ý. Đội dự án thấy đúng vị trí bạn chỉ.' : d.title %></p>
+  </div>
+  <% if (versions.length > 1) { %><nav class="row" aria-label="Các bản">
+    <% for (const v of versions) { %><a class="btn btn-sm <%= v.id === d.id ? 'btn-primary' : 'btn-secondary' %>" href="<%= base %>/review/<%= v.id %>" <%- v.id === d.id ? 'aria-current="page"' : '' %>><%= L.DELIVERABLE_KIND[v.kind] %> <%= v.version %></a><% } %>
+  </nav><% } %>
+</div>
+
+<div class="split review">
+  <section class="card" aria-label="Bản nháp">
+    <% if (d.link_url) { %>
+      <div class="row between" style="margin-bottom: var(--sp-3)"><h2>Bấm thử web</h2><a class="btn btn-ghost btn-sm" href="<%= d.link_url %>" target="_blank" rel="noopener noreferrer"><%- icon('link') %>Mở trong thẻ mới</a></div>
+      <iframe class="web-demo" src="<%= d.link_url %>" title="Demo web: <%= d.title %>" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer"></iframe>
+      <p class="small muted">Khung trống là do trang đó không cho nhúng: hãy bấm "Mở trong thẻ mới".<%= media ? '' : ' Bản này chưa có ảnh chụp trang, nên góp ý hãy ghi rõ ở trang nào, phần nào.' %></p>
+      <% if (pinned) { %><h2 style="margin-top: var(--sp-6)">Ghim góp ý lên ảnh chụp trang</h2><% } %>
+    <% } %>
+    <div class="row" style="margin-bottom: var(--sp-3)">
+      <% if (pinned && canComment) { %><button class="btn btn-secondary btn-sm" type="button" data-pin-toggle aria-pressed="false"><%- icon('target') %>Ghim góp ý</button><% } %>
+      <% if (pinned) { %><a class="btn btn-ghost btn-sm" href="<%= file %>" target="_blank" rel="noopener"><%- icon('eye') %>Xem cỡ lớn</a><% } %>
+    </div>
+    <% if (pinned) { %>
+      <div class="stage-box"><div class="stage" data-stage="<%= media %>">
+        <% if (media === 'image') { %><img src="<%= file %>" alt="<%= d.title %>">
+        <% } else { %><video src="<%= file %>" controls playsinline preload="metadata"></video><% } %>
+        <div class="stage-layer" data-layer>
+          <% comments.forEach((c, i) => { if (c.x == null) return; %><button type="button" class="pin<%= c.resolved_at ? ' is-done' : '' %>" data-c="<%= c.id %>" <%- c.at_sec == null ? '' : `data-at="${c.at_sec}"` %> style="left:<%= c.x %>%; top:<%= c.y %>%" aria-label="Góp ý <%= i + 1 %>"><%= i + 1 %></button><% }) %>
+        </div>
+      </div></div>
+    <% } else if (media) { %>
+      <div class="empty"><%- icon('file') %><p><%= d.file_name %></p>
+        <a class="btn btn-primary" href="<%= file %>" target="_blank" rel="noopener"><%= media === 'pdf' ? 'Mở tài liệu' : 'Tải về để xem' %></a>
+        <p class="small muted">Xem xong, ghi góp ý ở bên cạnh kèm số trang hoặc vị trí.</p></div>
+    <% } %>
+  </section>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="cm-title">
+      <h2 id="cm-title">Góp ý<%= open.length ? ` (${open.length} chưa sửa)` : '' %></h2>
+      <% if (!comments.length) { %><p class="muted small">Chưa có góp ý nào.</p><% } %>
+      <ol class="cm-list"><% comments.forEach((c, i) => { %>
+        <li id="c<%= c.id %>" class="<%= c.resolved_at ? 'is-done' : '' %>">
+          <div class="row small"><strong><%= i + 1 %>. <%= c.user_id === user.id ? 'Bạn' : c.full_name || c.code %></strong><% if (c.internal) { %><span class="tag">Nội bộ</span><% } %><% if (c.resolved_at) { %><span class="badge success">Đã sửa</span><% } %>
+            <% if (c.x != null || c.at_sec != null) { %><button type="button" class="btn btn-ghost btn-sm" data-goto="<%= c.id %>"><%= c.at_sec != null ? `Tại ${mmss(c.at_sec)}` : 'Xem vị trí' %></button><% } %></div>
+          <% if (c.place) { %><div class="small muted"><%= c.place %></div><% } %>
+          <p><%= c.body %></p>
+          <% if (canComment) { %><div class="row">
+            <% if (!acc.isCustomer || c.resolved_at) { %><form method="post" action="<%= here %>/comments/<%= c.id %>/resolve"><%- C %><button class="btn btn-secondary btn-sm" name="done" value="<%= c.resolved_at ? 0 : 1 %>"><%= c.resolved_at ? 'Chưa đạt, mở lại' : 'Đã sửa' %></button></form><% } %>
+            <% if (c.user_id === user.id && !c.resolved_at) { %><form method="post" action="<%= here %>/comments/<%= c.id %>/delete"><%- C %><button class="btn btn-ghost btn-sm">Xóa</button></form><% } %>
+          </div><% } %>
+        </li><% }) %></ol>
+      <% if (canComment) { %>
+      <form method="post" action="<%= here %>/comments" id="comment-form"><%- C %>
+        <input type="hidden" name="x"><input type="hidden" name="y"><input type="hidden" name="at">
+        <div class="field"><label for="f_body">Cần sửa gì?</label><textarea class="textarea" id="f_body" name="body" rows="3" maxlength="1000" required placeholder="VD: Đổi logo to hơn, màu xanh đậm hơn"></textarea>
+          <span class="hint" data-where role="status"></span></div>
+        <% if (d.link_url || !pinned) { %><%- include('../partials/field', { name: 'place', label: d.link_url ? 'Ở trang nào, phần nào' : 'Trang, vị trí', attrs: 'maxlength="200"' }) %><% } %>
+        <% if (!acc.isCustomer) { %><p class="small muted"><%= d.review_status === 'APPROVED' ? 'Khách sẽ thấy góp ý này.' : 'Chỉ đội dự án thấy góp ý này.' %></p><% } %>
+        <button class="btn btn-secondary">Thêm góp ý</button>
+      </form>
+      <% } %>
+    </section>
+
+    <% if (canDecide) { %>
+    <section class="card" aria-labelledby="dc-title" style="background: var(--c-brand-50)">
+      <h2 id="dc-title">Bạn quyết định</h2>
+      <form method="post" action="<%= base %>/decision"><%- C %><input type="hidden" name="deliverable_id" value="<%= d.id %>">
+        <button class="btn btn-secondary btn-block" name="decision" value="REVISE" <%- mine ? '' : 'disabled' %>>Yêu cầu chỉnh sửa<%= mine ? ` (${mine} góp ý)` : '' %></button>
+        <% if (!mine) { %><p class="small muted">Thêm ít nhất một góp ý rồi mới gửi yêu cầu chỉnh sửa được.</p><% } %></form>
+      <form method="post" action="<%= base %>/decision" style="margin-top: var(--sp-3)"><%- C %><input type="hidden" name="deliverable_id" value="<%= d.id %>">
+        <button class="btn btn-primary btn-block" name="decision" value="ACCEPT" <%- hasFinal ? '' : 'disabled' %> data-confirm="Duyệt bản này? Sau khi duyệt, bạn không gửi yêu cầu chỉnh sửa cho bản này được nữa."><%- icon('check') %><%= paid ? 'Duyệt & tải file gốc' : 'Duyệt & thanh toán để tải file gốc' %></button>
+        <p class="small muted" style="margin-top: var(--sp-2)"><%= !hasFinal ? 'Nút duyệt mở khi đội đã chuẩn bị xong file gốc.' : paid ? 'Bạn đã thanh toán đủ. File gốc tải về ngay sau khi duyệt.' : `Còn ${fmt.vnd(outstanding)}. File gốc mở ngay khi M&T xác nhận đã nhận đủ.` %></p></form>
+      <details style="margin-top: var(--sp-3)"><summary class="small" style="cursor:pointer">Cần thêm việc ngoài phạm vi đã báo giá?</summary>
+        <form method="post" action="<%= base %>/decision" style="margin-top: var(--sp-2)"><%- C %><input type="hidden" name="deliverable_id" value="<%= d.id %>">
+          <%- include('../partials/field', { name: 'note', label: 'Việc cần thêm', type: 'textarea', required: true, attrs: 'rows="2"' }) %>
+          <button class="btn btn-ghost btn-sm" name="decision" value="CHANGE_REQUEST">Gửi để được báo giá thêm</button></form></details>
+    </section>
+    <% } %>
+
+    <% if (canReview) { %>
+    <section class="card" style="background: var(--c-brand-50)">
+      <h2>Kiểm duyệt nội bộ</h2>
+      <form method="post" action="<%= base %>/deliverables/<%= d.id %>/review"><%- C %>
+        <%- include('../partials/field', { name: 'note', label: 'Nhận xét (bắt buộc khi yêu cầu sửa)', type: 'textarea', attrs: 'rows="2"' }) %>
+        <div class="row"><button class="btn btn-primary" name="approve" value="1">Đạt, gửi khách</button><button class="btn btn-secondary" name="approve" value="0">Yêu cầu sửa</button></div></form>
+    </section>
+    <% } %>
+  </div>
+</div>
+<script src="/static/js/review.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/app-end') %>

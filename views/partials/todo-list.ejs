@@ -1,0 +1,19 @@
+<%# Danh sách việc cần làm, mỗi việc một nút. Tham số: todo, empty %>
+<section class="card flush" aria-label="Việc cần làm">
+  <% if (!todo.length) { %><div class="empty"><%- icon('check') %><p><%= empty %></p></div><% } else { %>
+  <ul class="feed">
+    <% for (const t of todo) { %>
+      <li class="feed-item">
+        <div class="feed-main">
+          <h2 class="feed-title"><% if (t.view || t.href) { %><a href="<%= t.view || t.href %>"><%= t.title %></a><% } else { %><%= t.title %><% } %></h2>
+          <div class="small muted wrap-any"><% if (t.code) { %><span class="mono"><%= t.code %></span> · <% } %><%= t.sub %></div>
+          <% if (t.contact) { %><div><strong><% if (t.contact.includes('@')) { %><a href="mailto:<%= t.contact %>"><%= t.contact %></a><% } else { %><a href="tel:<%= t.contact.replace(/[^\d+]/g, '') %>"><%= t.contact %></a><% } %></strong></div><% } %>
+          <% if (t.late || t.by || t.day) { %><div class="small"><% if (t.late) { %><span class="badge danger">Trễ hạn</span> <% } %><span class="muted">Hạn <%= t.by ? fmt.dateTime(t.by) : fmt.date(t.day) %></span></div><% } %>
+        </div>
+        <% if (t.post) { %><form method="post" action="<%= t.post %>"><input type="hidden" name="_csrf" value="<%= csrf() %>"><% if (t.role) { %><input type="hidden" name="role" value="<%= t.role %>"><% } %><button class="btn btn-primary"><%= t.button %></button></form>
+        <% } else { %><a class="btn btn-primary" href="<%= t.href %>"><%= t.button %></a><% } %>
+      </li>
+    <% } %>
+  </ul>
+  <% } %>
+</section>

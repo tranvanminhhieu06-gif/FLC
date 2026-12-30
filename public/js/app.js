@@ -24,6 +24,16 @@ document.addEventListener('submit', (e) => {
 });
 window.addEventListener('pageshow', () => document.querySelectorAll('[aria-disabled="true"]').forEach((b) => b.removeAttribute('aria-disabled')));
 
+// Báo tệp sai ngay lúc chọn: để máy chủ từ chối thì khách mất phần vừa gõ. Giới hạn khớp src/services/files.js
+document.addEventListener('change', (e) => {
+  if (!e.target.matches('[data-files]')) return;
+  const files = [...e.target.files], types = e.target.accept.split(',');
+  const wrong = files.find((f) => !types.some((t) => f.name.toLowerCase().endsWith(t)));
+  const big = files.find((f) => f.size > 25 * 1024 * 1024);
+  e.target.setCustomValidity(files.length > 8 ? 'Chọn tối đa 8 tệp' : wrong ? `Không nhận loại tệp này: ${wrong.name}` : big ? `Tệp quá 25MB: ${big.name}` : '');
+  e.target.reportValidity();
+});
+
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-check-all]')) {
     document.querySelectorAll(`input[name="${e.target.dataset.checkAll}"]`).forEach((c) => { c.checked = e.target.checked; });
@@ -160,3 +170,6 @@ if (orderTabs) {
   addEventListener('hashchange', fromHash);
   orderTabs.addEventListener('click', (e) => { if (e.target.dataset.tabBtn) show(e.target.dataset.tabBtn); });
 }
+
+// Khách vừa duyệt và đã trả đủ: tải file gốc luôn
+document.querySelector('[data-autodownload]')?.click();

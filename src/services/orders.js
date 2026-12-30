@@ -11,10 +11,10 @@ function create(customerId, data, submit) {
   return db.tx(() => {
     const profile = db.get('SELECT referrer_id FROM customer_profiles WHERE user_id = ?', customerId);
     const r = db.run(
-      `INSERT INTO orders (customer_id, referrer_id, title, service_type, description, goals, deliverables, budget, deadline, contact_info, invoice_info)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO orders (customer_id, referrer_id, title, service_type, description, goals, deliverables, budget, deadline, contact_info, invoice_info, preferred_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       customerId, profile?.referrer_id, data.title, data.service_type, data.description, data.goals, data.deliverables,
-      data.budget, data.deadline, data.contact_info, data.invoice_info,
+      data.budget, data.deadline, data.contact_info, data.invoice_info, data.preferred_id,
     );
     const id = r.lastInsertRowid;
     db.run('UPDATE orders SET code = ? WHERE id = ?', nextCode('ORD'), id);
@@ -25,16 +25,25 @@ function create(customerId, data, submit) {
   });
 }
 
+/** Khách tự sửa yêu cầu tới trước khi có báo giá; sau đó giá và hợp đồng đã dựa trên nội dung cũ nên phải qua Sales */
+const EDITABLE = ['DRAFT', 'PENDING_INTAKE', 'CONSULTING'];
+
 function update(orderId, customerId, data) {
   const o = db.get('SELECT * FROM orders WHERE id = ?', orderId);
   if (o.customer_id !== customerId) fail('Không có quyền', 403);
-  if (o.status !== 'DRAFT') fail('Chỉ sửa được Order ở trạng thái bản nháp');
+  if (!EDITABLE.includes(o.status)) fail('Order đã có báo giá nên không tự sửa được nữa. Hãy nhắn Sales ở mục Trao đổi.');
   db.run(
     `UPDATE orders SET title = ?, service_type = ?, description = ?, goals = ?, deliverables = ?, budget = ?, deadline = ?,
-            contact_info = ?, invoice_info = ?, updated_at = datetime('now') WHERE id = ?`,
+            contact_info = ?, invoice_info = ?, preferred_id = ?, updated_at = datetime('now') WHERE id = ?`,
     data.title, data.service_type, data.description, data.goals, data.deliverables, data.budget, data.deadline,
-    data.contact_info, data.invoice_info, orderId,
+    data.contact_info, data.invoice_info, data.preferred_id, orderId,
   );
+  if (o.status === 'DRAFT') return;
+  const pick = ({ title, service_type, description, goals, deliverables, budget, deadline, preferred_id }) => ({ title, service_type, description, goals, deliverables, budget, deadline, preferred_id });
+  audit(customerId, 'order.update', 'order', orderId, { before: pick(o), after: pick(data) });
+  for (const a of db.all("SELECT DISTINCT user_id FROM order_assignments WHERE order_id = ? AND role IN ('SALES', 'ACCOUNT') AND status = 'ACCEPTED'", orderId)) {
+    notify(a.user_id, `${o.code}: khách vừa sửa yêu cầu`, `/orders/${orderId}`);
+  }
 }
 
 /** Gửi Order: gắn Referrer (nếu khách có mã giới thiệu hợp lệ) và báo cho Sales */
@@ -74,6 +83,8 @@ function createQuote(orderId, actor, { amount, deposit_pct, scope, timeline, ter
     if (!['CONSULTING', 'QUOTED', 'REJECTED'].includes(o.status)) fail('Order không ở giai đoạn báo giá');
     if (!isMoney(amount)) fail('Giá trị báo giá phải là số nguyên đồng, lớn hơn 0 và tối đa 1.000 tỷ');
     if (!scope) fail('Cần mô tả phạm vi công việc');
+    if (!String(terms || '').trim()) fail('Cần ghi điều khoản hợp đồng để khách đọc trước khi ký');
+    if (db.get('SELECT status FROM users WHERE id = ?', o.customer_id).status !== 'ACTIVE') fail('Khách hàng chưa được M&T duyệt tài khoản nên chưa thể gửi báo giá');
     const dp = Number.isInteger(deposit_pct) ? deposit_pct : 50;
     if (dp < 0 || dp > 100) fail('Tỷ lệ cọc từ 0–100%');
     db.run("UPDATE quotes SET status = 'SUPERSEDED' WHERE order_id = ? AND status = 'SENT'", orderId);
@@ -99,6 +110,7 @@ function acceptQuote(quoteId, customerId, agreed) {
     if (o.customer_id !== customerId) fail('Không có quyền', 403);
     if (q.status !== 'SENT' || o.status !== 'QUOTED') fail('Báo giá không còn hiệu lực');
     if (!agreed) fail('Bạn cần đồng ý với điều khoản hợp đồng');
+    if (!String(q.terms || '').trim()) fail('Báo giá này chưa ghi điều khoản. Vui lòng nhắn Sales gửi lại báo giá.');
     db.run("UPDATE quotes SET status = 'ACCEPTED', responded_at = datetime('now') WHERE id = ?", quoteId);
     const deposit = Math.round((q.amount * q.deposit_pct) / 100);
     db.run(
@@ -201,17 +213,26 @@ function setTaskStatus(taskId, actor, status) {
 
 const WORKING = ['IN_PROGRESS', 'IN_REVIEW', 'DEMO', 'PREVIEW'];
 
-function submitDeliverable(orderId, actor, { kind, title, note, task_id }, file) {
+/** Link demo phải là https: http bị trình duyệt chặn khi nhúng, và không nhận javascript:, data:… */
+function demoLink(v) {
+  const s = String(v || '').trim();
+  if (!s) return null;
+  if (s.length > 500 || !URL.canParse(s) || new URL(s).protocol !== 'https:') fail('Link demo phải bắt đầu bằng https://');
+  return new URL(s).href;
+}
+
+function submitDeliverable(orderId, actor, { kind, title, note, task_id, link }, file) {
   return db.tx(() => {
     const o = db.get('SELECT * FROM orders WHERE id = ?', orderId);
     if (!WORKING.includes(o.status)) fail('Order không ở giai đoạn triển khai');
     if (!assignment.liveRolesOf(orderId, actor.id).includes('PROJECT')) fail('Chỉ freelancer Project của Order mới nộp sản phẩm', 403);
     if (!['demo', 'preview', 'final'].includes(kind)) fail('Loại sản phẩm không hợp lệ');
-    if (!file) fail('Cần đính kèm tệp sản phẩm');
+    const url = kind === 'final' ? null : demoLink(link); // file gốc luôn là tệp để khóa được tới khi trả đủ
+    if (!file && !url) fail(kind === 'final' ? 'File gốc cần đính kèm tệp' : 'Cần đính kèm tệp hoặc dán link demo');
     const version = (db.get('SELECT MAX(version) AS v FROM deliverables WHERE order_id = ? AND kind = ?', orderId, kind).v || 0) + 1;
     const r = db.run(
-      'INSERT INTO deliverables (order_id, task_id, version, kind, title, note, file_path, file_name, submitted_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      orderId, task_id || null, version, kind, title || file.name, note, file.path, file.name, actor.id,
+      'INSERT INTO deliverables (order_id, task_id, version, kind, title, note, file_path, file_name, link_url, submitted_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      orderId, task_id || null, version, kind, title || file?.name || new URL(url).host, note, file?.path || '', file?.name || new URL(url).host, url, actor.id,
     );
     const task = task_id && db.get('SELECT * FROM tasks WHERE id = ? AND order_id = ? AND assignee_id = ?', task_id, orderId, actor.id);
     if (task && task.status !== 'SUBMITTED') {
@@ -275,6 +296,11 @@ function customerDecision(orderId, customerId, { decision, deliverable_id, note 
     if (o.customer_id !== customerId) fail('Không có quyền', 403);
     if (!['DEMO', 'PREVIEW'].includes(o.status)) fail('Chưa có bản demo/preview chờ bạn duyệt');
     if (!['ACCEPT', 'REVISE', 'CHANGE_REQUEST'].includes(decision)) fail('Quyết định không hợp lệ');
+    if (deliverable_id && !db.get('SELECT 1 FROM deliverables WHERE id = ? AND order_id = ?', deliverable_id, orderId)) fail('Sản phẩm không thuộc Order này');
+    if (decision === 'REVISE' && !note && deliverable_id) {
+      const n = db.get('SELECT COUNT(*) AS n FROM review_comments WHERE deliverable_id = ? AND user_id = ? AND resolved_at IS NULL', deliverable_id, customerId).n;
+      if (n) note = `${n} góp ý ghim trên bản nháp`;
+    }
     if (decision !== 'ACCEPT' && !note) fail('Vui lòng mô tả nội dung cần chỉnh sửa / thay đổi');
     db.run('INSERT INTO acceptances (order_id, deliverable_id, decision, note, actor_id) VALUES (?, ?, ?, ?, ?)',
       orderId, deliverable_id || null, decision, note, customerId);
@@ -340,7 +366,7 @@ function raiseDispute(orderId, userId, { kind, title, body }, file) {
 }
 
 module.exports = {
-  create, update, submitOrder, cancel, addAttachment, createQuote, acceptQuote, rejectQuote, rejectService, depositException,
+  EDITABLE, create, update, submitOrder, cancel, addAttachment, createQuote, acceptQuote, rejectQuote, rejectService, depositException,
   isReviewer, createTask, setTaskStatus, submitDeliverable, reviewDeliverable, customerDecision, signOff,
   postMessage, raiseDispute, resolveDispute,
 };

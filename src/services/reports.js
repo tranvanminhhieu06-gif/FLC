@@ -265,4 +265,76 @@ function full() {
   };
 }
 
-module.exports = { dashboard, full };
+/* ---------- Sổ theo dõi: tổng doanh số, danh bạ khách kèm tiền, sổ thu chi ---------- */
+
+const PERIODS = { all: 'Từ trước tới nay', year: 'Năm nay', month: 'Tháng này' };
+
+/** Mốc bắt đầu kỳ theo giờ Việt Nam, trả về dạng datetime UTC của SQLite */
+function periodStart(period, now = Date.now()) {
+  if (period === 'all') return '0000-01-01 00:00:00';
+  const vn = new Date(now + 7 * 3600e3).toISOString();
+  const start = Date.parse(period === 'year' ? `${vn.slice(0, 4)}-01-01T00:00:00+07:00` : `${vn.slice(0, 7)}-01T00:00:00+07:00`);
+  return new Date(start).toISOString().slice(0, 19).replace('T', ' ');
+}
+
+const SQL_TOTALS = `
+SELECT
+  (SELECT COALESCE(SUM(c.value), 0) FROM contracts c JOIN orders o ON o.id = c.order_id WHERE o.status <> 'CANCELLED' AND c.signed_at >= $s) AS signed,
+  (SELECT COALESCE(SUM(amount), 0)  FROM payments WHERE status IN ('CONFIRMED', 'RECONCILED') AND confirmed_at >= $s)                       AS collected,
+  (SELECT COALESCE(SUM(-amount), 0) FROM payments WHERE status IN ('CONFIRMED', 'RECONCILED') AND kind = 'refund' AND confirmed_at >= $s)    AS refunded,
+  (SELECT COALESCE(SUM(amount), 0)  FROM payouts WHERE status = 'PAID' AND paid_at >= $s)                                                   AS paid_out,
+  (SELECT COALESCE(SUM(c.amount), 0) FROM commissions c JOIN payments p ON p.id = c.payment_id WHERE c.user_id IS NULL AND p.confirmed_at >= $s) AS mt_profit,
+  (SELECT COALESCE(SUM(amount), 0)  FROM commissions WHERE user_id IS NOT NULL AND status IN ('PENDING_APPROVAL', 'APPROVED', 'PAYABLE'))   AS to_pay`;
+
+function totals(period) {
+  return { ...db.get(SQL_TOTALS.replaceAll('$s', `'${periodStart(period)}'`)), receivable: db.all(SQL_RECEIVABLES).reduce((s, r) => s + r.outstanding, 0) };
+}
+
+/* Mỗi khách một dòng. Công nợ cùng cách tính với SQL_RECEIVABLES để hai trang luôn khớp nhau. */
+const SQL_CUSTOMERS = `
+WITH paid AS (
+  SELECT order_id, SUM(amount) AS paid FROM payments WHERE confirmed_at IS NOT NULL GROUP BY order_id
+),
+money AS (
+  SELECT o.customer_id, COUNT(*) AS orders, MAX(o.submitted_at) AS last_order,
+         SUM(CASE WHEN o.status <> 'CANCELLED' THEN COALESCE(c.value, 0) ELSE 0 END) AS signed,
+         SUM(COALESCE(p.paid, 0)) AS paid,
+         SUM(CASE WHEN o.status NOT IN ('CANCELLED', 'CLOSED') THEN MAX(COALESCE(c.value, 0) - COALESCE(p.paid, 0), 0) ELSE 0 END) AS outstanding
+    FROM orders o LEFT JOIN contracts c ON c.order_id = o.id LEFT JOIN paid p ON p.order_id = o.id
+   WHERE o.status <> 'DRAFT'
+   GROUP BY o.customer_id
+)
+SELECT u.id, u.code, u.full_name, u.phone, u.email, u.status, u.created_at, f.company, f.tax_code, f.address,
+       COALESCE(m.orders, 0) AS orders, m.last_order, COALESCE(m.signed, 0) AS signed, COALESCE(m.paid, 0) AS paid, COALESCE(m.outstanding, 0) AS outstanding
+  FROM users u LEFT JOIN customer_profiles f ON f.user_id = u.id LEFT JOIN money m ON m.customer_id = u.id
+ WHERE u.kind = 'customer'
+ ORDER BY outstanding DESC, paid DESC, u.id DESC`;
+
+/** Tìm không phân biệt hoa thường (SQLite chỉ làm được với chữ không dấu) và bỏ qua dấu cách trong số điện thoại */
+function customers(q = '') {
+  const norm = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, '');
+  const rows = db.all(SQL_CUSTOMERS);
+  return q ? rows.filter((r) => [r.code, r.full_name, r.phone, r.email, r.company, r.tax_code].some((v) => norm(v).includes(norm(q)))) : rows;
+}
+
+/** Người để lại liên hệ nhưng chưa có tài khoản: từ form trang chủ và từ Referrer */
+const prospects = () => db.all(`
+  SELECT 'Trang chủ' AS source, b.name, b.contact, b.service AS need, b.note, b.done_at IS NOT NULL AS contacted, u.full_name AS staff, b.created_at
+    FROM briefs b LEFT JOIN users u ON u.id = b.taken_by
+  UNION ALL
+  SELECT 'Giới thiệu', l.name, l.contact, l.need, NULL, l.status <> 'NEW', u.full_name, l.created_at
+    FROM leads l JOIN users u ON u.id = l.referrer_id
+  ORDER BY 8 DESC`);
+
+/** Sổ thu chi: tiền khách trả (hoàn tiền là số âm) và tiền đã chi cho freelancer (số âm) */
+const transactions = (period) => db.all(`
+  SELECT p.confirmed_at AS at, p.kind, p.amount, p.ref, o.id AS order_id, o.code AS order_code, u.id AS user_id, u.code AS user_code, u.full_name
+    FROM payments p JOIN orders o ON o.id = p.order_id JOIN users u ON u.id = o.customer_id
+   WHERE p.status IN ('CONFIRMED', 'RECONCILED') AND p.confirmed_at >= ?
+  UNION ALL
+  SELECT p.paid_at, 'payout', -p.amount, p.ref, NULL, NULL, u.id, u.code, u.full_name
+    FROM payouts p JOIN users u ON u.id = p.user_id
+   WHERE p.status = 'PAID' AND p.paid_at >= ?
+  ORDER BY 1 DESC`, periodStart(period), periodStart(period));
+
+module.exports = { dashboard, full, PERIODS, periodStart, totals, customers, prospects, transactions };

@@ -66,6 +66,7 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
   require('./services/backup').schedule();
+  require('./services/briefs').schedule();
   app.listen(port, () => console.log(`mtgeco đang chạy: http://localhost:${port}`));
 }
 

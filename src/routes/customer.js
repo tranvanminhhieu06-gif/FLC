@@ -4,7 +4,8 @@ const db = require('../db');
 const orders = require('../services/orders');
 const files = require('../services/files');
 const fmt = require('../lib/fmt');
-const { validate } = require('../lib/orderForm');
+const members = require('../services/members');
+const { validate, titleFrom } = require('../lib/orderForm');
 const { requireKind, act, flash } = require('../middleware');
 const { FlowError, fail } = require('../services/core');
 
@@ -27,15 +28,16 @@ router.get('/', (req, res) => {
 
 function readForm(body) {
   return {
-    title: (body.title || '').trim(),
+    title: titleFrom(body.title, body.description),
     service_type: body.service_type,
-    description: body.description,
+    description: (body.description || '').trim(),
     goals: body.goals,
     deliverables: body.deliverables,
     budget: fmt.parseMoney(body.budget),
     deadline: body.deadline || null,
     contact_info: body.contact_info,
     invoice_info: body.invoice_info,
+    preferred_id: members.pick(body.preferred),
   };
 }
 const refs = files.receive([{ name: 'refs', maxCount: 8 }]);
@@ -74,7 +76,8 @@ router.get('/staff', (req, res) => {
   res.render('customer/staff', { title: 'Nhân sự phụ trách', list });
 });
 
-router.get('/orders/new', (req, res) => res.render('customer/order-form', { title: 'Đăng Order', v: {}, errors: {}, order: null }));
+router.use('/orders', (req, res, next) => { res.locals.members = members.list(); next(); });
+router.get('/orders/new', (req, res) => res.render('customer/order-form', { title: 'Đăng Order', v: { preferred: req.query.tv }, errors: {}, order: null }));
 
 router.post('/orders', refs, (req, res, next) => {
   const data = readForm(req.body);
@@ -97,8 +100,8 @@ router.post('/orders', refs, (req, res, next) => {
 
 router.get('/orders/:id/edit', (req, res) => {
   const order = db.get('SELECT * FROM orders WHERE id = ? AND customer_id = ?', Number(req.params.id), req.user.id);
-  if (!order || order.status !== 'DRAFT') return res.redirect('/customer');
-  res.render('customer/order-form', { title: `Sửa ${order.code}`, v: order, errors: {}, order });
+  if (!order || !orders.EDITABLE.includes(order.status)) return res.redirect('/customer');
+  res.render('customer/order-form', { title: `Sửa ${order.code}`, v: { ...order, preferred: res.locals.members.find((m) => m.id === order.preferred_id)?.code }, errors: {}, order });
 });
 
 router.post('/orders/:id', refs, (req, res, next) => {
@@ -111,9 +114,9 @@ router.post('/orders/:id', refs, (req, res, next) => {
   act(() => {
     orders.update(id, req.user.id, data);
     for (const f of files.pickAll(req, 'refs')) orders.addAttachment(id, req.user.id, f);
-    if (req.body.intent === 'submit') orders.submitOrder(id, req.user.id);
+    if (req.body.intent === 'submit' && order.status === 'DRAFT') orders.submitOrder(id, req.user.id);
     return `/orders/${id}`;
-  }, req.body.intent === 'submit' ? 'Đã gửi Order' : 'Đã lưu bản nháp')(req, res, next);
+  }, order.status !== 'DRAFT' ? 'Đã lưu thay đổi' : req.body.intent === 'submit' ? 'Đã gửi Order' : 'Đã lưu bản nháp')(req, res, next);
 });
 
 router.get('/profile', (req, res) => {

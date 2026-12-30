@@ -1,0 +1,78 @@
+<%- include('../partials/app-start') %>
+<%
+  const MAX = 200; // trang chỉ hiện dòng đầu cho nhẹ; tệp tải về luôn đủ
+  const contact = (v) => !v ? '' : /@/.test(v) ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : `<a class="nowrap" href="tel:${esc(v.replace(/[^\d+]/g, ''))}">${esc(v)}</a>`;
+  const more = (list) => list.length > MAX ? `<p class="small muted" style="padding: var(--sp-3) var(--sp-5); margin:0">Đang hiện ${MAX} trên ${list.length} dòng. Tải Excel hoặc tìm kiếm để xem đủ.</p>` : '';
+%>
+<div class="page-head">
+  <div><h1>Sổ theo dõi</h1><p class="muted">Doanh số, liên hệ khách hàng và thu chi ở một nơi. Chỉ tính tiền M&amp;T đã xác nhận.</p></div>
+  <nav class="row" aria-label="Khoảng thời gian">
+    <% for (const [k, label] of Object.entries(PERIODS)) { %><a class="btn btn-sm <%= period === k ? 'btn-primary' : 'btn-secondary' %>" href="?period=<%= k %>" <%- period === k ? 'aria-current="page"' : '' %>><%= label %></a><% } %>
+  </nav>
+</div>
+
+<div class="grid grid-3" style="margin-bottom: var(--sp-6)">
+  <div class="stat"><div class="stat-label">Doanh số đã ký</div><div class="stat-value" style="font-size:var(--fs-xl)"><%= fmt.vnd(t.signed) %></div><div class="stat-sub">Giá trị hợp đồng, không tính đơn đã hủy</div></div>
+  <div class="stat"><div class="stat-label">Thực thu</div><div class="stat-value" style="font-size:var(--fs-xl)"><%= fmt.vnd(t.collected) %></div><div class="stat-sub">Đã trừ <%= fmt.vnd(t.refunded) %> hoàn cho khách</div></div>
+  <div class="stat"><div class="stat-label">Phần M&amp;T</div><div class="stat-value" style="font-size:var(--fs-xl); color: var(--c-brand-700)"><%= fmt.vnd(t.mt_profit) %></div><div class="stat-sub">Chỉ gồm các khoản đã đối soát</div></div>
+  <div class="stat"><div class="stat-label">Đã chi freelancer</div><div class="stat-value" style="font-size:var(--fs-xl)"><%= fmt.vnd(t.paid_out) %></div><div class="stat-sub">Theo kỳ đang chọn</div></div>
+  <div class="stat"><div class="stat-label">Khách còn nợ</div><div class="stat-value" style="font-size:var(--fs-xl); color: var(--c-accent-700)"><%= fmt.vnd(t.receivable) %></div><div class="stat-sub">Tính tới hôm nay, mọi kỳ</div></div>
+  <div class="stat"><div class="stat-label">Còn phải trả freelancer</div><div class="stat-value" style="font-size:var(--fs-xl)"><%= fmt.vnd(t.to_pay) %></div><div class="stat-sub">Tính tới hôm nay, mọi kỳ</div></div>
+</div>
+
+<section class="card flush" id="customers" style="margin-bottom: var(--sp-6)">
+  <div class="card-head"><h2>Khách hàng (<%= customers.length %>)</h2><a class="btn btn-secondary btn-sm" href="/admin/ledger/khach-hang.csv">Tải Excel</a></div>
+  <form class="row" method="get" action="/admin/ledger#customers" style="padding: 0 var(--sp-5) var(--sp-4)">
+    <input type="hidden" name="period" value="<%= period %>">
+    <label class="sr-only" for="q">Tìm khách hàng</label>
+    <input class="input" id="q" name="q" value="<%= q %>" placeholder="Tên, SĐT, email, công ty, MST" style="max-width:320px">
+    <button class="btn btn-secondary">Tìm</button>
+    <% if (q) { %><a class="btn btn-ghost" href="/admin/ledger?period=<%= period %>#customers">Bỏ tìm</a><% } %>
+  </form>
+  <p class="small muted" style="padding: 0 var(--sp-5); margin:0 0 var(--sp-3)">Khách còn nợ nhiều nhất ở trên cùng. "Đã thu" gồm cả tiền cọc M&amp;T giữ lại của đơn đã hủy.</p>
+  <% if (!customers.length) { %><div class="empty"><%- icon('users') %><p><%= q ? 'Không tìm thấy khách nào.' : 'Chưa có khách hàng.' %></p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Khách</th><th>Liên hệ</th><th class="num">Đơn</th><th class="num">Doanh số đã ký</th><th class="num">Đã thu</th><th class="num">Còn nợ</th><th>Đơn gần nhất</th></tr></thead>
+    <tbody><% for (const c of customers.slice(0, MAX)) { %>
+      <tr>
+        <td class="wrap"><a href="/admin/accounts/<%= c.id %>"><strong><%= (c.full_name || c.code).slice(0, 100) %></strong></a><div class="small muted"><span class="mono"><%= c.code %></span><%= c.company ? ' · ' + c.company : '' %></div></td>
+        <td class="small wrap" style="min-width:210px"><%- [contact(c.phone), contact(c.email)].filter(Boolean).join('<br>') %></td>
+        <td class="num"><%= c.orders %></td><td class="num"><%= fmt.num(c.signed) %></td><td class="num"><%= fmt.num(c.paid) %></td>
+        <td class="num"><% if (c.outstanding) { %><strong style="color: var(--c-accent-700)"><%= fmt.num(c.outstanding) %></strong><% } else { %>0<% } %></td>
+        <td class="muted nowrap"><%= fmt.date(c.last_order) %></td>
+      </tr>
+    <% } %></tbody>
+  </table></div><%- more(customers) %><% } %>
+</section>
+
+<section class="card flush" id="prospects" style="margin-bottom: var(--sp-6)">
+  <div class="card-head"><h2>Liên hệ chưa có tài khoản (<%= prospects.length %>)</h2><span class="small muted">Từ form trang chủ và người giới thiệu</span></div>
+  <% if (!prospects.length) { %><div class="empty"><%- icon('inbox') %><p>Chưa có ai để lại liên hệ.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Người liên hệ</th><th>Nhu cầu</th><th>Nguồn</th><th>Trạng thái</th><th>Ngày</th></tr></thead>
+    <tbody><% for (const p of prospects.slice(0, MAX)) { %>
+      <tr><td class="wrap"><strong><%= p.name || 'Chưa có tên' %></strong><div class="small"><%- contact(p.contact) %></div></td>
+        <td class="wrap"><%= p.need || '—' %><% if (p.note) { %><div class="small muted"><%= p.note %></div><% } %></td>
+        <td><%= p.source %><% if (p.staff) { %><div class="small muted"><%= p.staff %></div><% } %></td>
+        <td><%- badge({ Y: { label: 'Đã liên hệ', tone: 'success' }, N: { label: 'Chưa liên hệ', tone: 'warn' } }, p.contacted ? 'Y' : 'N') %></td>
+        <td class="muted nowrap"><%= fmt.date(p.created_at) %></td></tr>
+    <% } %></tbody>
+  </table></div><%- more(prospects) %><% } %>
+</section>
+
+<section class="card flush" id="transactions">
+  <div class="card-head"><h2>Sổ thu chi: <%= PERIODS[period].toLowerCase() %> (<%= transactions.length %>)</h2><a class="btn btn-secondary btn-sm" href="/admin/ledger/thu-chi.csv?period=<%= period %>">Tải Excel</a></div>
+  <% if (!transactions.length) { %><div class="empty"><%- icon('wallet') %><p>Chưa có khoản nào trong kỳ này.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Thời gian</th><th>Loại</th><th>Đơn</th><th>Người trả / nhận</th><th class="num">Số tiền</th><th>Mã giao dịch</th></tr></thead>
+    <tbody><% for (const x of transactions.slice(0, MAX)) { %>
+      <tr><td class="muted nowrap"><%= fmt.dateTime(x.at) %></td>
+        <td><%- badge({ in: { label: TX_KIND[x.kind], tone: 'success' }, out: { label: TX_KIND[x.kind], tone: 'warn' } }, x.amount < 0 ? 'out' : 'in') %></td>
+        <td><% if (x.order_id) { %><a class="mono" href="/orders/<%= x.order_id %>"><%= x.order_code %></a><% } else { %>—<% } %></td>
+        <td class="wrap"><a href="/admin/accounts/<%= x.user_id %>"><%= (x.full_name || x.user_code).slice(0, 100) %></a></td>
+        <td class="num"><strong><%= (x.amount > 0 ? '+' : '') + fmt.num(x.amount) %></strong></td>
+        <td class="mono small wrap"><%= x.ref || '—' %></td></tr>
+    <% } %></tbody>
+  </table></div><%- more(transactions) %><% } %>
+</section>
+<%- include('../partials/app-end') %>

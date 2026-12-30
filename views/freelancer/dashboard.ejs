@@ -1,41 +1,35 @@
 <%- include('../partials/app-start') %>
+<div class="split with-ach">
+<div class="stack">
 <div class="page-head">
-  <div><h1>Xin chào, <%= user.full_name %></h1><p class="muted">Mã tài khoản <span class="mono"><%= user.code %></span></p></div>
-  <% if (invitations) { %><a class="btn btn-accent" href="/fl/invitations"><%- icon('inbox') %><%= invitations %> lời mời đang chờ</a><% } %>
+  <div><h1>Việc của tôi</h1><p class="muted"><%= todo.length ? `Bạn có ${todo.length} việc cần làm. Làm từ trên xuống.` : 'Hiện không có việc nào chờ bạn.' %></p></div>
 </div>
+<%- include('../partials/todo-list', { todo, empty: 'Bạn đã làm xong hết. Có việc mới, mtgeco sẽ báo ở chuông thông báo.' }) %>
 
-<div class="grid grid-4" style="margin-bottom: var(--sp-6)">
-  <div class="stat"><div class="stat-label">Dự kiến (đang làm)</div><div class="stat-value" style="font-size:var(--fs-xl)"><%= fmt.vnd(estimate) %></div><div class="stat-sub">Ước tính, chưa phải khoản được trả</div></div>
-  <div class="stat"><div class="stat-label">Chờ M&amp;T duyệt</div><div class="stat-value" style="font-size:var(--fs-xl)"><%= fmt.vnd(earn.pending) %></div></div>
-  <div class="stat"><div class="stat-label">Đã duyệt · chờ chi</div><div class="stat-value" style="font-size:var(--fs-xl); color:var(--c-brand-700)"><%= fmt.vnd(earn.approved) %></div></div>
-  <div class="stat"><div class="stat-label">Đã nhận</div><div class="stat-value" style="font-size:var(--fs-xl)"><%= fmt.vnd(earn.paid) %></div></div>
-</div>
+<% if (waiting.length) { %>
+<section class="card flush">
+  <div class="card-head"><h2>Đang chờ người khác (<%= waiting.length %>)</h2><span class="small muted">Bạn chưa phải làm gì</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Đơn</th><th>Đang ở đâu</th><th>Hạn</th></tr></thead>
+    <tbody><% for (const o of waiting) { %>
+      <tr><td><a href="/orders/<%= o.id %>"><%= o.title %></a> <span class="mono small muted"><%= o.code %></span></td>
+        <td><%= o.note %></td>
+        <td class="muted nowrap"><%= fmt.date(o.deadline) %><% if (o.late) { %> <span class="badge danger">Trễ hạn</span><% } %></td></tr>
+    <% } %></tbody>
+  </table></div>
+</section>
+<% } %>
 
-<div class="split">
-  <div class="card flush">
-    <div class="card-head"><h2>Order đang tham gia</h2></div>
-    <% if (!myOrders.length) { %>
-      <div class="empty"><%- icon('briefcase') %><p>Chưa có Order nào. <% if (user.roles.includes('SALES') || user.roles.includes('ACCOUNT')) { %><a href="/fl/opportunities">Xem cơ hội</a><% } %></p></div>
-    <% } else { %>
-      <div class="table-wrap"><table class="table">
-        <thead><tr><th>Mã</th><th>Order</th><th>Vai trò</th><th>Trạng thái</th><th>Hạn</th></tr></thead>
-        <tbody><% for (const o of myOrders) { %>
-          <tr><td class="mono"><a href="/orders/<%= o.id %>"><%= o.code %></a></td><td><%= o.title %></td>
-            <td><% for (const r of o.roles.split(', ')) { %><span class="tag"><%= L.ROLES[r].label %></span> <% } %></td>
-            <td><%- badge(L.ORDER_STATUS, o.status) %></td><td class="muted nowrap"><%= fmt.date(o.deadline) %></td></tr>
-        <% } %></tbody>
-      </table></div>
-    <% } %>
+<section class="card">
+  <div class="card-head"><h2>Thu nhập</h2><a class="btn btn-secondary btn-sm" href="/fl/earnings">Xem chi tiết</a></div>
+  <div class="feed-meta">
+    <div>Đã nhận <strong><%= fmt.vnd(earn.paid) %></strong></div>
+    <div>Đã duyệt, chờ chi <strong><%= fmt.vnd(earn.approved) %></strong></div>
+    <div>Chờ duyệt <strong><%= fmt.vnd(earn.pending) %></strong></div>
   </div>
-  <div class="card">
-    <h2>Nhiệm vụ của tôi</h2>
-    <% if (!tasks.length) { %><p class="muted small">Không có nhiệm vụ đang mở.</p><% } %>
-    <ul class="timeline">
-      <% for (const t of tasks) { %>
-        <li><a href="/orders/<%= t.order_id %>#tasks"><strong><%= t.title %></strong></a> <%- badge(L.TASK_STATUS, t.status) %>
-          <time><span class="mono"><%= t.code %></span> · hạn <%= fmt.date(t.due_date) %></time></li>
-      <% } %>
-    </ul>
-  </div>
+</section>
 </div>
+<div><%- include('../partials/achievements', { board }) %></div>
+</div>
+<% if (user.status === 'ACTIVE') { %><p class="small" style="margin-top: var(--sp-4)"><a href="/fl/home">Xem các dự án khác và bảng xếp hạng</a></p><% } %>
 <%- include('../partials/app-end') %>

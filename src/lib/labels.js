@@ -144,7 +144,16 @@ HISTORY_ENTITY.payment.statuses = PAYMENT_STATUS;
 HISTORY_ENTITY.commission.statuses = COMMISSION_STATUS;
 HISTORY_ENTITY.payout.statuses = PAYOUT_STATUS;
 
+/** Điền sẵn vào form báo giá để Sales chỉnh theo từng Order; bản khách ký được lưu nguyên văn trong hợp đồng */
+const STANDARD_TERMS = `1. Phạm vi, giá trị và tiến độ theo báo giá này. Yêu cầu ngoài phạm vi được báo giá riêng.
+2. Đội thực hiện bắt đầu sau khi M&T xác nhận tiền cọc.
+3. Khách hàng xem bản demo/preview và được chỉnh sửa tối đa 2 vòng trong phạm vi đã thống nhất.
+4. File gốc và quyền sử dụng được bàn giao sau khi khách hàng thanh toán đủ.
+5. Nếu Order bị hủy sau khi đã thu tiền, M&T ghi rõ hoàn tiền hay giữ cọc kèm lý do trên trang Order.
+6. Khiếu nại được gửi và xử lý trên trang Order.`;
+
 module.exports = {
+  STANDARD_TERMS,
   ORDER_STATUS, STEPS, ROLES, FREELANCER_ROLES, ACCOUNT_STATUS, ASSIGNMENT_STATUS, COMMISSION_STATUS, PAYMENT_STATUS, PAYOUT_STATUS,
   ORDER_PAYMENT_STATE, HISTORY_ENTITY,
   PAYMENT_KIND, DELIVERABLE_KIND, REVIEW_STATUS, TASK_STATUS, DISPUTE_KIND, DISPUTE_STATUS, LEAD_STATUS,

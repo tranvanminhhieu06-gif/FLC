@@ -255,8 +255,9 @@ function suggest(orderId, role) {
     .map((r) => {
       const hay = `${r.skills || ''} ${r.service_types || ''}`.toLowerCase();
       const match = words.filter((w) => hay.includes(w)).length;
-      const score = match * 10 + (r.availability === 'AVAILABLE' ? 5 : r.availability === 'BUSY' ? 1 : -10) - r.load * 2;
-      return { ...r, score };
+      const chosen = r.id === order.preferred_id; // khách chọn riêng người này
+      const score = (chosen ? 1000 : 0) + match * 10 + (r.availability === 'AVAILABLE' ? 5 : r.availability === 'BUSY' ? 1 : -10) - r.load * 2;
+      return { ...r, score, chosen };
     })
     .sort((a, b) => b.score - a.score);
 }

@@ -14,7 +14,7 @@
           <td class="muted"><%= o.service_type %></td>
           <td class="num"><%= fmt.vnd(o.budget) %></td>
           <td class="nowrap muted"><%= fmt.date(o.deadline) %></td>
-          <td><%- badge(L.ORDER_STATUS, o.status) %></td>
+          <td><%- badge(L.ORDER_STATUS, o.status) %><% if (role === 'SALES' && sla.isLate(o.submitted_at)) { %> <span class="badge danger">Quá hạn 2 giờ</span><% } %></td>
           <td><form method="post" action="/fl/opportunities/<%= o.id %>/claim"><input type="hidden" name="_csrf" value="<%= csrf() %>"><input type="hidden" name="role" value="<%= role %>"><button class="btn btn-primary btn-sm">Nhận <%= L.ROLES[role].label %></button></form></td>
         </tr>
       <% } %></tbody>
@@ -23,6 +23,7 @@
   </div>
 <% } %>
 
+<% if (user.roles.includes('SALES')) { %><%- include('../partials/briefs', { action: '/fl/briefs' }) %><% } %>
 <% if (user.roles.includes('SALES')) section('Order chờ Sales tiếp nhận', intake, 'SALES', 'Hiện chưa có Order mới.'); %>
 <% if (user.roles.includes('ACCOUNT')) section('Order cần Account phối hợp', needAccount, 'ACCOUNT', 'Tất cả Order đều đã có Account.'); %>
 <%- include('../partials/app-end') %>

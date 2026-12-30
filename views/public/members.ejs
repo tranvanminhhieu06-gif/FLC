@@ -1,0 +1,18 @@
+<%- include('../partials/public-start') %>
+<main class="container section" id="main">
+  <div class="section-head"><div><h1>Chọn người làm dự án của bạn</h1>
+    <p class="muted">Số sao do khách hàng chấm sau khi nghiệm thu. M&amp;T ưu tiên mời người bạn chọn; nếu họ đang bận, Account sẽ báo bạn.</p></div></div>
+  <nav class="row" aria-label="Lọc theo chức vụ" style="margin-bottom: var(--sp-5)">
+    <a class="btn btn-sm <%= craft ? 'btn-secondary' : 'btn-primary' %>" href="/thanh-vien">Tất cả</a>
+    <% for (const [name, c] of Object.entries(CRAFTS)) { %><a class="btn btn-sm <%= craft === name ? 'btn-primary' : 'btn-secondary' %>" href="/thanh-vien?nghe=<%= c.slug %>" <%- craft === name ? 'aria-current="page"' : '' %>><%= name %></a><% } %>
+  </nav>
+  <% if (!members.length) { %><div class="card empty"><%- icon('users') %><p>Chưa có thành viên nào cho chức vụ này.</p><a class="btn btn-primary" href="/#quick-order">Gửi yêu cầu, M&amp;T chọn người giúp bạn</a></div><% } else { %>
+  <ul class="grid grid-3 member-list"><% for (const m of members) { %>
+    <li class="card"><div class="row" style="flex-wrap:nowrap"><%- include('../partials/avatar', { person: { full_name: m.name }, size: 44 }) %><div style="min-width:0"><h2><%= m.name %></h2><span class="mono small muted"><%= m.code %></span></div></div>
+      <p class="small"><%= m.titles.join(', ') %></p>
+      <div><%- include('../partials/stars', { m }) %></div>
+      <p class="small muted"><%= m.done %> dự án hoàn thành<%= { BUSY: ' · Đang bận, nhận thêm ít', AWAY: ' · Tạm nghỉ' }[m.availability] || '' %></p>
+      <% if (!user || user.kind === 'customer') { %><a class="btn btn-secondary btn-block" href="/customer/orders/new?tv=<%= m.code %>">Chọn <%= m.name %></a><% } %></li>
+  <% } %></ul><% } %>
+</main>
+<%- include('../partials/public-end') %>

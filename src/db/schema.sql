@@ -61,7 +61,8 @@ CREATE TABLE IF NOT EXISTS freelancer_profiles (
   cv_file       TEXT,
   id_front_file TEXT,
   id_back_file  TEXT,
-  availability  TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (availability IN ('AVAILABLE', 'BUSY', 'AWAY'))
+  availability  TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (availability IN ('AVAILABLE', 'BUSY', 'AWAY')),
+  hidden        INTEGER NOT NULL DEFAULT 0   -- 1: không hiện ở danh sách công khai để khách chọn
 );
 
 CREATE TABLE IF NOT EXISTS leads (
@@ -80,6 +81,9 @@ CREATE TABLE IF NOT EXISTS briefs (
   service     TEXT NOT NULL,
   budget      TEXT NOT NULL,
   contact     TEXT NOT NULL,
+  name        TEXT,
+  note        TEXT,
+  taken_by    INTEGER REFERENCES users(id),
   done_at     TEXT,
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -96,6 +100,7 @@ CREATE TABLE IF NOT EXISTS orders (
   deliverables             TEXT,
   budget                   INTEGER,
   deadline                 TEXT,
+  preferred_id             INTEGER REFERENCES users(id), -- thành viên khách muốn chọn riêng
   contact_info             TEXT,
   invoice_info             TEXT,               -- chỉ Admin xem
   status                   TEXT NOT NULL DEFAULT 'DRAFT',
@@ -210,8 +215,9 @@ CREATE TABLE IF NOT EXISTS deliverables (
   kind             TEXT NOT NULL CHECK (kind IN ('demo', 'preview', 'final')),
   title            TEXT NOT NULL,
   note             TEXT,
-  file_path        TEXT NOT NULL,
+  file_path        TEXT NOT NULL,       -- '' khi chỉ nộp đường link
   file_name        TEXT NOT NULL,
+  link_url         TEXT,                -- demo web (https), xem trong không gian duyệt
   submitted_by     INTEGER NOT NULL REFERENCES users(id),
   review_status    TEXT NOT NULL DEFAULT 'PENDING' CHECK (review_status IN ('PENDING', 'APPROVED', 'CHANGES')),
   review_note      TEXT,
@@ -219,6 +225,35 @@ CREATE TABLE IF NOT EXISTS deliverables (
   reviewed_at      TEXT,
   created_at       TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Khách chấm sao từng người trong đội sau khi nghiệm thu
+CREATE TABLE IF NOT EXISTS member_ratings (
+  id          INTEGER PRIMARY KEY,
+  order_id    INTEGER NOT NULL REFERENCES orders(id),
+  member_id   INTEGER NOT NULL REFERENCES users(id),
+  customer_id INTEGER NOT NULL REFERENCES users(id),
+  stars       INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (order_id, member_id)
+);
+CREATE INDEX IF NOT EXISTS idx_ratings_member ON member_ratings(member_id);
+
+-- Góp ý ghim trên bản demo/preview (không gian duyệt)
+CREATE TABLE IF NOT EXISTS review_comments (
+  id             INTEGER PRIMARY KEY,
+  deliverable_id INTEGER NOT NULL REFERENCES deliverables(id),
+  user_id        INTEGER NOT NULL REFERENCES users(id),
+  body           TEXT NOT NULL,
+  x              REAL,                  -- % tính từ trái / trên của bản nháp; NULL = góp ý chung
+  y              REAL,
+  at_sec         REAL,                  -- giây trong video
+  place          TEXT,                  -- trang web / số trang tài liệu
+  internal       INTEGER NOT NULL DEFAULT 0, -- 1: đội trao đổi trước khi gửi khách, khách không thấy
+  resolved_at    TEXT,
+  resolved_by    INTEGER REFERENCES users(id),
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_review_deliverable ON review_comments(deliverable_id);
 
 CREATE TABLE IF NOT EXISTS acceptances (
   id             INTEGER PRIMARY KEY,

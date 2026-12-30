@@ -14,34 +14,36 @@
 
   // "Việc cần làm" theo người xem
   const todo = [];
-  if (can.editDraft) todo.push('Hoàn thiện và gửi Order để Sales tiếp nhận.');
-  if (acc.canClaim) todo.push(`Order đang cần ${L.ROLES[acc.canClaim].label}. Bấm "Nhận" để phụ trách.`);
-  if (can.quote && S === 'CONSULTING') todo.push('Tư vấn khách hàng và gửi báo giá.');
-  if (can.respondQuote) todo.push('Xem báo giá, đồng ý điều khoản để ký hợp đồng.');
-  if (can.payDeposit) todo.push(`Chuyển khoản đặt cọc ${fmt.vnd(fin.depositRequired)} và báo cho M&T.`);
-  if (can.startMatching) todo.push('Đã đủ cọc. Bắt đầu ghép nhân sự.');
-  if (can.matching) todo.push('Mời PM/Project, kiểm tra tỷ lệ phân công rồi gửi phương án cho M&T duyệt.');
-  if (can.admin && S === 'PENDING_MATCH_APPROVAL') todo.push('Duyệt phương án ghép: khóa nhân sự và tỷ lệ.');
-  if (can.deliver) todo.push('Cập nhật nhiệm vụ, nộp demo/preview và file gốc.');
-  if (can.reviewer && deliverables.some((d) => d.review_status === 'PENDING')) todo.push('Có sản phẩm chờ bạn kiểm duyệt.');
-  if (can.decide) todo.push('Xem bản demo/preview và phản hồi nghiệm thu.');
-  if (can.owner && S === 'AWAITING_PAYMENT') todo.push(`Thanh toán phần còn lại ${fmt.vnd(fin.outstanding)} để mở quyền tải file gốc.`);
-  if (can.signOff) todo.push('Tải file gốc và ký biên bản nghiệm thu.');
-  if (can.admin && S === 'RECONCILIATION') todo.push('Đối soát doanh thu, duyệt hoa hồng rồi xác nhận hoàn tất.');
-  if (acc.invited.length) todo.push('Bạn có lời mời cho Order này. Phản hồi ở mục Lời mời.');
+  if (can.editDraft) todo.push(['Hoàn thiện và gửi Order để Sales tiếp nhận.', '#request']);
+  if (acc.canClaim) todo.push([`Order đang cần ${L.ROLES[acc.canClaim].label}. Bấm "Nhận" để phụ trách.`, '#request']);
+  if (can.quote && S === 'CONSULTING') todo.push(['Tư vấn khách hàng và gửi báo giá.', '#quotes']);
+  if (can.respondQuote) todo.push(['Xem báo giá, đồng ý điều khoản để ký hợp đồng.', '#quotes']);
+  if (can.payDeposit) todo.push([`Chuyển khoản đặt cọc ${fmt.vnd(fin.depositRequired)} và báo cho M&T.`, '#payments']);
+  if (can.startMatching) todo.push(['Đã đủ cọc. Bắt đầu ghép nhân sự.', '#team']);
+  if (can.matching) todo.push(['Mời PM/Project, kiểm tra tỷ lệ phân công rồi gửi phương án cho M&T duyệt.', '#team']);
+  if (can.admin && S === 'PENDING_MATCH_APPROVAL') todo.push(['Duyệt phương án ghép: khóa nhân sự và tỷ lệ.', '#team']);
+  if (can.deliver) todo.push(['Cập nhật nhiệm vụ, nộp demo/preview và file gốc.', '#deliverables']);
+  if (can.reviewer && deliverables.some((d) => d.review_status === 'PENDING')) todo.push(['Có sản phẩm chờ bạn kiểm duyệt.', '#deliverables']);
+  const draft = deliverables.find((d) => d.kind !== 'final'); // bản nháp mới nhất người này được xem
+  if (can.decide) todo.push(['Xem bản demo/preview và phản hồi nghiệm thu.', draft ? `${base}/review/${draft.id}` : '#deliverables']);
+  if (can.owner && S === 'AWAITING_PAYMENT') todo.push([`Thanh toán phần còn lại ${fmt.vnd(fin.outstanding)} để mở quyền tải file gốc.`, '#payments']);
+  if (can.signOff) todo.push(['Tải file gốc và ký biên bản nghiệm thu.', '#deliverables']);
+  if (ratingTeam.some((m) => !m.stars)) todo.push(['Chấm sao cho đội thực hiện.', '#rating']);
+  if (can.admin && S === 'RECONCILIATION') todo.push(['Đối soát doanh thu, duyệt hoa hồng rồi xác nhận hoàn tất.', '#commissions']);
+  if (acc.invited.length) todo.push(['Bạn có lời mời cho Order này.', '/fl/invitations']);
 %>
 
 <div class="page-head">
   <div>
     <div class="row small muted"><span class="mono"><%= order.code %></span><% if (project) { %>· Nhóm <span class="mono"><%= project.code %></span><% } %>· <%= order.service_type %></div>
     <h1><%= order.title %></h1>
-    <div class="row"><%- badge(L.ORDER_STATUS, S) %><% for (const r of acc.roles) { %><span class="tag">Bạn: <%= L.ROLES[r].label %></span><% } %></div>
+    <div class="row"><%- badge(L.ORDER_STATUS, S) %><% if (!acc.isCustomer && sla.isOverdue(order)) { %><span class="badge danger">Trễ hạn <%= fmt.date(order.deadline) %></span><% } %><% for (const r of acc.roles) { %><span class="tag">Bạn: <%= L.ROLES[r].label %></span><% } %></div>
     <p class="small muted" style="margin:6px 0 0"><span class="mono"><%= st.code %></span> · <%= st.desc %> <a href="/statuses">Bảng trạng thái</a></p>
   </div>
   <div class="row">
+    <% if (can.edit) { %><a class="btn btn-secondary" href="/customer/orders/<%= order.id %>/edit"><%= can.editDraft ? 'Sửa bản nháp' : 'Sửa yêu cầu' %></a><% } %>
     <% if (can.editDraft) { %>
-      <a class="btn btn-secondary" href="/customer/orders/<%= order.id %>/edit">Sửa bản nháp</a>
-      <form method="post" action="<%= base %>/submit"><%- C %><button class="btn btn-primary" <%- user.status !== 'ACTIVE' ? 'disabled' : '' %>>Gửi Order</button></form>
+      <form method="post" action="<%= base %>/submit"><%- C %><button class="btn btn-primary" <%- !['ACTIVE', 'PENDING'].includes(user.status) ? 'disabled' : '' %>>Gửi Order</button></form>
     <% } %>
     <% if (acc.canClaim) { %><form method="post" action="<%= base %>/claim"><%- C %><button class="btn btn-accent">Nhận <%= L.ROLES[acc.canClaim].label %></button></form><% } %>
     <% if (can.admin) { %><a class="btn btn-ghost" href="/admin/audit?entity=order"><%- icon('history') %>Nhật ký</a><% } %>
@@ -56,7 +58,7 @@
 
 <% if (S === 'CANCELLED') { %><div class="alert danger" role="status"><%- icon('x') %><div>Order đã hủy. <%= history.find((h) => h.entity === 'order')?.reason || '' %><% if (order.cancel_money && can.seeMoney) { %> <strong><%= order.cancel_money === 'REFUNDED' ? 'M&T hoàn tiền cho khách.' : 'M&T giữ cọc.' %></strong><% } %></div></div><% } %>
 <% if (todo.length) { %>
-  <div class="alert warn" role="status"><%- icon('target') %><div><strong>Việc cần làm:</strong><ul style="margin:4px 0 0; padding-left: 18px"><% for (const t of todo) { %><li><%= t %></li><% } %></ul></div></div>
+  <div class="alert warn" role="status"><%- icon('target') %><div><strong>Việc cần làm:</strong><ul style="margin:4px 0 0; padding-left: 18px"><% for (const [text, href] of todo) { %><li><a href="<%= href %>"><%= text %></a></li><% } %></ul></div></div>
 <% } %>
 
 <%# Điện thoại: chia trang dài thành 4 phần. Mở sẵn phần đang cần người xem xử lý; không có JS thì hiện đủ như cũ. %>
@@ -81,6 +83,7 @@
       <dt>Bàn giao</dt><dd style="white-space:pre-line"><%= order.deliverables || '—' %></dd>
       <dt>Ngân sách</dt><dd><%= fmt.vnd(order.budget) %></dd>
       <dt>Thời hạn</dt><dd><%= fmt.date(order.deadline) %></dd>
+      <% if (preferred) { %><dt>Khách chọn riêng</dt><dd><strong><%= preferred.full_name %></strong> <span class="mono small muted"><%= preferred.code %></span></dd><% } %>
       <% if (acc.seeContact) { %><dt>Liên hệ dự án</dt><dd style="white-space:pre-line"><%= order.contact_info || '—' %></dd><% } %>
       <% if (acc.seeInvoice) { %><dt><%- icon('lock') %> Hóa đơn</dt><dd style="white-space:pre-line"><%= order.invoice_info || '—' %> <span class="small muted">(chỉ Admin &amp; khách thấy)</span></dd><% } %>
     </dl>
@@ -95,6 +98,22 @@
       </form>
     <% } %>
   </section>
+
+  <!-- Khách chấm sao đội thực hiện -->
+  <% if (ratingTeam.length) { %>
+  <section class="card" id="rating" data-tab="overview">
+    <h2>Chấm sao đội thực hiện</h2>
+    <p class="small muted">Điểm trung bình hiện công khai để khách khác chọn người. Tên của bạn không hiện. Bạn sửa lại được.</p>
+    <form method="post" action="<%= base %>/rating"><%- C %>
+      <% for (const m of ratingTeam) { %>
+        <fieldset class="rate"><legend><%= m.full_name %> <span class="small muted"><%= m.roles.split(',').map((r) => L.ROLES[r].label).join(', ') %></span></legend>
+          <% for (const n of [5, 4, 3, 2, 1]) { %><input type="radio" id="st_<%= m.id %>_<%= n %>" name="stars[m<%= m.id %>]" value="<%= n %>" <%- m.stars === n ? 'checked' : '' %>><label for="st_<%= m.id %>_<%= n %>"><span class="sr-only"><%= n %> sao</span></label><% } %>
+        </fieldset>
+      <% } %>
+      <button class="btn btn-primary">Gửi đánh giá</button>
+    </form>
+  </section>
+  <% } %>
 
   <!-- Báo giá & hợp đồng -->
   <% if (quotes.length || can.quote) { %>
@@ -114,7 +133,7 @@
           <dt>Phạm vi</dt><dd style="white-space:pre-line"><%= q.scope %></dd>
           <dt>Tiến độ</dt><dd style="white-space:pre-line"><%= q.timeline || '—' %></dd>
           <% if (can.seeMoney) { %><dt>Giá trị</dt><dd><%= fmt.vnd(q.amount) %> · cọc <%= q.deposit_pct %>% = <%= fmt.vnd(Math.round(q.amount * q.deposit_pct / 100)) %></dd><% } %>
-          <dt>Điều khoản</dt><dd style="white-space:pre-line"><%= q.terms || 'Theo điều khoản chuẩn của mtgeco' %></dd>
+          <dt>Điều khoản</dt><dd style="white-space:pre-line"><%= q.terms || 'Chưa ghi điều khoản' %></dd>
           <% if (q.customer_note) { %><dt>Phản hồi khách</dt><dd><%= q.customer_note %></dd><% } %>
           <dt>Ngày gửi</dt><dd><%= fmt.dateTime(q.created_at) %></dd>
         </dl>
@@ -137,15 +156,16 @@
     <% if (can.quote) { %>
       <details class="disclose" <%- !quotes.length ? 'open' : '' %>>
         <summary><%- icon('plus') %> <%= quotes.length ? 'Gửi báo giá phiên bản mới' : 'Lập báo giá' %></summary>
+        <% if (customer.status !== 'ACTIVE') { %><div class="alert warn" role="status"><%- icon('shield') %><div>Khách hàng đang chờ M&amp;T duyệt tài khoản. Bạn vẫn tư vấn được, nhưng chỉ gửi báo giá sau khi khách được duyệt.</div></div><% } %>
         <form method="post" action="<%= base %>/quotes">
           <%- C %>
           <div class="form-grid">
             <%- include('../partials/field', { name: 'amount', label: 'Giá trị hợp đồng (VND)', required: true, attrs: 'inputmode="numeric" data-money', value: currentQuote ? fmt.num(currentQuote.amount) : (order.budget ? fmt.num(order.budget) : '') }) %>
             <%- include('../partials/field', { name: 'deposit_pct', label: 'Tỷ lệ đặt cọc (%)', type: 'number', value: currentQuote ? currentQuote.deposit_pct : 50, attrs: 'min="0" max="100"' }) %>
           </div>
-          <%- include('../partials/field', { name: 'scope', label: 'Phạm vi công việc', type: 'textarea', required: true, value: currentQuote?.scope }) %>
+          <%- include('../partials/field', { name: 'scope', label: 'Phạm vi công việc', type: 'textarea', required: true, value: currentQuote?.scope || [order.description, order.deliverables].filter(Boolean).join('\n'), hint: 'Đã lấy sẵn từ yêu cầu của khách. Sửa lại cho đúng phần sẽ làm.' }) %>
           <%- include('../partials/field', { name: 'timeline', label: 'Tiến độ & mốc bàn giao', type: 'textarea', value: currentQuote?.timeline, attrs: 'rows="3"' }) %>
-          <%- include('../partials/field', { name: 'terms', label: 'Điều khoản hợp đồng', type: 'textarea', value: currentQuote?.terms, attrs: 'rows="3"', hint: 'Số lần chỉnh sửa, bảo hành, quyền sở hữu file gốc…' }) %>
+          <%- include('../partials/field', { name: 'terms', label: 'Điều khoản hợp đồng', type: 'textarea', required: true, value: currentQuote?.terms || L.STANDARD_TERMS, attrs: 'rows="8"', hint: 'Đã điền mẫu chung. Sửa số vòng chỉnh sửa, bảo hành… cho đúng Order này; khách sẽ ký theo nội dung ở đây.' }) %>
           <button class="btn btn-primary">Gửi báo giá cho khách</button>
         </form>
       </details>
@@ -171,18 +191,37 @@
         <% } %></tbody>
       </table></div>
     <% } %>
-    <% if (can.payDeposit || can.payInstallment) { %>
+    <% if (can.payDeposit || can.payInstallment) { const due = can.payDeposit ? Math.max(0, fin.depositRequired - fin.depositPaid) : fin.outstanding; %>
+      <div class="card pay-to" style="margin-top: var(--sp-4); background: var(--c-n-50)">
+        <h3>Chuyển khoản cho M&amp;T</h3>
+        <% if (payState.declared) { %><div class="alert info" role="status"><%- icon('alert') %><div>Bạn đã báo <%= payState.declared %> khoản, đang chờ M&amp;T xác nhận. Đừng chuyển lại khoản đó.</div></div><% } %>
+        <% if (bank) { %>
+          <div class="pay-grid">
+            <% if (due > 0) { %><%- bankQr(due, order.code) %><% } %>
+            <dl class="kv">
+              <dt>Ngân hàng</dt><dd><%= bank.bank %></dd>
+              <dt>Số tài khoản</dt><dd class="mono pay-copy"><%= bank.account %></dd>
+              <dt>Chủ tài khoản</dt><dd><%= bank.holder %></dd>
+              <dt>Số tiền</dt><dd><%= fmt.vnd(due) %></dd>
+              <dt>Nội dung</dt><dd class="mono pay-copy"><%= order.code %></dd>
+            </dl>
+          </div>
+          <p class="small muted">Quét mã bằng ứng dụng ngân hàng: số tiền và nội dung được điền sẵn. M&amp;T chỉ nhận tiền vào tài khoản này. Nếu ai gửi bạn số khác, đừng chuyển và hãy gọi <a href="tel:0338725103">0338 725 103</a>.</p>
+        <% } else { %>
+          <div class="alert warn" role="status"><%- icon('alert') %><div>Số tài khoản chưa được công bố trên trang này. Hãy gọi <a href="tel:0338725103">0338 725 103</a> để M&amp;T xác nhận trước khi chuyển tiền.</div></div>
+        <% } %>
+      </div>
       <form method="post" action="<%= base %>/payments" class="card" style="margin-top: var(--sp-4); background: var(--c-n-50)">
         <%- C %>
         <h3>Báo đã chuyển khoản</h3>
-        <p class="small muted">Chuyển khoản tới tài khoản M&amp;T Group với nội dung <strong class="mono"><%= order.code %></strong>. M&amp;T sẽ đối chiếu sao kê rồi xác nhận.</p>
+        <p class="small muted">Điền sau khi đã chuyển xong. M&amp;T sẽ đối chiếu sao kê rồi xác nhận.</p>
         <div class="form-grid">
           <div class="field"><label for="f_kind">Khoản</label>
             <select class="select" id="f_kind" name="kind">
               <% if (can.payDeposit) { %><option value="deposit">Đặt cọc</option><% } %>
               <% if (can.payInstallment) { %><option value="installment">Thanh toán đợt</option><% } %>
             </select></div>
-          <%- include('../partials/field', { name: 'amount', label: 'Số tiền (VND)', required: true, attrs: 'inputmode="numeric" data-money', value: fmt.num(can.payDeposit ? Math.max(0, fin.depositRequired - fin.depositPaid) : fin.outstanding) }) %>
+          <%- include('../partials/field', { name: 'amount', label: 'Số tiền (VND)', required: true, attrs: 'inputmode="numeric" data-money', value: fmt.num(due) }) %>
           <%- include('../partials/field', { name: 'ref', label: 'Mã giao dịch ngân hàng', required: true }) %>
           <%- include('../partials/field', { name: 'method', label: 'Hình thức', value: 'Chuyển khoản' }) %>
         </div>
@@ -226,23 +265,24 @@
   <section class="card" id="team" data-tab="overview">
     <div class="card-head"><h2>Nhân sự &amp; phân công</h2>
       <% if (allocations) { %><span class="badge success"><%- icon('lock') %> Đã khóa</span><% } %></div>
-    <% if (order.needs_pm != null) { %><p class="small muted"><%= order.needs_pm ? 'Order có PM (5.2): PM kiểm duyệt chất lượng.' : 'Order không cần PM (5.1): Account kiểm duyệt và nhận luôn phần doanh thu PM.' %></p><% } %>
+    <%# Tỷ lệ chia là thông tin nội bộ: khách chỉ thấy ai làm vai trò gì %>
+    <% if (order.needs_pm != null && !acc.isCustomer) { %><p class="small muted"><%= order.needs_pm ? 'Order có PM (5.2): PM kiểm duyệt chất lượng.' : 'Order không cần PM (5.1): Account kiểm duyệt và nhận luôn phần doanh thu PM.' %></p><% } %>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Vai trò</th><th>Người đảm nhận</th><th class="num">Phân công</th><% if (allocations || can.coordinator) { %><th class="num">Tỷ lệ vai trò</th><% } %><th>Trạng thái</th><th></th></tr></thead>
+      <thead><tr><th>Vai trò</th><th>Người đảm nhận</th><% if (!acc.isCustomer) { %><th class="num">Phân công</th><% } %><% if (!acc.isCustomer && (allocations || can.coordinator)) { %><th class="num">Tỷ lệ vai trò</th><% } %><th>Trạng thái</th><th></th></tr></thead>
       <tbody>
         <% if (!assignments.length) { %><tr><td colspan="6" class="muted">Chưa có ai.</td></tr><% } %>
         <% for (const a of assignments) { %>
           <tr>
             <td><strong><%= L.ROLES[a.role].label %></strong></td>
             <td><span class="mono small"><%= a.code %></span> <%= a.full_name %><% if (a.note) { %><div class="small muted"><%= a.note %></div><% } %></td>
-            <td class="num">
+            <% if (!acc.isCustomer) { %><td class="num">
               <% if (can.matching && a.role === 'PROJECT' && ['INVITED','ACCEPTED'].includes(a.status)) { %>
                 <form method="post" action="<%= base %>/assignments/<%= a.id %>/share" class="row" style="justify-content:flex-end; gap:4px"><%- C %>
                   <input class="input" name="share_pct" type="number" min="1" max="100" step="0.01" value="<%= a.share_bp / 100 %>" aria-label="Tỷ lệ phân công %" style="width:84px; min-height:36px">
                   <button class="btn btn-ghost btn-sm">Lưu</button></form>
               <% } else { %><%= fmt.pct(a.share_bp) %><% } %>
-            </td>
-            <% if (allocations || can.coordinator) { %><td class="num"><%= fmt.pct(ratesSrc[a.role]) %></td><% } %>
+            </td><% } %>
+            <% if (!acc.isCustomer && (allocations || can.coordinator)) { %><td class="num"><%= fmt.pct(ratesSrc[a.role]) %></td><% } %>
             <td><%- badge(L.ASSIGNMENT_STATUS, a.status) %></td>
             <td><% if (can.admin && ['INVITED','ACCEPTED','LOCKED'].includes(a.status)) { %>
               <details><summary class="small" style="cursor:pointer">Thu hồi</summary>
@@ -276,7 +316,7 @@
             <div class="table-wrap"><table class="table">
               <thead><tr><th>Freelancer</th><th>Kỹ năng</th><th>Sẵn sàng</th><th class="num">Đang làm</th><th></th></tr></thead>
               <tbody><% for (const s of suggestions[role]) { %>
-                <tr><td><span class="mono small"><%= s.code %></span> <%= s.full_name %></td><td class="small muted"><%= s.skills || '—' %></td>
+                <tr><td><span class="mono small"><%= s.code %></span> <%= s.full_name %><% if (s.chosen) { %> <span class="badge success">Khách chọn</span><% } %></td><td class="small muted"><%= s.skills || '—' %></td>
                   <td><%- badge({ AVAILABLE: { label: 'Sẵn sàng', tone: 'success' }, BUSY: { label: 'Bận', tone: 'warn' }, AWAY: { label: 'Tạm nghỉ', tone: 'neutral' } }, s.availability) %></td>
                   <td class="num"><%= s.load %></td>
                   <td><form method="post" action="<%= base %>/matching/invite" class="row" style="gap:4px; justify-content:flex-end"><%- C %>
@@ -343,12 +383,9 @@
             <td><%= t.assignee_code ? `${t.assignee_code} · ${t.assignee_name}` : '—' %></td><td class="nowrap"><%= fmt.date(t.due_date) %></td>
             <td><%- badge(L.TASK_STATUS, t.status) %></td>
             <td><% if ((t.assignee_id === user.id || can.reviewer) && t.status !== 'DONE' && !['CLOSED','CANCELLED'].includes(S)) { %>
-              <form method="post" action="<%= base %>/tasks/<%= t.id %>/status" class="row" style="gap:4px"><%- C %>
-                <select class="select" name="status" aria-label="Trạng thái" style="min-height:36px; width:auto">
-                  <option value="TODO" <%- t.status === 'TODO' ? 'selected' : '' %>>Cần làm</option>
-                  <option value="DOING" <%- t.status === 'DOING' ? 'selected' : '' %>>Đang làm</option>
-                  <% if (can.reviewer) { %><option value="DONE">Hoàn thành</option><% } %>
-                </select><button class="btn btn-ghost btn-sm">Lưu</button></form><% } %></td></tr>
+              <% const next = can.reviewer ? ['DONE', 'Hoàn thành'] : t.status === 'TODO' ? ['DOING', 'Bắt đầu làm'] : null; %>
+              <% if (next) { %><form method="post" action="<%= base %>/tasks/<%= t.id %>/status"><%- C %><button class="btn btn-secondary btn-sm" name="status" value="<%= next[0] %>"><%= next[1] %></button></form>
+              <% } else if (t.status === 'DOING') { %><a class="btn btn-secondary btn-sm" href="#deliverables">Nộp sản phẩm</a><% } %><% } %></td></tr>
         <% } %>
       </tbody>
     </table></div>
@@ -381,7 +418,9 @@
               <div class="small muted">Nộp bởi <span class="mono"><%= d.by_code %></span> · <%= fmt.dateTime(d.created_at) %></div></div>
             <div class="row"><%- acc.isCustomer ? '' : badge(L.REVIEW_STATUS, d.review_status) %>
               <% if (lockedForCustomer) { %><span class="btn btn-secondary btn-sm" aria-disabled="true"><%- icon('lock') %>Khóa tới khi trả đủ</span>
-              <% } else { %><a class="btn btn-secondary btn-sm" href="<%= fileUrl('deliverable', d.id) %>" <%- d.kind !== 'final' && acc.isCustomer ? 'target="_blank" rel="noopener"' : '' %>><%- icon(d.kind !== 'final' && acc.isCustomer ? 'eye' : 'download') %><%= d.kind !== 'final' && acc.isCustomer ? 'Xem' : 'Tải' %></a><% } %></div>
+              <% } else if (d.kind !== 'final') { const n = openCounts[d.id] || 0; %><a class="btn btn-primary btn-sm" href="<%= base %>/review/<%= d.id %>"><%- icon('eye') %>Xem &amp; góp ý<%= n ? ` (${n})` : '' %></a>
+                <% if (d.file_path && !acc.isCustomer) { %><a class="btn btn-ghost btn-sm" href="<%= fileUrl('deliverable', d.id) %>"><%- icon('download') %>Tải</a><% } %>
+              <% } else { %><a class="btn btn-secondary btn-sm" <%- autoDownload && acc.isCustomer ? 'data-autodownload' : '' %> href="<%= fileUrl('deliverable', d.id) %>" <%- d.kind !== 'final' && acc.isCustomer ? 'target="_blank" rel="noopener"' : '' %>><%- icon(d.kind !== 'final' && acc.isCustomer ? 'eye' : 'download') %><%= d.kind !== 'final' && acc.isCustomer ? 'Xem' : 'Tải' %></a><% } %></div>
           </div>
           <% if (d.note) { %><p class="small" style="margin-top: var(--sp-2)"><%= d.note %></p><% } %>
           <% if (d.review_note && !acc.isCustomer) { %><p class="small muted">Kiểm duyệt: <%= d.review_note %></p><% } %>
@@ -399,20 +438,28 @@
     <% if (can.deliver) { %>
       <details class="disclose" style="margin-top: var(--sp-4)" open><summary><%- icon('upload') %> Nộp sản phẩm</summary>
         <form method="post" action="<%= base %>/deliverables?_csrf=<%= csrf() %>" enctype="multipart/form-data">
+          <% const mine = tasks.filter((t) => t.assignee_id === user.id && t.status !== 'DONE');
+             const shown = deliverables.some((d) => d.kind !== 'final' && d.review_status === 'APPROVED'); // khách đã có bản xem → tiếp theo là file gốc %>
+          <% if (craft) { %><p class="small muted"><%= shown ? `File gốc: ${craft.final}.` : craft.show %></p>
+            <details style="margin-bottom: var(--sp-3)"><summary class="small" style="cursor:pointer">Kiểm trước khi nộp (<%= craft.checks.length %>)</summary><ul class="craft-checks"><% for (const x of craft.checks) { %><li><%- icon('check') %><span><%= x %></span></li><% } %></ul></details><% } %>
+          <% const link = craft?.draft === 'link' && !shown; %>
+          <% if (link) { %><div class="field"><label for="f_dl">Link chạy thử</label><input class="input" id="f_dl" type="url" name="link" maxlength="500" pattern="https://.*" title="Link bắt đầu bằng https://" placeholder="https://"></div><% } %>
+          <div class="field"><label for="f_df"><%= link ? 'Ảnh chụp cả trang' : 'Tệp' %></label><input class="input" id="f_df" type="file" name="file" <%- link ? '' : 'required' %>><span class="hint"><%= link ? 'Nên có: khách bấm lên ảnh này để chỉ đúng chỗ cần sửa. Không có link thì nộp ảnh hoặc video.' : '' %> Tối đa 100MB</span></div>
           <div class="form-grid">
-            <div class="field"><label for="f_dk">Loại</label><select class="select" id="f_dk" name="kind"><option value="demo">Demo (khách xem)</option><option value="preview">Preview (khách xem)</option><option value="final">File gốc (khóa tới khi trả đủ)</option></select></div>
-            <div class="field"><label for="f_dt">Nhiệm vụ</label><select class="select" id="f_dt" name="task_id"><option value="">—</option><% for (const t of tasks.filter((t) => t.assignee_id === user.id)) { %><option value="<%= t.id %>"><%= t.title %></option><% } %></select></div>
+            <div class="field"><label for="f_dk">Đây là</label><select class="select" id="f_dk" name="kind"><option value="demo">Demo (khách xem)</option><option value="preview">Preview (khách xem)</option><option value="final" <%- shown ? 'selected' : '' %>>File gốc (khóa tới khi trả đủ)</option></select></div>
+            <% if (mine.length) { %><div class="field"><label for="f_dt">Cho nhiệm vụ</label><select class="select" id="f_dt" name="task_id"><% for (const t of mine) { %><option value="<%= t.id %>"><%= t.title %></option><% } %><option value="">Không gắn nhiệm vụ</option></select></div><% } %>
           </div>
-          <%- include('../partials/field', { name: 'title', label: 'Tiêu đề' }) %>
-          <%- include('../partials/field', { name: 'note', label: 'Ghi chú cho người kiểm duyệt', type: 'textarea', attrs: 'rows="2"' }) %>
-          <div class="field"><label for="f_df">Tệp <span class="req">*</span></label><input class="input" id="f_df" type="file" name="file" required></div>
+          <details style="margin-bottom: var(--sp-4)"><summary class="small" style="cursor:pointer">Thêm tiêu đề, ghi chú (không bắt buộc)</summary>
+            <%- include('../partials/field', { name: 'title', label: 'Tiêu đề', hint: 'Để trống thì lấy tên tệp' }) %>
+            <%- include('../partials/field', { name: 'note', label: 'Ghi chú cho người kiểm duyệt', type: 'textarea', attrs: 'rows="2"' }) %>
+          </details>
           <button class="btn btn-primary">Nộp</button>
         </form></details>
     <% } %>
-    <% if (can.decide) { const shown = deliverables.find((d) => d.kind !== 'final'); %>
+    <% if (can.decide && draft) { %><a class="btn btn-primary" style="margin-top: var(--sp-4)" href="<%= base %>/review/<%= draft.id %>">Mở không gian duyệt</a><% } %>
+    <% if (can.decide && !draft) { %>
       <form method="post" action="<%= base %>/decision" class="card" style="margin-top: var(--sp-4); background: var(--c-accent-100)"><%- C %>
         <h3>Phản hồi nghiệm thu</h3>
-        <input type="hidden" name="deliverable_id" value="<%= shown?.id || '' %>">
         <%- include('../partials/field', { name: 'note', label: 'Nhận xét / nội dung cần chỉnh', type: 'textarea', attrs: 'rows="3"' }) %>
         <div class="row">
           <button class="btn btn-primary" name="decision" value="ACCEPT" <%- hasFinal ? '' : 'disabled' %>><%- icon('check') %>Chấp nhận sản phẩm</button>

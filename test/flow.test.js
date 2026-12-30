@@ -45,13 +45,30 @@ const cus = accounts.registerCustomer({ email: 'c@t.local', password: PASS, pass
 const status = (id) => db.get('SELECT status FROM orders WHERE id = ?', id).status;
 const newOrder = () => orders.create(cus, { title: 'T', service_type: 'Thiết kế website', description: 'D' }, false);
 
-test('khách chưa được duyệt không gửi được Order', () => {
+test('khách mới gửi Order ngay (tối đa 3); báo giá phải chờ M&T duyệt và phải có điều khoản', () => {
+  const terms = 'Điều khoản';
   const id = newOrder();
-  assert.throws(() => orders.submitOrder(id, cus), /được M&T duyệt/);
-  assert.equal(status(id), 'DRAFT');
-  accounts.review(cus, adminId, { decision: 'approve' });
   orders.submitOrder(id, cus);
   assert.equal(status(id), 'PENDING_INTAKE');
+  assignment.claimIntake(id, sales.id);
+  const quote = (t) => orders.createQuote(id, sales, { amount: 1_000_000, deposit_pct: 50, scope: 'S', terms: t });
+  assert.throws(() => quote(terms), /chưa được M&T duyệt/);
+  orders.submitOrder(newOrder(), cus);
+  orders.submitOrder(newOrder(), cus);
+  const fourth = newOrder();
+  assert.throws(() => orders.submitOrder(fourth, cus), /chỉ gửi được 3 Order/);
+  assert.equal(status(fourth), 'DRAFT');
+  accounts.review(cus, adminId, { decision: 'suspend', note: 'x' });
+  assert.throws(() => orders.submitOrder(fourth, cus), /được M&T duyệt/);
+  accounts.review(cus, adminId, { decision: 'approve' });
+  assert.ok(db.get("SELECT 1 FROM notifications WHERE user_id = ? AND title LIKE '%có thể gửi báo giá'", sales.id));
+  orders.submitOrder(fourth, cus);
+  assert.throws(() => quote('  '), /điều khoản/);
+  const q = quote(terms);
+  db.run('UPDATE quotes SET terms = NULL WHERE id = ?', q); // báo giá cũ gửi trước khi bắt buộc điều khoản
+  assert.throws(() => orders.acceptQuote(q, cus, true), /chưa ghi điều khoản/);
+  orders.acceptQuote(quote(terms), cus, true);
+  assert.equal(db.get('SELECT terms FROM contracts WHERE order_id = ?', id).terms, terms);
 });
 
 test('freelancer: đăng ký chưa cần CV/ngân hàng, nhưng phải nộp đủ mới được duyệt', () => {
@@ -115,7 +132,7 @@ function toDeposit(value = 10_000_000) {
   orders.submitOrder(id, cus);
   assignment.claimIntake(id, sales.id);
   assignment.claimAccount(id, acc.id);
-  orders.createQuote(id, sales, { amount: value, deposit_pct: 50, scope: 'S' });
+  orders.createQuote(id, sales, { amount: value, deposit_pct: 50, scope: 'S', terms: 'Điều khoản' });
   orders.acceptQuote(db.get("SELECT id FROM quotes WHERE order_id = ? AND status = 'SENT'", id).id, cus, true);
   return id;
 }
@@ -246,7 +263,7 @@ test('quyền chuyển trạng thái theo từng bên', () => {
   assert.throws(() => flow.transition(id, 'CONSULTING', cus), /không có quyền/, 'khách không tự chuyển sang Tư vấn');
   assert.throws(() => flow.transition(id, 'CONSULTING', prj.id), /không có quyền/, 'người không giữ vai trò Sales trong Order');
   assignment.claimIntake(id, sales.id);
-  orders.createQuote(id, sales, { amount: 4_000_000, deposit_pct: 50, scope: 'S' });
+  orders.createQuote(id, sales, { amount: 4_000_000, deposit_pct: 50, scope: 'S', terms: 'Điều khoản' });
   assert.throws(() => flow.transition(id, 'CONTRACT_SIGNED', sales.id), /không có quyền/, 'Sales không ký thay khách');
   orders.acceptQuote(db.get("SELECT id FROM quotes WHERE order_id = ? AND status = 'SENT'", id).id, cus, true);
   assert.equal(status(id), 'AWAITING_DEPOSIT');
@@ -262,7 +279,7 @@ test('M&T từ chối cung cấp dịch vụ: cần lý do, chỉ M&T mở lại
   assert.throws(() => orders.rejectService(id, adminId, ''), /lý do/);
   orders.rejectService(id, adminId, 'Ngoài năng lực đội ngũ');
   assert.equal(status(id), 'REJECTED');
-  assert.throws(() => orders.createQuote(id, sales, { amount: 1_000_000, scope: 'S' }), /chỉ M&T mở lại/);
+  assert.throws(() => orders.createQuote(id, sales, { amount: 1_000_000, scope: 'S', terms: 'Điều khoản' }), /chỉ M&T mở lại/);
   assert.equal(status(id), 'REJECTED');
   assert.equal(db.get('SELECT COUNT(*) AS n FROM quotes WHERE order_id = ?', id).n, 0, 'báo giá bị hủy theo transaction');
   flow.transition(id, 'CONSULTING', adminId, 'M&T mở lại sau khi bổ sung nhân sự');
@@ -359,16 +376,43 @@ test('ảnh đại diện: chỉ nhận ảnh thật, thay ảnh thì xóa tệp
   }, 50));
 });
 
-test('yêu cầu tư vấn từ trang chủ: kiểm tra đầu vào, lưu, giới hạn gửi', () => {
+test('yêu cầu tư vấn từ trang chủ: kiểm tra đầu vào, giới hạn gửi, Sales nhận rồi mới thấy liên hệ', () => {
   const briefs = require('../src/services/briefs');
-  const ok = { service: briefs.SERVICES[0], budget: briefs.BUDGETS[0], contact: '0901 234 567' };
-  assert.throws(() => briefs.create({ ...ok, contact: 'abc' }, '1.1.1.1'));
-  assert.throws(() => briefs.create({ ...ok, service: 'khác' }, '1.1.1.1'));
+  const ok = { service: briefs.SERVICES[0], budget: briefs.BUDGETS[0], contact: '0901 234 567', name: 'An', note: 'Làm web' };
+  for (const bad of [{ contact: 'abc' }, { service: 'khác' }, { name: ' ' }, { note: '' }, { note: 'x'.repeat(1001) }]) assert.throws(() => briefs.create({ ...ok, ...bad }, '1.1.1.1'));
   for (let i = 0; i < 5; i++) briefs.create(ok, '1.1.1.1');
   assert.throws(() => briefs.create(ok, '1.1.1.1'));
-  assert.equal(briefs.open().length, 5);
-  briefs.done(briefs.open()[0].id);
-  assert.equal(briefs.open().length, 4);
+  assert.ok(db.get("SELECT 1 FROM notifications WHERE user_id = ? AND title LIKE 'Yêu cầu tư vấn mới%'", sales.id));
+  const { id } = briefs.open()[0];
+  const seen = (u) => briefs.forSales(u.id).find((b) => b.id === id);
+  assert.equal(seen(sales).contact, null);
+  assert.equal(seen(sales).name, null);
+  assert.throws(() => briefs.done(id, sales), /chưa nhận/);
+  briefs.take(id, sales.id);
+  assert.equal(seen(sales).contact, ok.contact);
+  assert.equal(seen(sales2), undefined);
+  assert.throws(() => briefs.take(id, sales2.id), /đã có người nhận/);
+  assert.throws(() => briefs.done(id, sales2), /chưa nhận/);
+  const late = () => db.get("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND title LIKE 'Quá hạn 2 giờ: yêu cầu%'", adminId).n;
+  briefs.warnLate();
+  assert.equal(late(), 0);
+  briefs.warnLate(Date.now() + 86400e3);
+  briefs.warnLate(Date.now() + 86400e3);
+  assert.equal(late(), 5, 'mỗi yêu cầu chỉ báo một lần');
+  briefs.done(id, sales);
+  briefs.done(briefs.open()[0].id, admin);
+  assert.equal(briefs.open().length, 3);
+});
+
+test('hạn 2 giờ làm việc tính theo 08:30–21:00 giờ Việt Nam', () => {
+  const { dueAt } = require('../src/lib/sla');
+  const vn = (s) => new Date(`${s}:00+07:00`).toISOString();
+  const sent = (s) => vn(s).slice(0, 19).replace('T', ' ');
+  for (const [a, b] of [
+    ['2026-12-30T10:00', '2026-12-30T12:00'], ['2026-12-30T19:00', '2026-12-30T21:00'],
+    ['2026-12-30T20:00', '2026-12-31T09:30'], ['2026-12-30T22:00', '2026-12-31T10:30'],
+    ['2026-12-31T03:00', '2026-12-31T10:30'], ['2026-12-31T21:00', '2027-01-01T10:30'],
+  ]) assert.equal(dueAt(sent(a)), vn(b), a);
 });
 
 test('đổi mật khẩu, quên mật khẩu và M&T cấp lại mật khẩu', () => {
@@ -441,7 +485,7 @@ test('dữ liệu xấu: tiền không hợp lệ, ngày sinh, độ dài, id kh
   const o = orders.create(c.id, { title: 't', service_type: 'Khác', description: 'd' }, true);
   assignment.claimIntake(o, sales.id);
   for (const bad of [-1, 0, NaN, 'abc', 1000.5, 1e23, Infinity]) {
-    assert.throws(() => orders.createQuote(o, sales, { amount: bad, deposit_pct: 40, scope: 's' }), /số nguyên đồng/, `báo giá ${bad}`);
+    assert.throws(() => orders.createQuote(o, sales, { amount: bad, deposit_pct: 40, scope: 's', terms: 'Điều khoản' }), /số nguyên đồng/, `báo giá ${bad}`);
   }
   assert.throws(() => orders.acceptQuote(99999, c.id, true), /Không tìm thấy báo giá/);
   assert.throws(() => finance.declarePayment({ orderId: 99999, actorId: c.id, kind: 'deposit', amount: 1000 }), /Không tìm thấy Order/);
@@ -515,13 +559,50 @@ test('form Order của khách: ngân sách và hạn chót vô lý bị từ ch�
   assert.ok(validate({ ...ok, title: 'x'.repeat(201) }, today).title);
 });
 
+test('khách tự sửa yêu cầu tới trước báo giá, Sales được báo; tên Order lấy từ mô tả khi bỏ trống', () => {
+  const { titleFrom } = require('../src/lib/orderForm');
+  assert.equal(titleFrom(' Tên ', 'mô tả'), 'Tên');
+  assert.equal(titleFrom('', '\n Làm web 5 trang \nchi tiết'), 'Làm web 5 trang');
+  assert.equal(titleFrom('', 'x'.repeat(300)).length, 80);
+  assert.equal(titleFrom('', ' '), '');
+  const id = newOrder();
+  const edit = (description, who = cus) => orders.update(id, who, { title: 'T', service_type: 'Thiết kế website', description });
+  orders.submitOrder(id, cus);
+  edit('chờ tiếp nhận');
+  assignment.claimIntake(id, sales.id);
+  edit('đang tư vấn');
+  assert.equal(status(id), 'CONSULTING', 'sửa không đổi trạng thái');
+  assert.ok(db.get("SELECT 1 FROM notifications WHERE user_id = ? AND title LIKE '%khách vừa sửa yêu cầu' AND link = ?", sales.id, `/orders/${id}`));
+  assert.throws(() => edit('x', sales.id), /Không có quyền/);
+  orders.createQuote(id, sales, { amount: 1_000_000, deposit_pct: 50, scope: 'S', terms: 'Điều khoản' });
+  assert.throws(() => edit('sau báo giá'), /đã có báo giá/);
+  assert.equal(db.get('SELECT description FROM orders WHERE id = ?', id).description, 'đang tư vấn');
+});
+
+test('sổ theo dõi: công nợ khớp báo cáo, kỳ theo giờ Việt Nam, tệp Excel giữ số 0 đầu và chặn công thức', () => {
+  const reports = require('../src/services/reports');
+  assert.equal(reports.periodStart('month', Date.parse('2026-12-31T17:30:00Z')), '2026-12-31 17:00:00', '00:30 ngày 1/1 giờ Việt Nam là tháng mới');
+  assert.equal(reports.periodStart('year', Date.parse('2026-12-31T16:30:00Z')), '2025-12-31 17:00:00');
+  const t = reports.totals('all'), sum = (rows, k) => rows.reduce((s, r) => s + r[k], 0), list = reports.customers();
+  assert.ok(t.collected > 0);
+  assert.equal(sum(list, 'outstanding'), t.receivable);
+  assert.equal(sum(list, 'signed'), t.signed);
+  assert.equal(sum(list, 'paid'), t.collected);
+  assert.equal(sum(reports.transactions('all'), 'amount'), t.collected - t.paid_out);
+  const { phone } = db.get("SELECT phone FROM users WHERE kind = 'customer' AND phone IS NOT NULL") || {};
+  if (phone) assert.ok(reports.customers(`${phone.slice(0, 4)} ${phone.slice(4)}`).length >= 1);
+  assert.equal(reports.customers('không-có-ai-như-vậy').length, 0);
+  const text = require('../src/lib/sheet').sheet(['Đ'], [['0912345678', '=1+1', '-5', -5, 'a"b\n\tc', null]]).toString('utf16le');
+  assert.equal(text, '\ufeff"Đ"\r\n"=""0912345678"""\t"\'=1+1"\t"\'-5"\t-5\t"a""b c"\t""\r\n');
+});
+
 test('hủy Order đã thu tiền: bắt buộc chọn hoàn tiền hoặc giữ cọc, chỉ M&T được hủy', () => {
   const mk = () => {
     const c = accounts.registerCustomer({ full_name: 'Huy', email: `huy${Math.random()}@t.local`, password: PASS, password2: PASS });
     accounts.review(c.id, adminId, { decision: 'approve' });
     const o = orders.create(c.id, { title: 't', service_type: 'Khác', description: 'd' }, true);
     assignment.claimIntake(o, sales.id);
-    orders.createQuote(o, sales, { amount: 10_000_000, deposit_pct: 40, scope: 's' });
+    orders.createQuote(o, sales, { amount: 10_000_000, deposit_pct: 40, scope: 's', terms: 'Điều khoản' });
     orders.acceptQuote(db.get("SELECT id FROM quotes WHERE order_id = ? AND status = 'SENT'", o).id, c.id, true);
     finance.confirmPayment({ paymentId: finance.declarePayment({ orderId: o, actorId: c.id, kind: 'deposit', amount: 4_000_000 }), adminId });
     return { c, o };
@@ -574,9 +655,174 @@ test('thông báo: khách nhắn tin/khiếu nại tới nhân viên, nhân viê
   assert.equal(n(acc.id, `%${code}: khiếu nại%`), 1, 'Account được báo khiếu nại');
   assert.equal(n(sales.id, `%${code}: khiếu nại%`), 0, 'Sales không phải người điều phối');
 
-  orders.createQuote(o, sales, { amount: 10_000_000, deposit_pct: 40, scope: 's' });
+  orders.createQuote(o, sales, { amount: 10_000_000, deposit_pct: 40, scope: 's', terms: 'Điều khoản' });
   orders.acceptQuote(db.get("SELECT id FROM quotes WHERE order_id = ? AND status = 'SENT'", o).id, c.id, true);
   finance.declarePayment({ orderId: o, actorId: c.id, kind: 'deposit', amount: 4_000_000, ref: 'MGD-1' });
   assert.throws(() => finance.declarePayment({ orderId: o, actorId: c.id, kind: 'deposit', amount: 4_000_000, ref: 'MGD-1' }), /đã được khai báo/);
   finance.declarePayment({ orderId: o, actorId: c.id, kind: 'deposit', amount: 1_000_000, ref: 'MGD-2' });
+});
+
+test('tài khoản nhận tiền: thiếu hoặc sai biến thì không hiện số; chuỗi VietQR đúng chuẩn; mã QR không đổi', () => {
+  const bank = require('../src/lib/bank');
+  const env = { MTGECO_BANK: 'vcb', MTGECO_BANK_ACCOUNT: '0123 456 789', MTGECO_BANK_HOLDER: 'CONG TY A' };
+  for (const bad of [{ MTGECO_BANK: 'XYZ' }, { MTGECO_BANK_ACCOUNT: '12' }, { MTGECO_BANK_ACCOUNT: '0123<b>' }, { MTGECO_BANK_HOLDER: '' }]) assert.equal(bank.info({ ...env, ...bad }), null);
+  const b = bank.info(env);
+  assert.equal(b.account, '0123456789');
+  const p = bank.payload(b, 4_000_000, 'ORD12');
+  assert.equal(p.slice(0, -4), '00020101021238540010A00000072701240006970436011001234567890208QRIBFTTA5303704540740000005802VN62090805ORD126304');
+  // Ma trận này đã được giải ngược đúng bằng OpenCV; đổi qr.js thì phải quét lại trước khi cập nhật giá trị
+  const { matrix } = require('../src/lib/qr');
+  const bits = matrix(p).map((r) => r.map((x) => (x === null ? '?' : x ? '1' : '0')).join('')).join('');
+  assert.ok(!bits.includes('?'));
+  assert.equal(require('node:crypto').createHash('sha256').update(bits).digest('hex').slice(0, 16), 'd28dd4113b41380f');
+  assert.throws(() => matrix('x'.repeat(153)), /quá dài/);
+});
+
+test('trễ hạn: chỉ tính Order đang triển khai, theo ngày Việt Nam, báo một lần', () => {
+  const { isOverdue, OVERDUE_SQL } = require('../src/lib/sla');
+  const at = Date.parse('2026-12-30T17:30:00Z'); // 00:30 ngày 31/12 giờ Việt Nam
+  assert.equal(isOverdue({ status: 'IN_PROGRESS', deadline: '2026-12-30' }, at), true);
+  assert.equal(isOverdue({ status: 'IN_PROGRESS', deadline: '2026-12-31' }, at), false);
+  assert.equal(isOverdue({ status: 'QUOTED', deadline: '2026-12-01' }, at), false);
+  assert.equal(isOverdue({ status: 'DEMO', deadline: null }, at), false);
+  const id = newOrder();
+  db.run("UPDATE orders SET deadline = '2020-01-01', status = 'IN_PROGRESS' WHERE id = ?", id);
+  const js = db.all('SELECT * FROM orders').filter((o) => isOverdue(o)).map((o) => o.id);
+  assert.deepEqual(db.all(`SELECT o.id FROM orders o WHERE ${OVERDUE_SQL}`).map((o) => o.id), js);
+  const { warnLate } = require('../src/services/briefs');
+  warnLate(); warnLate();
+  assert.equal(db.get("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND title = (SELECT 'Trễ hạn: ' || code || ' (hạn 01/01/2020)' FROM orders WHERE id = ?)", adminId, id).n, 1);
+});
+
+test('Việc của tôi: mỗi người chỉ thấy việc của mình, đúng từng bước, làm xong thì hết', () => {
+  const { forStaff } = require('../src/services/todo');
+  const S = fl('tdsales', ['SALES']), A = fl('tdacc', ['ACCOUNT']), P = fl('tdprj', ['PROJECT']);
+  const as = (u, role) => ({ ...u, status: 'ACTIVE', roles: [role] });
+  const id = newOrder();
+  orders.submitOrder(id, cus);
+  const code = db.get('SELECT code FROM orders WHERE id = ?', id).code;
+  const see = (u, role) => forStaff(as(u, role)).todo.filter((t) => t.code === code).map((t) => t.button);
+  const waits = (u, role) => forStaff(as(u, role)).waiting.some((o) => o.id === id);
+  assert.deepEqual(see(S, 'SALES'), ['Nhận đơn']);
+  assert.deepEqual(see(A, 'ACCOUNT'), []);
+  assignment.claimIntake(id, S.id);
+  assert.deepEqual(see(S, 'SALES'), ['Lập báo giá']);
+  assert.deepEqual(see(sales2, 'SALES'), [], 'Sales khác không còn thấy đơn đã có người nhận');
+  assert.deepEqual(see(A, 'ACCOUNT'), ['Nhận đơn']);
+  assignment.claimAccount(id, A.id);
+  const quote = () => orders.createQuote(id, S, { amount: 1_000_000, deposit_pct: 50, scope: 'S', terms: 'Điều khoản' });
+  orders.rejectQuote(quote(), cus, 'đắt');
+  assert.deepEqual(see(S, 'SALES'), ['Báo giá lại']);
+  const q = quote();
+  assert.deepEqual(see(S, 'SALES'), []);
+  assert.ok(waits(S, 'SALES'));
+  orders.acceptQuote(q, cus, true);
+  finance.confirmPayment({ paymentId: finance.declarePayment({ orderId: id, actorId: cus, kind: 'deposit', amount: 500_000 }), adminId });
+  assert.deepEqual(see(A, 'ACCOUNT'), ['Ghép đội']);
+  assignment.startMatching(id, A);
+  assignment.setNeedsPm(id, A, false);
+  assignment.invite(id, A, P.id, 'PROJECT');
+  assert.deepEqual(see(P, 'PROJECT'), ['Xem và trả lời']);
+  assignment.respond(db.get("SELECT id FROM order_assignments WHERE order_id = ? AND user_id = ?", id, P.id).id, P.id, true);
+  assignment.submitPlan(id, A);
+  assert.deepEqual(see(A, 'ACCOUNT'), []);
+  assignment.approvePlan(id, adminId, DEFAULT_RATES);
+  assert.deepEqual(see(P, 'PROJECT'), ['Nộp sản phẩm']);
+  orders.createTask(id, A, { title: 'Thiết kế', assignee_id: P.id, due_date: '2020-01-01' });
+  const task = forStaff(as(P, 'PROJECT')).todo.find((t) => t.code === code);
+  assert.equal(task.title, 'Thiết kế');
+  assert.equal(task.late, true);
+  const demo = orders.submitDeliverable(id, P, { kind: 'demo', task_id: db.get('SELECT id FROM tasks WHERE order_id = ?', id).id }, fake('td-demo'));
+  assert.deepEqual(see(P, 'PROJECT'), []);
+  assert.deepEqual(see(A, 'ACCOUNT'), ['Kiểm duyệt']);
+  orders.reviewDeliverable(demo, A, true);
+  assert.deepEqual(see(A, 'ACCOUNT'), []);
+  assert.deepEqual(see(P, 'PROJECT'), ['Nộp file gốc'], 'khách chưa nghiệm thu được nếu thiếu file gốc');
+  assert.deepEqual(forStaff({ ...as(S, 'SALES'), status: 'PENDING' }), { todo: [], waiting: [] });
+});
+
+test('không gian duyệt: ghim góp ý, giấu trao đổi nội bộ, yêu cầu sửa, duyệt; link demo chỉ nhận https', () => {
+  const review = require('../src/services/review');
+  const access = require('../src/services/access');
+  const { forStaff } = require('../src/services/todo');
+  const id = toDeposit(1_000_000);
+  finance.confirmPayment({ paymentId: finance.declarePayment({ orderId: id, actorId: cus, kind: 'deposit', amount: 500_000 }), adminId });
+  assignment.startMatching(id, acc); assignment.setNeedsPm(id, acc, false);
+  assignment.respond(assignment.invite(id, acc, prj.id, 'PROJECT'), prj.id, true);
+  assignment.submitPlan(id, acc); assignment.approvePlan(id, adminId, DEFAULT_RATES);
+  const C = { id: cus, kind: 'customer' }, P = { ...prj, status: 'ACTIVE', roles: ['PROJECT'] }, A = { ...acc, status: 'ACTIVE', roles: ['ACCOUNT'] };
+  const as = (u) => access.forOrder(u, id);
+  for (const link of ['http://a.vn', 'javascript:alert(1)', 'data:text/html,x', 'abc']) assert.throws(() => orders.submitDeliverable(id, P, { kind: 'demo', link }, null), /https/);
+  assert.throws(() => orders.submitDeliverable(id, P, { kind: 'final', link: 'https://a.vn' }, null), /File gốc cần/);
+  assert.throws(() => orders.submitDeliverable(id, P, { kind: 'demo' }, null), /tệp hoặc dán link/);
+  const d = orders.submitDeliverable(id, P, { kind: 'demo', link: 'https://demo.example/a' }, null);
+  assert.equal(review.mediaOf(review.find(as(P), id, d)), null);
+  assert.equal(files.resolve(A, 'deliverable', d, 'view'), null, 'chỉ có link thì không có tệp để mở');
+  assert.throws(() => review.find(as(C), id, d), /Không tìm thấy/, 'khách chưa thấy bản chưa kiểm duyệt');
+  assert.throws(() => review.find(as({ ...pm2, status: 'ACTIVE', roles: ['PM'] }), id, d), /Không tìm thấy/);
+  review.add(as(A), A, id, d, { body: 'chuyện nội bộ' });
+  orders.reviewDeliverable(d, A, true);
+  assert.equal(review.comments(as(C), d).length, 0, 'khách không thấy góp ý nội bộ');
+  assert.throws(() => review.add(as(C), C, id, d, { body: ' ' }), /viết nội dung/);
+  assert.throws(() => review.add(as(C), C, id, d, { body: 'x', x: '101', y: '5' }), /Vị trí/);
+  assert.throws(() => review.add(as(C), C, id, d, { body: 'x', x: 'NaN', y: '5' }), /Vị trí/);
+  assert.throws(() => orders.customerDecision(id, cus, { decision: 'REVISE', deliverable_id: d }), /mô tả nội dung/, 'chưa góp ý thì chưa gửi được');
+  const c = review.add(as(C), C, id, d, { body: 'Logo to hơn', x: '12.345', y: '60', at: '' });
+  assert.deepEqual({ ...db.get('SELECT x, y, at_sec, internal FROM review_comments WHERE id = ?', c) }, { x: 12.35, y: 60, at_sec: null, internal: 0 });
+  assert.throws(() => review.remove(as(P), P, id, d, c), /của bạn/);
+  orders.customerDecision(id, cus, { decision: 'REVISE', deliverable_id: d });
+  assert.equal(status(id), 'IN_PROGRESS');
+  assert.ok(forStaff(P).todo.some((t) => t.href === `/orders/${id}/review/${d}`));
+  review.resolve(as(P), P, id, d, c, true);
+  assert.throws(() => review.remove(as(C), C, id, d, c), /chưa được xử lý/);
+  review.resolve(as(C), C, id, d, c, false);
+  assert.equal(review.openCounts(as(C), id)[d], 1, 'khách mở lại được khi chưa đạt');
+  const other = toDeposit();
+  assert.throws(() => review.find(access.forOrder(C, other), other, d), /Không tìm thấy/, 'không xem được qua Order khác');
+  const fin = orders.submitDeliverable(id, P, { kind: 'final' }, fake('rv-final.zip'));
+  assert.throws(() => review.find(as(P), id, fin), /Không tìm thấy/, 'file gốc không mở trong không gian duyệt');
+});
+
+test('chức vụ và bảng thi đua: chỉ nhận chức vụ hợp lệ; hoa hồng chỉ tính tiền đã chi', () => {
+  const crafts = require('../src/lib/crafts'), { SERVICE_TYPES } = require('../src/lib/labels'), board = require('../src/services/board');
+  assert.deepEqual(Object.keys(crafts.CRAFTS), SERVICE_TYPES.filter((s) => s !== 'Khác'));
+  assert.deepEqual(crafts.clean(['Dịch thuật', '<b>', 'Dịch thuật']), ['Dịch thuật']);
+  assert.deepEqual(crafts.parse('Dịch thuật, Khác'), ['Dịch thuật']);
+  db.run("UPDATE freelancer_profiles SET service_types = 'Dịch thuật' WHERE user_id = ?", prj.id);
+  const { top, me } = board.achievements(prj.id);
+  const want = db.get("SELECT COALESCE(SUM(amount), 0) AS s FROM commissions WHERE user_id = ? AND status = 'PAID'", prj.id).s;
+  assert.equal(me.earned, want);
+  assert.deepEqual(me.titles, ['Dịch thuật']);
+  assert.ok(me.jobs > 0);
+  assert.ok(top.every((m, i) => !i || top[i - 1].earned >= m.earned));
+  assert.deepEqual(board.achievements(prj.id, 'Dịch thuật').top.map((m) => m.id), [prj.id]);
+});
+
+test('chấm sao và chọn người: chỉ khách của Order đã nghiệm thu được chấm; người được chọn đứng đầu gợi ý', () => {
+  const members = require('../src/services/members');
+  const M = fl('starA', ['PROJECT']), N = fl('starB', ['PROJECT']);
+  const codeOf = (u) => db.get('SELECT code FROM users WHERE id = ?', u.id).code;
+  assert.equal(members.shortName('Đinh Quang Vinh'), 'Quang Vinh');
+  assert.equal(members.pick(codeOf(M)), M.id);
+  assert.equal(members.pick('FL99999'), null);
+  assert.equal(members.pick(db.get("SELECT code FROM users WHERE kind = 'admin'").code), null);
+  const id = orders.create(cus, { title: 'T', service_type: 'Thiết kế website', description: 'D', preferred_id: N.id }, false);
+  assert.equal(assignment.suggest(id, 'PROJECT')[0].id, N.id);
+  assert.equal(assignment.suggest(id, 'PROJECT')[0].chosen, true);
+  for (const u of [M, N]) db.run("INSERT INTO order_assignments (order_id, user_id, role, status) VALUES (?, ?, 'PROJECT', 'LOCKED')", id, u.id);
+  const order = () => db.get('SELECT * FROM orders WHERE id = ?', id), C = { id: cus };
+  const vote = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`m${k}`, v]));
+  assert.throws(() => members.rate(order(), C, vote({ [M.id]: '5' })), /ký biên bản/, 'chưa nghiệm thu');
+  db.run("UPDATE orders SET status = 'RECONCILIATION' WHERE id = ?", id);
+  assert.throws(() => members.rate(order(), { id: M.id }, vote({ [M.id]: '5' })), /ký biên bản/, 'không tự chấm cho mình');
+  for (const bad of ['0', '6', '4.5', 'x']) assert.throws(() => members.rate(order(), C, vote({ [M.id]: bad })), /từ 1 đến 5/);
+  assert.throws(() => members.rate(order(), C, vote({ [sales.id]: '5' })), /ít nhất một người/, 'người ngoài đội không được tính');
+  members.rate(order(), C, vote({ [M.id]: '5', [N.id]: '2' }));
+  members.rate(order(), C, vote({ [M.id]: '4' }));
+  const of = (u) => members.list().find((m) => m.id === u.id);
+  assert.deepEqual([of(M).stars, of(M).votes, of(N).stars], [4, 1, 2], 'chấm lại thay điểm cũ, không cộng thêm lượt');
+  assert.ok(members.list().findIndex((m) => m.id === M.id) < members.list().findIndex((m) => m.id === N.id));
+  db.run('UPDATE freelancer_profiles SET hidden = 1 WHERE user_id = ?', M.id);
+  assert.equal(of(M), undefined);
+  assert.equal(members.pick(codeOf(M)), null, 'đã ẩn thì không chọn được');
 });

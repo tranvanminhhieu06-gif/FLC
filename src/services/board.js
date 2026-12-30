@@ -1,6 +1,8 @@
 'use strict';
 // Trang chủ Freelancer: bảng tin Order khách đã đăng + bảng xếp hạng thành viên theo số dự án hoàn thành
 const db = require('../db');
+const { parse } = require('../lib/crafts');
+const { ROLES } = require('../lib/labels');
 
 /*
  * Nhóm trạng thái hiển thị trên bảng tin. Bản nháp, Order bị từ chối hoặc hủy không hiện.
@@ -82,4 +84,24 @@ function leaderboard(viewerId, top = 10) {
   };
 }
 
-module.exports = { GROUPS, groupCounts, postedOrders, leaderboard };
+/** Bảng thi đua: chức vụ, số job đã nhận (trừ job đã hủy), hoa hồng M&T đã chi trả. craft: chỉ tính người có chức vụ đó */
+function achievements(viewerId, craft = null, top = 10) {
+  const all = db.all(`
+    WITH jobs AS (
+      SELECT a.user_id, COUNT(DISTINCT a.order_id) AS jobs FROM order_assignments a JOIN orders o ON o.id = a.order_id
+       WHERE a.status IN ('ACCEPTED', 'LOCKED') AND o.status <> 'CANCELLED' GROUP BY a.user_id
+    ),
+    paid AS (SELECT user_id, SUM(amount) AS earned FROM commissions WHERE status = 'PAID' AND user_id IS NOT NULL GROUP BY user_id)
+    SELECT u.id, u.full_name, f.service_types, COALESCE(j.jobs, 0) AS jobs, COALESCE(p.earned, 0) AS earned,
+           (SELECT group_concat(role) FROM user_roles r WHERE r.user_id = u.id AND r.status = 'ACTIVE') AS roles
+      FROM users u JOIN freelancer_profiles f ON f.user_id = u.id LEFT JOIN jobs j ON j.user_id = u.id LEFT JOIN paid p ON p.user_id = u.id
+     WHERE u.kind = 'freelancer' AND u.status = 'ACTIVE'
+     ORDER BY earned DESC, jobs DESC, u.id`)
+    .map((m) => ({ ...m, crafts: parse(m.service_types) }))
+    .filter((m) => !craft || m.crafts.includes(craft))
+    // Sales, Account, PM không làm nghề cụ thể nên hiện vai trò
+    .map((m, i) => ({ ...m, rank: i + 1, titles: m.crafts.length ? m.crafts : (m.roles || '').split(',').filter(Boolean).map((r) => ROLES[r].label) }));
+  return { top: all.filter((m) => m.jobs > 0).slice(0, top), me: all.find((m) => m.id === viewerId) || null };
+}
+
+module.exports = { GROUPS, groupCounts, postedOrders, leaderboard, achievements };

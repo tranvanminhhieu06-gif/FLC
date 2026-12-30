@@ -1,0 +1,20 @@
+<%# Yêu cầu tư vấn từ trang chủ. Tham số: briefs, action (tiền tố đường dẫn POST). Admin thấy hết; Sales chỉ thấy liên hệ sau khi nhận. %>
+<div class="card flush" style="margin-bottom: var(--sp-6)">
+  <div class="card-head"><h2>Yêu cầu tư vấn từ trang chủ</h2><span class="badge info"><%= briefs.length %></span></div>
+  <% if (!briefs.length) { %><div class="empty"><%- icon('inbox') %><p>Không có yêu cầu nào đang chờ.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Khách</th><th>Nhu cầu</th><th>Ngân sách</th><th>Gửi lúc</th><th>Hạn liên hệ</th><th></th></tr></thead>
+    <tbody><% for (const b of briefs) { const mine = user.kind === 'admin' || b.taken_by; %>
+      <tr>
+        <td><% if (mine) { %><strong><%= b.name || 'Chưa có tên' %></strong><div><%= b.contact %></div><% } else { %><span class="muted">Hiện sau khi nhận</span><% } %>
+          <% if (user.kind === 'admin') { %><div class="small muted"><%= b.taker ? `${b.taker} đã nhận` : 'Chưa có Sales nhận' %></div><% } %></td>
+        <td><strong><%= b.service %></strong><div class="small muted" style="white-space:pre-line; overflow-wrap:anywhere"><%= b.note || '—' %></div></td>
+        <td><%= b.budget %></td>
+        <td class="nowrap"><%= fmt.dateTime(b.created_at) %></td>
+        <td class="nowrap"><%= fmt.dateTime(sla.dueAt(b.created_at)) %><% if (sla.isLate(b.created_at)) { %> <span class="badge danger">Quá hạn</span><% } %></td>
+        <td><form method="post" action="<%= action %>/<%= b.id %>/<%= mine ? 'done' : 'take' %>"><input type="hidden" name="_csrf" value="<%= csrf() %>"><button class="btn <%= mine ? 'btn-secondary' : 'btn-primary' %> btn-sm"><%= mine ? 'Đã liên hệ' : 'Nhận liên hệ' %></button></form></td>
+      </tr>
+    <% } %></tbody>
+  </table></div>
+  <% } %>
+</div>

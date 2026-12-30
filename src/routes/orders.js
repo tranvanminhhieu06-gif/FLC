@@ -10,6 +10,10 @@ const commission = require('../services/commission');
 const flow = require('../services/orderFlow');
 const files = require('../services/files');
 const fmt = require('../lib/fmt');
+const bank = require('../lib/bank');
+const review = require('../services/review');
+const members = require('../services/members');
+const { CRAFTS } = require('../lib/crafts');
 const { fail } = require('../services/core');
 const { requireLogin, act } = require('../middleware');
 
@@ -22,6 +26,15 @@ const WORKING = ['IN_PROGRESS', 'IN_REVIEW', 'DEMO', 'PREVIEW'];
 function load(req, res, needWorkspace = false) {
   const id = Number(req.params.id);
   const acc = access.forOrder(req.user, id);
+  if (!acc.any && req.user.status === 'ACTIVE') {
+    // Từng tham gia nhưng Order đã đóng/hủy: nói rõ lý do thay vì báo "không tìm thấy" (liên kết cũ trong Thông báo)
+    const past = db.get("SELECT o.code, o.status FROM order_assignments a JOIN orders o ON o.id = a.order_id WHERE o.id = ? AND a.user_id = ? AND a.status IN ('ACCEPTED','LOCKED') AND o.status IN ('CLOSED','CANCELLED')", id, req.user.id);
+    if (past) {
+      const state = past.status === 'CLOSED' ? 'đã đóng' : 'đã hủy';
+      res.status(403).render('error', { title: `${past.code} ${state}`, message: `Order này ${state} nên bạn không còn quyền xem nội dung. Hoa hồng của bạn (nếu có) vẫn nằm trong Sổ hoa hồng.` });
+      return null;
+    }
+  }
   if (!acc.any || (needWorkspace && !acc.workspace)) {
     res.status(404).render('error', { title: 'Không tìm thấy', message: 'Order không tồn tại hoặc bạn không có quyền xem.' });
     return null;
@@ -40,6 +53,7 @@ function capabilities(user, order, acc, fin) {
     sales: r.has('SALES'), account: r.has('ACCOUNT'), pm: r.has('PM'), project: r.has('PROJECT'),
     reviewer: acc.workspace && orders.isReviewer(order.id, user),
     editDraft: owner && s === 'DRAFT',
+    edit: owner && orders.EDITABLE.includes(s),
     quote: (admin || r.has('SALES') || r.has('ACCOUNT')) && ['CONSULTING', 'QUOTED', 'REJECTED'].includes(s),
     respondQuote: owner && s === 'QUOTED',
     payDeposit: owner && s === 'AWAITING_DEPOSIT',
@@ -77,6 +91,8 @@ router.get('/:id', (req, res) => {
         ORDER BY h.id DESC`, id, ws ? 1 : 0, can.seeMoney ? 1 : 0, can.admin ? 1 : 0,
     ),
     payState: finance.orderPaymentState(id, fin),
+    bank: bank.info(),
+    bankQr: (amount, content) => bank.qrSvg(bank.info(), amount, content),
     taskCounts: ws ? db.all('SELECT status, COUNT(*) AS n FROM tasks WHERE order_id = ? GROUP BY status', id) : [],
     commissionCounts: can.admin ? db.all('SELECT status, COUNT(*) AS n, SUM(amount) AS amount FROM commissions WHERE order_id = ? AND user_id IS NOT NULL GROUP BY status', id) : [],
     assignments: db.all(
@@ -101,6 +117,11 @@ router.get('/:id', (req, res) => {
     commissions: can.admin ? db.all('SELECT c.*, u.code AS user_code, u.full_name FROM commissions c LEFT JOIN users u ON u.id = c.user_id WHERE c.order_id = ? ORDER BY c.payment_id, c.role', id) : [],
     projectMembers: ws ? db.all("SELECT u.id, u.code, u.full_name FROM order_assignments a JOIN users u ON u.id = a.user_id WHERE a.order_id = ? AND a.role = 'PROJECT' AND a.status = 'LOCKED'", id) : [],
     freelancers: can.admin ? db.all("SELECT u.id, u.code, u.full_name, group_concat(r.role) AS roles FROM users u JOIN user_roles r ON r.user_id = u.id AND r.status = 'ACTIVE' WHERE u.status = 'ACTIVE' GROUP BY u.id ORDER BY u.id") : [],
+    openCounts: ws ? review.openCounts(acc, id) : {},
+    autoDownload: req.query.tai === '1',
+    preferred: order.preferred_id ? db.get('SELECT full_name, code FROM users WHERE id = ?', order.preferred_id) : null,
+    ratingTeam: members.canRate(order, req.user) ? members.team(id) : [],
+    craft: CRAFTS[order.service_type],
     hasFinal: !!db.get("SELECT 1 FROM deliverables WHERE order_id = ? AND kind = 'final' AND review_status = 'APPROVED'", id),
   };
   res.render('order/show', view);
@@ -191,13 +212,47 @@ post('/:id/deliverables/:did/review', (req, { id }) => {
 
 post('/:id/decision', (req, { id }) => {
   orders.customerDecision(id, req.user.id, { decision: req.body.decision, deliverable_id: Number(req.body.deliverable_id) || null, note: req.body.note });
+  if (req.body.decision !== 'ACCEPT') return `/orders/${id}`;
+  return finance.summary(id).paidInFull ? `/orders/${id}?tai=1#deliverables` : `/orders/${id}#payments`;
 }, 'Đã ghi nhận phản hồi nghiệm thu');
-post('/:id/signoff', (req, { id }) => orders.signOff(id, req.user.id, req.body.note), 'Đã ký biên bản nghiệm thu. Cảm ơn bạn!');
+post('/:id/signoff', (req, { id }) => { orders.signOff(id, req.user.id, req.body.note); return `/orders/${id}#rating`; }, 'Đã ký biên bản nghiệm thu. Bạn chấm sao cho đội thực hiện nhé!');
+post('/:id/rating', (req, { id, order }) => { members.rate(order, req.user, req.body.stars); return `/orders/${id}#rating`; }, 'Cảm ơn bạn đã chấm sao!');
+
+/* ---------- Không gian duyệt ---------- */
+
+router.get('/:id/review/:did', (req, res, next) => {
+  try {
+    const ctx = load(req, res, true);
+    if (!ctx) return;
+    const { id, acc, order } = ctx;
+    const d = review.find(acc, id, Number(req.params.did));
+    const fin = finance.summary(id);
+    // Chỉ trang này được nhúng web ngoài, và chỉ khi bản nháp là link
+    if (d.link_url) res.set('Content-Security-Policy', `${res.get('Content-Security-Policy')}; frame-src https:`);
+    res.render('order/review', {
+      title: `Duyệt · ${order.code}`, order, acc, d, media: review.mediaOf(d), versions: review.versions(acc, id), comments: review.comments(acc, d.id),
+      canComment: !['CLOSED', 'CANCELLED'].includes(order.status),
+      canDecide: acc.isCustomer && ['DEMO', 'PREVIEW'].includes(order.status) && review.versions(acc, id)[0].id === d.id,
+      canReview: d.review_status === 'PENDING' && review.isReviewer(id, req.user),
+      hasFinal: !!db.get("SELECT 1 FROM deliverables WHERE order_id = ? AND kind = 'final' AND review_status = 'APPROVED'", id),
+      paid: fin.paidInFull, outstanding: fin.outstanding,
+    });
+  } catch (e) { next(e); }
+});
+
+const reviewPost = (path, fn) => post(`/:id/review/:did${path}`, (req, { id, acc, order }) => {
+  if (['CLOSED', 'CANCELLED'].includes(order.status)) fail('Order đã đóng');
+  const did = Number(req.params.did);
+  return `/orders/${id}/review/${did}#c${fn(req, acc, id, did) || req.params.cid || ''}`;
+});
+reviewPost('/comments', (req, acc, id, did) => review.add(acc, req.user, id, did, req.body));
+reviewPost('/comments/:cid/resolve', (req, acc, id, did) => { review.resolve(acc, req.user, id, did, Number(req.params.cid), req.body.done === '1'); });
+reviewPost('/comments/:cid/delete', (req, acc, id, did) => { review.remove(acc, req.user, id, did, Number(req.params.cid)); });
 
 /* ---------- Form có tệp (multipart): CSRF đi qua query ---------- */
 
-const withFile = (fields, handler, success) => [
-  files.receive(fields),
+const withFile = (fields, handler, success, opts) => [
+  files.receive(fields, opts),
   act((req, res) => {
     const ctx = load(req, res, true);
     if (!ctx) return undefined;
@@ -206,9 +261,9 @@ const withFile = (fields, handler, success) => [
 ];
 
 router.post('/:id/deliverables', withFile(['file'], (req, { id }) => {
-  orders.submitDeliverable(id, req.user, { kind: req.body.kind, title: req.body.title, note: req.body.note, task_id: Number(req.body.task_id) || null }, files.pick(req, 'file'));
+  orders.submitDeliverable(id, req.user, { kind: req.body.kind, title: req.body.title, note: req.body.note, task_id: Number(req.body.task_id) || null, link: req.body.link }, files.pick(req, 'file'));
   return `/orders/${id}#deliverables`;
-}, 'Đã nộp sản phẩm — chờ kiểm duyệt'));
+}, 'Đã nộp sản phẩm — chờ kiểm duyệt', { maxMB: 100 })); // video demo thường quá 25MB
 
 router.post('/:id/messages', withFile(['file'], (req, { id, order }) => {
   if (['CLOSED', 'CANCELLED'].includes(order.status)) fail('Order đã đóng');

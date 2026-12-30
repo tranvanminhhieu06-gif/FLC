@@ -44,7 +44,7 @@ mtgeco là nền tảng kết nối **Khách hàng** với **mạng lưới Free
 | A4 | Tỷ lệ mặc định (**đã chốt 28/10/2026 — bảng "Full"**) | Referrer 5% · Sales 10% · Account 5% · PM 10% · Project 40% · **Coder web 4%** · M&T 26% (tổng 100%). Admin chỉnh được. Phần Coder web trả cho tài khoản do M&T chọn (`settings.dev_user_id`), chưa chọn thì M&T giữ lại. | `rate_policies`, `public/js/revenue-core.js` |
 | A5 | Tỷ lệ đặt cọc | 50% giá trị hợp đồng (chỉnh theo từng hợp đồng). | `contracts.deposit_pct` |
 | A6 | Thanh toán | MVP: Admin xác nhận chuyển khoản thủ công. Cổng VNPay/MoMo để sang V3. | — |
-| A7 | OTP & duyệt khách | MVP chưa có OTP. Customer đăng nhập ngay và được lưu bản nháp Order, nhưng chỉ **gửi** Order sau khi M&T duyệt (đúng Bước 2). Freelancer phải chờ duyệt mới được nhận việc. | `orderFlow.guard('PENDING_INTAKE')` |
+| A7 | OTP & duyệt khách | MVP chưa có OTP. Customer đăng nhập và **gửi** Order ngay (tối đa 3 khi chờ duyệt), nhưng chỉ nhận báo giá sau khi M&T duyệt. Freelancer phải chờ duyệt mới được nhận việc. | `orderFlow.guard('PENDING_INTAKE')`, `orders.createQuote` |
 | A9 | Thiết kế giao diện | Không dùng glassmorphism mà phẳng và nhẹ; font Be Vietnam Pro; biểu đồ SVG render phía server (không dùng Chart.js qua CDN) | `docs/DESIGN_SYSTEM.md` |
 | A8 | Lưu tệp | Ổ đĩa máy chủ, thư mục `storage/private` (không public). Bản production chuyển sang S3 hoặc R2. | `services/files.js` |
 

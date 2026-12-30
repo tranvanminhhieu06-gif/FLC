@@ -8,6 +8,9 @@ const files = require('../services/files');
 const revenue = require('../services/revenue');
 const board = require('../services/board');
 const access = require('../services/access');
+const briefs = require('../services/briefs');
+const todo = require('../services/todo');
+const crafts = require('../lib/crafts');
 const fmt = require('../lib/fmt');
 const { DEFAULT_VAT_PCT, SERVICE_TYPES } = require('../lib/labels');
 const { fail, notifyAdmins } = require('../services/core');
@@ -17,25 +20,25 @@ const router = express.Router();
 router.use(requireKind('freelancer'));
 
 router.get('/', (req, res) => {
-  const u = req.user;
-  const myOrders = db.all(
-    `SELECT o.id, o.code, o.title, o.status, o.deadline, group_concat(a.role, ', ') AS roles
-       FROM order_assignments a JOIN orders o ON o.id = a.order_id
-      WHERE a.user_id = ? AND a.status IN ('ACCEPTED','LOCKED') AND o.status NOT IN ('CLOSED','CANCELLED')
-      GROUP BY o.id ORDER BY o.updated_at DESC`, u.id,
-  );
-  const invitations = db.get("SELECT COUNT(*) AS n FROM order_assignments a JOIN orders o ON o.id = a.order_id WHERE a.user_id = ? AND a.status = 'INVITED' AND o.status = 'MATCHING'", u.id).n;
   const earn = db.get(
     `SELECT COALESCE(SUM(CASE WHEN status = 'PENDING_APPROVAL' THEN amount END), 0) AS pending,
             COALESCE(SUM(CASE WHEN status IN ('APPROVED', 'PAYABLE') THEN amount END), 0) AS approved,
             COALESCE(SUM(CASE WHEN status = 'PAID' THEN amount END), 0) AS paid
-       FROM commissions WHERE user_id = ?`, u.id,
+       FROM commissions WHERE user_id = ?`, req.user.id,
   );
-  const estimate = revenue.forUser(u.id).totals.remaining;
-  const tasks = db.all(
-    "SELECT t.*, o.code FROM tasks t JOIN orders o ON o.id = t.order_id WHERE t.assignee_id = ? AND t.status <> 'DONE' AND o.status NOT IN ('CLOSED','CANCELLED') ORDER BY t.due_date IS NULL, t.due_date LIMIT 8", u.id,
-  );
-  res.render('freelancer/dashboard', { title: 'Tổng quan · Freelancer', myOrders, invitations, earn, estimate, tasks });
+  res.render('freelancer/dashboard', { title: 'Việc của tôi', earn, ...todo.forStaff(req.user), board: board.achievements(req.user.id) });
+});
+
+/** Giao diện riêng theo chức vụ: việc của nghề đó, đơn đang cần, việc cần kiểm trước khi nộp */
+router.get('/chuc-vu/:slug', requireActive, (req, res) => {
+  const craft = crafts.bySlug(req.params.slug);
+  if (!craft || !req.user.crafts.includes(craft.name)) return res.redirect('/fl/profile#chuc-vu');
+  const mine = todo.forStaff(req.user);
+  res.render('freelancer/craft', {
+    title: craft.name, craft, crafts: req.user.crafts.map((name) => ({ name, ...crafts.CRAFTS[name] })),
+    todo: mine.todo.filter((t) => t.service === craft.name), waiting: mine.waiting.filter((o) => o.service_type === craft.name),
+    open: board.postedOrders({ group: 'open', service: craft.name, viewerId: req.user.id }), board: board.achievements(req.user.id, craft.name),
+  });
 });
 
 /** Trang chủ: Order khách đã đăng + bảng xếp hạng thành viên theo số dự án hoàn thành */
@@ -61,8 +64,18 @@ router.get('/opportunities', requireActive, (req, res) => {
                AND NOT EXISTS (SELECT 1 FROM order_assignments a WHERE a.order_id = o.id AND a.role = 'ACCOUNT' AND a.status IN ('ACCEPTED','LOCKED'))
              ORDER BY o.updated_at`)
     : [];
-  res.render('freelancer/opportunities', { title: 'Cơ hội', intake, needAccount });
+  res.render('freelancer/opportunities', { title: 'Cơ hội', intake, needAccount, briefs: roles.has('SALES') ? briefs.forSales(req.user.id) : [] });
 });
+
+const salesOnly = (req) => { if (!req.user.roles.includes('SALES')) fail('Bạn chưa được cấp vai trò Sales', 403); };
+router.post('/briefs/:id/take', requireActive, act((req) => {
+  salesOnly(req);
+  briefs.take(Number(req.params.id), req.user.id);
+}, 'Đã nhận. Hãy liên hệ khách trước hạn.'));
+router.post('/briefs/:id/done', requireActive, act((req) => {
+  salesOnly(req);
+  briefs.done(Number(req.params.id), req.user);
+}, 'Đã đánh dấu yêu cầu là đã liên hệ.'));
 
 router.post('/opportunities/:id/claim', requireActive, act((req) => {
   const id = Number(req.params.id);
@@ -171,8 +184,8 @@ router.get('/profile', (req, res) => {
 });
 
 router.post('/profile', act((req) => {
-  db.run('UPDATE freelancer_profiles SET skills = ?, experience = ?, portfolio = ?, availability = ? WHERE user_id = ?',
-    req.body.skills, req.body.experience, req.body.portfolio,
+  db.run('UPDATE freelancer_profiles SET hidden = ?, service_types = ?, skills = ?, experience = ?, portfolio = ?, availability = ? WHERE user_id = ?',
+    req.body.show_public === '1' ? 0 : 1, crafts.clean(req.body.service_types).join(', '), req.body.skills, req.body.experience, req.body.portfolio,
     ['AVAILABLE', 'BUSY', 'AWAY'].includes(req.body.availability) ? req.body.availability : 'AVAILABLE', req.user.id);
   if (req.user.status === 'NEEDS_INFO') {
     db.run("UPDATE users SET status = 'PENDING' WHERE id = ?", req.user.id);
