@@ -8,10 +8,12 @@
   <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
-  <link rel="stylesheet" href="/static/css/mtgeco.css">
+  <link rel="stylesheet" href="/static/css/mtgeco.css?v=<%= assetV %>">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <script src="/static/js/app.js" defer></script>
-  <script src="/static/js/mascot.js" defer></script>
-  <link rel="stylesheet" href="/static/snow/snow.css">
-  <script src="/static/snow/snow.js" defer></script>
+  <script src="/static/js/app.js?v=<%= assetV %>" defer></script>
+  <% if (locals.decor) { %>
+  <script src="/static/js/mascot.js?v=<%= assetV %>" defer></script>
+  <link rel="stylesheet" href="/static/snow/snow.css?v=<%= assetV %>">
+  <script src="/static/snow/snow.js?v=<%= assetV %>" defer></script>
+  <% } %>
 </head>

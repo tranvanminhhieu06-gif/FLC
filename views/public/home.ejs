@@ -3,17 +3,16 @@
   <section class="hero">
     <div class="container hero-grid">
       <div>
-      <p class="hero-badge">M&amp;T Kiểm định 3 vòng · Bảo vệ 100% tiền cọc</p>
       <h1>Đăng một yêu cầu. Có cả một đội ngũ chịu trách nhiệm.</h1>
-      <p class="lead">mtgeco kết nối doanh nghiệp với mạng lưới freelancer đã được M&amp;T kiểm định. Mỗi Order đều có Sales tư vấn, Account chăm sóc, PM kiểm soát chất lượng, và quy trình tài chính minh bạch từ đặt cọc đến nghiệm thu.</p>
+      <p class="lead">mtgeco kết nối doanh nghiệp với freelancer đã được M&amp;T kiểm định hồ sơ. Mỗi Order có Sales tư vấn, Account theo sát, và sản phẩm được kiểm duyệt trước khi gửi đến bạn.</p>
       <div class="row">
-        <a class="btn btn-accent" href="/register/customer"><%- icon('plus') %>Đăng Order đầu tiên</a>
+        <a class="btn btn-accent" href="#quick-order"><%- icon('message') %>Gửi yêu cầu tư vấn</a>
         <a class="btn btn-secondary" href="/register/freelancer"><%- icon('briefcase') %>Tham gia làm Freelancer</a>
       </div>
       <p class="small" style="margin: var(--sp-4) 0 0"><a href="#workflow">Xem quy trình 4 bước</a></p>
       <ul class="hero-sla">
-        <li><%- icon('message') %><span><strong>2 giờ</strong> phản hồi báo giá</span></li>
-        <li><%- icon('shield') %><span><strong>100%</strong> giữ cọc an toàn</span></li>
+        <li><%- icon('message') %><span>Phản hồi trong <strong>2 giờ làm việc</strong></span></li>
+        <li><%- icon('shield') %><span>Mọi khoản cọc đều được <strong>M&amp;T xác nhận</strong></span></li>
         <li><%- icon('eye') %><span>Duyệt <strong>Demo</strong> trước khi trả đủ</span></li>
       </ul>
       </div>
@@ -33,7 +32,7 @@
       <div class="section-head">
         <div>
           <h2>Gói dịch vụ phổ biến</h2>
-          <p class="muted">Chọn nhanh hạng mục để xem thời gian triển khai và nhận tư vấn.</p>
+          <p class="muted">Thời gian dưới đây là tham khảo. Thời hạn chính thức nằm trong báo giá của bạn.</p>
         </div>
         <div class="tabs" role="group" aria-label="Danh mục dịch vụ">
           <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
@@ -80,8 +79,8 @@
         <li class="grouped-row">
           <div class="icon-box" aria-hidden="true"><%- icon('wallet') %></div>
           <div>
-            <h3>Hoa hồng minh bạch</h3>
-            <p class="muted">Tỷ lệ được chốt riêng cho từng Order. Hoa hồng tính trên doanh thu thực thu và chỉ được chi trả sau khi M&amp;T đối soát.</p>
+            <h3>Hủy Order có lý do rõ ràng</h3>
+            <p class="muted">Nếu Order bị hủy sau khi đã thu tiền, M&amp;T phải ghi rõ hoàn tiền hay giữ cọc, kèm lý do. Bạn xem được cả hai trên trang Order.</p>
           </div>
         </li>
       </ul>
@@ -91,11 +90,11 @@
   <section class="section" id="workflow">
     <div class="container">
       <div class="card">
-        <div class="section-head"><h2>Quy trình 4 bước từ yêu cầu đến nghiệm thu</h2><span class="small muted">PM theo sát từng mốc bàn giao</span></div>
+        <div class="section-head"><h2>Quy trình 4 bước từ yêu cầu đến nghiệm thu</h2><span class="small muted">Mỗi lần chuyển bước đều được lưu lịch sử</span></div>
         <ol class="flow-steps">
-          <li><h3>Gửi yêu cầu 60s</h3><p class="muted">Sales tư vấn và chốt phạm vi trong 2 giờ.</p></li>
-          <li><h3>Đặt cọc &amp; Khóa team</h3><p class="muted">Giữ cọc an toàn, M&amp;T ghép PM + chuyên viên.</p></li>
-          <li><h3>Duyệt bản Demo</h3><p class="muted">Kiểm tra bản xem trước và tinh chỉnh đúng cam kết.</p></li>
+          <li><h3>Gửi yêu cầu</h3><p class="muted">Sales liên hệ trong 2 giờ làm việc để làm rõ phạm vi và báo giá.</p></li>
+          <li><h3>Đặt cọc &amp; Khóa team</h3><p class="muted">M&amp;T xác nhận tiền cọc, rồi duyệt và khóa đội thực hiện.</p></li>
+          <li><h3>Duyệt bản Demo</h3><p class="muted">Xem bản demo và yêu cầu chỉnh sửa trước khi trả phần còn lại.</p></li>
           <li><h3>Nghiệm thu &amp; Bàn giao</h3><p class="muted">Thanh toán phần còn lại để mở khóa file gốc.</p></li>
         </ol>
       </div>
@@ -106,7 +105,7 @@
     <div class="container">
       <%- include('../partials/flash') %>
       <div class="card">
-        <div class="section-head"><h2>Nhận tư vấn &amp; báo giá trong 2 giờ</h2><span class="small muted">Không cần tạo tài khoản trước</span></div>
+        <div class="section-head"><h2>Để lại liên hệ, Sales gọi lại trong 2 giờ làm việc</h2><span class="small muted">08:30 – 21:00 hàng ngày · Không cần tài khoản</span></div>
         <form method="post" action="/brief" class="brief-form">
           <input type="hidden" name="_csrf" value="<%= csrf() %>">
           <div class="field"><label for="service">Hạng mục cần làm</label>
@@ -126,13 +125,13 @@
       <div class="card">
         <h3>Dành cho khách hàng</h3>
         <p><strong>Chỉ cần số điện thoại hoặc Gmail.</strong></p>
-        <p class="muted">Đăng ký trong một phút. Nếu bạn được ai đó giới thiệu, nhập mã thành viên của họ khi đăng ký.</p>
+        <p class="muted">Tài khoản được M&amp;T duyệt trước khi bạn gửi Order. Nếu bạn được ai đó giới thiệu, nhập mã thành viên của họ khi đăng ký.</p>
         <a class="btn btn-primary" href="/register/customer">Đăng ký khách hàng</a>
       </div>
       <div class="card">
         <h3>Dành cho freelancer</h3>
         <p><strong>Referrer · Sales · Account · PM · Project</strong></p>
-        <p class="muted">Đăng ký một hoặc nhiều vai trò. Hồ sơ được M&amp;T kiểm định trước khi bạn nhận việc.</p>
+        <p class="muted">Đăng ký một hoặc nhiều vai trò. Hồ sơ được M&amp;T kiểm định trước khi bạn nhận việc. Hoa hồng chốt tỷ lệ riêng cho từng Order, tính trên tiền thực thu và chi trả sau khi đối soát.</p>
         <a class="btn btn-secondary" href="/register/freelancer">Gửi hồ sơ năng lực</a>
       </div>
     </div>

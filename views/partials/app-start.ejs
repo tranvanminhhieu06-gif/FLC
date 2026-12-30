@@ -62,16 +62,16 @@
       <nav class="nav">
         <a href="/statuses" <%- path === '/statuses' ? 'aria-current="page"' : '' %>><%- icon('list') %><span>Bảng trạng thái</span></a>
         <a href="/notifications" <%- path === '/notifications' ? 'aria-current="page"' : '' %>><%- icon('bell') %><span>Thông báo</span><% if (user.unread) { %><span class="count"><%= user.unread %><span class="sr-only"> chưa đọc</span></span><% } %></a>
+        <a href="/account/password" <%- path === '/account/password' ? 'aria-current="page"' : '' %>><%- icon('lock') %><span>Đổi mật khẩu</span></a>
       </nav>
     </div>
   </aside>
   <div class="main">
-    <header class="topbar" data-snow-cap>
+    <header class="topbar">
       <button class="btn btn-secondary btn-sm menu-toggle" type="button" data-toggle-nav aria-controls="sidebar" aria-expanded="false"><%- icon('menu') %><span class="sr-only">Mở menu</span></button>
       <div class="small muted"><% if (user.kind === 'freelancer' && user.roles.length) { %>Vai trò: <% for (const role of user.roles) { %><span class="tag"><%= L.ROLES[role].label %></span> <% } %><% } %></div>
       <div class="row">
         <span class="row small" style="gap: var(--sp-2)"><%- include('avatar', { person: user, size: 28 }) %><span><strong><%= user.full_name || user.email || user.phone %></strong> <span class="muted mono"><%= user.code %></span></span></span>
-        <a class="btn btn-ghost btn-sm" href="/account/password">Đổi mật khẩu</a>
         <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf() %>"><button class="btn btn-ghost btn-sm" type="submit"><%- icon('logout') %>Đăng xuất</button></form>
       </div>
     </header>

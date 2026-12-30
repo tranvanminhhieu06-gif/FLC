@@ -54,16 +54,26 @@
   <% } %>
 </ol>
 
-<% if (S === 'CANCELLED') { %><div class="alert danger" role="status"><%- icon('x') %><div>Order đã hủy. <%= history.find((h) => h.entity === 'order')?.reason || '' %></div></div><% } %>
+<% if (S === 'CANCELLED') { %><div class="alert danger" role="status"><%- icon('x') %><div>Order đã hủy. <%= history.find((h) => h.entity === 'order')?.reason || '' %><% if (order.cancel_money && can.seeMoney) { %> <strong><%= order.cancel_money === 'REFUNDED' ? 'M&T hoàn tiền cho khách.' : 'M&T giữ cọc.' %></strong><% } %></div></div><% } %>
 <% if (todo.length) { %>
   <div class="alert warn" role="status"><%- icon('target') %><div><strong>Việc cần làm:</strong><ul style="margin:4px 0 0; padding-left: 18px"><% for (const t of todo) { %><li><%= t %></li><% } %></ul></div></div>
 <% } %>
+
+<%# Điện thoại: chia trang dài thành 4 phần. Mở sẵn phần đang cần người xem xử lý; không có JS thì hiện đủ như cũ. %>
+<% const openTab = can.respondQuote || can.payDeposit || (can.owner && S === 'AWAITING_PAYMENT') || (can.quote && S === 'CONSULTING') ? 'pay'
+     : can.decide || can.signOff || can.deliver ? 'product' : 'overview'; %>
+<div class="tabs order-tabs" role="group" aria-label="Các phần của Order" data-order-tabs="<%= openTab %>" hidden>
+  <button type="button" data-tab-btn="overview">Tổng quan</button>
+  <button type="button" data-tab-btn="pay">Thanh toán</button>
+  <button type="button" data-tab-btn="product">Sản phẩm</button>
+  <button type="button" data-tab-btn="talk">Trao đổi</button>
+</div>
 
 <div class="split">
 <div class="stack" style="min-width:0">
 
   <!-- Yêu cầu -->
-  <section class="card" id="request">
+  <section class="card" id="request" data-tab="overview">
     <div class="card-head"><h2>Yêu cầu</h2><span class="small muted">Gửi lúc <%= fmt.dateTime(order.submitted_at) %></span></div>
     <dl class="kv">
       <dt>Mô tả</dt><dd style="white-space:pre-line"><%= order.description || '—' %></dd>
@@ -88,7 +98,7 @@
 
   <!-- Báo giá & hợp đồng -->
   <% if (quotes.length || can.quote) { %>
-  <section class="card" id="quotes">
+  <section class="card" id="quotes" data-tab="pay">
     <div class="card-head"><h2>Báo giá &amp; hợp đồng</h2><% if (fin.contract) { %><span class="badge success">Đã ký <%= fmt.date(fin.contract.signed_at) %></span><% } %></div>
     <% if (fin.contract && can.seeMoney) { %>
       <div class="grid grid-3" style="margin-bottom: var(--sp-4)">
@@ -145,7 +155,7 @@
 
   <!-- Thanh toán -->
   <% if (fin.contract && can.seeMoney) { %>
-  <section class="card" id="payments">
+  <section class="card" id="payments" data-tab="pay">
     <div class="card-head"><h2>Thanh toán</h2>
       <span class="small muted">Đã thu <strong><%= fmt.vnd(fin.collected) %></strong> / <%= fmt.vnd(fin.value) %></span></div>
     <div class="bar" aria-hidden="true" style="margin-bottom: var(--sp-4)"><span style="width: <%= Math.min(100, Math.round(fin.collected / Math.max(1, fin.value) * 100)) %>%"></span></div>
@@ -213,7 +223,7 @@
 
   <!-- Nhân sự & phân công -->
   <% if (assignments.length || can.matching || can.startMatching || (can.admin && st.step >= 4)) { %>
-  <section class="card" id="team">
+  <section class="card" id="team" data-tab="overview">
     <div class="card-head"><h2>Nhân sự &amp; phân công</h2>
       <% if (allocations) { %><span class="badge success"><%- icon('lock') %> Đã khóa</span><% } %></div>
     <% if (order.needs_pm != null) { %><p class="small muted"><%= order.needs_pm ? 'Order có PM (5.2): PM kiểm duyệt chất lượng.' : 'Order không cần PM (5.1): Account kiểm duyệt và nhận luôn phần doanh thu PM.' %></p><% } %>
@@ -322,7 +332,7 @@
 
   <!-- Nhiệm vụ -->
   <% if (project && acc.workspace && !acc.isCustomer) { %>
-  <section class="card" id="tasks">
+  <section class="card" id="tasks" data-tab="product">
     <div class="card-head"><h2>Nhiệm vụ</h2><span class="small muted">Nhóm <span class="mono"><%= project.code %></span></span></div>
     <div class="table-wrap"><table class="table">
       <thead><tr><th>Nhiệm vụ</th><th>Người thực hiện</th><th>Hạn</th><th>Trạng thái</th><th></th></tr></thead>
@@ -359,7 +369,7 @@
 
   <!-- Sản phẩm bàn giao -->
   <% if (project && acc.workspace) { %>
-  <section class="card" id="deliverables">
+  <section class="card" id="deliverables" data-tab="product">
     <div class="card-head"><h2>Sản phẩm bàn giao</h2>
       <% if (acc.isCustomer) { %><span class="small muted"><%- icon(fin.paidInFull ? 'download' : 'lock') %> File gốc <%= fin.paidInFull ? 'đã mở tải' : 'mở khi thanh toán đủ' %></span><% } %></div>
     <% if (!deliverables.length) { %><p class="muted small">Chưa có sản phẩm<%= acc.isCustomer ? ' được gửi tới bạn' : '' %>.</p><% } %>
@@ -429,7 +439,7 @@
 
   <!-- Hoa hồng (Admin) -->
   <% if (can.admin && allocations) { %>
-  <section class="card" id="commissions">
+  <section class="card" id="commissions" data-tab="pay">
     <div class="card-head"><h2>Đối soát &amp; hoa hồng</h2>
       <div class="row">
         <form method="post" action="/admin/orders/<%= order.id %>/reconcile"><%- C %><button class="btn btn-primary btn-sm" data-confirm="Tính hoa hồng cho các khoản thu đã xác nhận nhưng chưa đối soát?">Đối soát khoản thu mới</button></form>
@@ -462,7 +472,7 @@
 
   <!-- Trao đổi -->
   <% if (acc.workspace) { %>
-  <section class="card" id="messages">
+  <section class="card" id="messages" data-tab="talk">
     <div class="card-head"><h2>Trao đổi</h2><span class="small muted">Khách hàng và các thành viên của Order</span></div>
     <% if (!messages.length) { %><p class="muted small">Chưa có tin nhắn.</p><% } %>
     <% for (const m of messages) { %>
@@ -487,7 +497,7 @@
 
   <!-- Khiếu nại -->
   <% if (can.dispute || disputes.length) { %>
-  <section class="card" id="disputes">
+  <section class="card" id="disputes" data-tab="talk">
     <div class="card-head"><h2>Khiếu nại &amp; yêu cầu</h2></div>
     <% for (const d of disputes) { %>
       <div class="msg"><header><strong><%= d.title %></strong> <%- badge(L.DISPUTE_STATUS, d.status) %> <span><%= L.DISPUTE_KIND[d.kind] %> · <%= d.by_code %> · <%= fmt.dateTime(d.created_at) %></span></header>
@@ -510,7 +520,7 @@
 </div>
 
 <!-- Cột phải -->
-<aside class="stack" style="min-width:0">
+<aside class="stack" style="min-width:0" data-tab="overview">
   <div class="card">
     <h3>Khách hàng</h3>
     <dl class="kv">
@@ -571,8 +581,8 @@
     </dl>
     <p class="small muted" style="margin:0">Mỗi trường được lưu và ghi lịch sử riêng. <a href="/statuses">Ý nghĩa từng trạng thái</a></p>
   </div>
-  <div class="card">
-    <h3>Lịch sử trạng thái</h3>
+  <details class="card" open data-close-mobile>
+    <summary><h3>Lịch sử trạng thái</h3></summary>
     <ul class="timeline">
       <% for (const h of history) { const E = L.HISTORY_ENTITY[h.entity]; %><li>
         <% if (h.entity !== 'order') { %><span class="small muted"><%= E.label %> #<%= h.entity_id %>:</span> <% } %>
@@ -580,7 +590,7 @@
         <% if (h.reason) { %><div class="small"><%= h.reason %></div><% } %>
         <time><%= h.actor_code || 'Hệ thống' %><%= h.data_json && JSON.parse(h.data_json).auto ? ' · tự động' : '' %> · <%= fmt.dateTime(h.created_at) %></time></li><% } %>
     </ul>
-  </div>
+  </details>
 </aside>
 </div>
 <%- include('../partials/app-end') %>

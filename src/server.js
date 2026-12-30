@@ -6,6 +6,7 @@ const SqliteStore = require('./lib/session-store');
 const { loadUser, csrf, blockInactive, forceNewPassword } = require('./middleware');
 
 const app = express();
+app.locals.assetV = Date.now().toString(36); // đổi mỗi lần khởi động: tệp tĩnh được cache 7 ngày
 const PROD = process.env.NODE_ENV === 'production';
 if (PROD && !process.env.SESSION_SECRET) throw new Error('Cần đặt biến môi trường SESSION_SECRET khi chạy production');
 

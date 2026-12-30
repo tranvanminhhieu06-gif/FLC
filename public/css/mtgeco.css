@@ -268,7 +268,7 @@ code, .mono { font-family: var(--font-mono); font-size: .9em; }
   .topbar.is-compact { min-height: 46px; padding-block: 3px; margin-left: max(var(--sp-6), calc(100% - 460px)); }
   .topbar.is-compact > .small.muted { opacity: 0; pointer-events: none; width: 0; overflow: hidden; }
 }
-.content { padding: var(--sp-8) var(--sp-8) calc(var(--ti-size, 112px) + var(--sp-12)) var(--sp-8); max-width: 1280px; }
+.content { padding: var(--sp-8) var(--sp-8) var(--sp-12) var(--sp-8); max-width: 1280px; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--sp-4);
   flex-wrap: wrap; margin-bottom: var(--sp-6); }
 .page-head h1 { margin-bottom: var(--sp-1); }
@@ -287,8 +287,15 @@ code, .mono { font-family: var(--font-mono); font-size: .9em; }
   .topbar > .small.muted { display: none; }
   .topbar .row { flex-wrap: nowrap; }
   .topbar .row > .row strong { display: none; }
-  .content { padding: var(--sp-6) var(--sp-4) calc(var(--ti-size, 84px) + var(--sp-12)); }
+  .topbar .btn { white-space: nowrap; }
+  .btn-sm { min-height: 40px; }
+  .content { padding: var(--sp-6) var(--sp-4) var(--sp-12); }
+  /* Trang Order: chỉ hiện phần đang chọn (app.js gắn data-tab-on) */
+  .order-tabs:not([hidden]) { display: flex; width: 100%; position: sticky; top: calc(56px + var(--sp-4)); z-index: 4; margin-bottom: var(--sp-4); }
+  .tabs.order-tabs button { flex: 1 1 auto; padding-inline: var(--sp-1); min-height: 40px; white-space: nowrap; }
+  [data-tab-on] [data-tab]:not(.is-on) { display: none; }
 }
+@media (min-width: 861px) { .tabs.order-tabs { display: none; } }
 
 /* ---------- 4. Components ---------- */
 /* Card — tấm grouped đặc (tầng nội dung, không dùng kính) */
@@ -386,6 +393,23 @@ legend { font-weight: 700; padding: 0 var(--sp-2); font-size: var(--fs-sm); }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table tfoot td { font-weight: 700; background: var(--c-fill); border-top: 1px solid var(--c-border); }
+/* Điện thoại: mỗi dòng thành một thẻ "nhãn – giá trị" (app.js gắn .is-cards và data-label từ tiêu đề cột) */
+@media (max-width: 600px) {
+  .table.is-cards, .table.is-cards :is(thead, tbody, tr) { display: block; }
+  .table.is-cards thead th { display: none; }
+  .table.is-cards thead th:has([data-check-all]) { display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; }
+  .table.is-cards thead th:has([data-check-all])::after { content: "Chọn tất cả"; }
+  .table.is-cards tr { padding: var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--c-border); }
+  .card:not(.flush) .table.is-cards tr { padding-inline: 0; }
+  .table.is-cards thead tr { padding-block: 0; }
+  .table.is-cards tbody tr:last-child { border-bottom: 0; }
+  .table.is-cards td { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-4);
+    padding: 6px 0; border: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  .table.is-cards td[data-label]::before { content: attr(data-label); flex: none; max-width: 45%; text-align: left;
+    font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 500; color: var(--c-text-muted); }
+  .table.is-cards td.is-empty { display: none; }
+  .table.is-cards td > .cell { min-width: 0; }
+}
 
 /* Alert / flash */
 .alert { display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3) var(--sp-4);
@@ -409,6 +433,9 @@ legend { font-weight: 700; padding: 0 var(--sp-2); font-size: var(--fs-sm); }
 .kv dd { margin: 0; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 
 /* Stepper — 7 bước quy trình, mỗi bước là một thanh capsule */
+details.card > summary { cursor: pointer; }
+details.card > summary h3 { display: inline; }
+details.card[open] > summary { margin-bottom: var(--sp-3); }
 .stepper { display: flex; gap: var(--sp-2); list-style: none; padding: 0; margin: 0 0 var(--sp-6); overflow-x: auto; }
 .stepper li { position: relative; flex: 1 0 120px; padding: var(--sp-4) var(--sp-1) var(--sp-1);
   font-size: var(--fs-xs); color: var(--c-text-muted); }
@@ -498,6 +525,8 @@ details.disclose[open] summary { margin-bottom: var(--sp-3); }
 .site-header .container { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
   min-height: 60px; padding: 0 var(--sp-2) 0 var(--sp-4); border-radius: var(--r-pill);
   transition: max-width 480ms cubic-bezier(.16, 1, .3, 1), min-height var(--dur) var(--ease); }
+.site-header .row { flex: none; flex-wrap: nowrap; gap: var(--sp-1); }
+.site-header .btn { white-space: nowrap; }
 .site-header.is-compact .container { max-width: 760px; min-height: 52px; }
 .logo { display: inline-flex; align-items: center; gap: var(--sp-2); font-weight: 700; font-size: var(--fs-xl);
   color: var(--c-text); text-decoration: none; letter-spacing: -.025em; }
@@ -732,8 +761,6 @@ body:has(.app.nav-open) .ti { display: none; }
 
 /* ---------- Trang chủ: các khối mở rộng ---------- */
 #services, #guarantees, #workflow, #quick-order { scroll-margin-top: 96px; }
-.hero-badge { display: inline-block; margin: 0 0 var(--sp-3); padding: 4px 12px; border-radius: var(--r-pill);
-  background: var(--c-brand-50); color: var(--c-brand-800); font-size: var(--fs-xs); font-weight: 600; }
 .hero-sla { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); list-style: none; margin: var(--sp-4) 0 0;
   padding: var(--sp-4) 0 0; border-top: 1px solid var(--c-border); font-size: var(--fs-sm); color: var(--c-text-muted); }
 .hero-sla li { display: flex; align-items: center; gap: var(--sp-2); }

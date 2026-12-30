@@ -117,3 +117,46 @@ document.querySelectorAll('form[data-signup]').forEach((form) => {
   check();
   form.querySelector('[aria-invalid="true"]')?.focus();
 });
+
+// Điện thoại: bảng → thẻ. Lấy nhãn từ tiêu đề cột; bỏ qua bảng có tổng cuối hoặc ô gộp (cần nhìn theo cột).
+for (const table of document.querySelectorAll('.table')) {
+  const heads = [...table.querySelectorAll('thead th')];
+  if (heads.length < 3 || table.tFoot || table.id || table.querySelector('[colspan], [rowspan]')) continue;
+  table.classList.add('is-cards');
+  table.setAttribute('role', 'table'); // display: block làm mất ngữ nghĩa bảng với trình đọc màn hình
+  for (const tr of table.tBodies[0]?.rows || []) {
+    tr.setAttribute('role', 'row');
+    [...tr.cells].forEach((td, i) => {
+      td.setAttribute('role', 'cell');
+      const label = heads[i]?.textContent.trim() || (td.querySelector('input[type=checkbox]') ? 'Chọn' : '');
+      if (label) td.dataset.label = label;
+      if (!td.textContent.trim() && !td.querySelector('input, button, img, svg')) td.classList.add('is-empty');
+      const cell = document.createElement('div'); // gom nội dung để nhãn và giá trị nằm hai bên
+      cell.className = 'cell'; cell.append(...td.childNodes); td.append(cell);
+    });
+  }
+}
+
+// Điện thoại: trang Order chia theo phần; liên kết #messages, #payments… tự mở đúng phần
+const orderTabs = document.querySelector('[data-order-tabs]');
+if (orderTabs) {
+  const show = (name) => {
+    document.querySelectorAll('[data-tab]').forEach((s) => s.classList.toggle('is-on', s.dataset.tab === name));
+    orderTabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tabBtn === name)));
+  };
+  const fromHash = () => {
+    const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    const name = target && target.closest('[data-tab]')?.dataset.tab;
+    if (name) { show(name); target.scrollIntoView(); }
+    return !!name;
+  };
+  if (matchMedia('(max-width: 860px)').matches) document.querySelectorAll('[data-close-mobile]').forEach((d) => { d.open = false; });
+  const step = document.querySelector('.stepper .current');
+  if (step) step.parentElement.scrollLeft = step.offsetLeft - step.parentElement.offsetLeft; // cuộn tới bước hiện tại
+  orderTabs.hidden = false;
+  document.getElementById('main').dataset.tabOn = '';
+  show(orderTabs.dataset.orderTabs);
+  fromHash();
+  addEventListener('hashchange', fromHash);
+  orderTabs.addEventListener('click', (e) => { if (e.target.dataset.tabBtn) show(e.target.dataset.tabBtn); });
+}
