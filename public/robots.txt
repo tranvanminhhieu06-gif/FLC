@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin
+Disallow: /fl/
+Disallow: /customer
+Disallow: /orders
+
+Sitemap: https://mtgeco.com/sitemap.xml

@@ -381,8 +381,8 @@ test('ảnh đại diện: chỉ nhận ảnh thật, thay ảnh thì xóa tệp
 
 test('yêu cầu tư vấn từ trang chủ: kiểm tra đầu vào, giới hạn gửi, Sales nhận rồi mới thấy liên hệ', () => {
   const briefs = require('../src/services/briefs');
-  const ok = { service: briefs.SERVICES[0], budget: briefs.BUDGETS[0], contact: '0901 234 567', name: 'An', note: 'Làm web' };
-  for (const bad of [{ contact: 'abc' }, { service: 'khác' }, { name: ' ' }, { note: '' }, { note: 'x'.repeat(1001) }]) assert.throws(() => briefs.create({ ...ok, ...bad }, '1.1.1.1'));
+  const ok = { service: briefs.SERVICES[0], budget: briefs.BUDGETS[0], contact: '0901 234 567', name: 'An', note: 'Làm web', agree: '1' };
+  for (const bad of [{ contact: 'abc' }, { service: 'khác' }, { name: ' ' }, { note: '' }, { note: 'x'.repeat(1001) }, { agree: undefined }]) assert.throws(() => briefs.create({ ...ok, ...bad }, '1.1.1.1'));
   for (let i = 0; i < 5; i++) briefs.create(ok, '1.1.1.1');
   assert.throws(() => briefs.create(ok, '1.1.1.1'));
   assert.ok(db.get("SELECT 1 FROM notifications WHERE user_id = ? AND title LIKE 'Yêu cầu tư vấn mới%'", sales.id));
@@ -990,4 +990,13 @@ test('trang Coder web: chỉ người được chọn xem được, tính 4% tr�
   const html = await (await fetch(`${url}/fl/coder`, { headers })).text();
   assert.match(html, /href="\/fl\/coder"/);
   assert.ok(html.includes(db.get('SELECT code FROM orders WHERE id = ?', id).code) && !html.includes('TEN-RIENG-CUA-KHACH'));
+});
+
+test('gốc tên miền có robots.txt, sitemap.xml, favicon.ico; form liên hệ có ô đồng ý bắt buộc', async (t) => {
+  const server = require('../src/server').listen(0);
+  t.after(() => server.close());
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  for (const p of ['/robots.txt', '/sitemap.xml', '/favicon.ico']) assert.equal((await fetch(url + p)).status, 200, p);
+  assert.match(await (await fetch(url)).text(), /name="agree" value="1" required/);
 });

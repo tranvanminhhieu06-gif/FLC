@@ -4,6 +4,7 @@ const db = require('../db');
 const { fail, notify, notifyRole, notifyAdmins, audit } = require('./core');
 const { isLate, isOverdue } = require('../lib/sla');
 const fmt = require('../lib/fmt');
+const { LEGAL_DATE } = require('../lib/labels');
 
 const SERVICES = ['Landing Page / Website', 'Thiết kế UI/UX & Branding', 'Video Ads & Social Content', 'Phát triển App / Hệ thống'];
 const BUDGETS = ['Dưới 5.000.000đ', '5.000.000đ – 15.000.000đ', '15.000.000đ – 50.000.000đ', 'Trên 50.000.000đ'];
@@ -20,11 +21,13 @@ function create(input, ip) {
   if (!name || name.length > 100) fail('Vui lòng nhập tên của bạn (tối đa 100 ký tự).');
   if (!note || note.length > 1000) fail('Vui lòng mô tả ngắn nhu cầu (tối đa 1000 ký tự).');
   if (!SERVICES.includes(input.service) || !BUDGETS.includes(input.budget)) fail('Vui lòng chọn hạng mục và ngân sách.');
+  if (input.agree !== '1') fail('Cần đồng ý với Chính sách bảo mật để gửi yêu cầu.');
   const now = Date.now();
   const recent = (hits.get(ip) || []).filter((t) => now - t < WINDOW);
   if (recent.length >= LIMIT) fail('Bạn đã gửi nhiều yêu cầu. Vui lòng thử lại sau hoặc gọi hotline.');
   hits.set(ip, [...recent, now]);
-  db.run('INSERT INTO briefs (service, budget, contact, name, note) VALUES (?, ?, ?, ?, ?)', input.service, input.budget, contact, name, note);
+  const { lastInsertRowid } = db.run('INSERT INTO briefs (service, budget, contact, name, note) VALUES (?, ?, ?, ?, ?)', input.service, input.budget, contact, name, note);
+  audit(null, 'brief.consent', 'brief', Number(lastInsertRowid), { after: { privacy: LEGAL_DATE } });
   notifyRole('SALES', `Yêu cầu tư vấn mới: ${input.service}`, '/fl/opportunities');
   notifyAdmins(`Yêu cầu tư vấn mới: ${input.service}`, '/admin');
 }
