@@ -9,6 +9,7 @@ const throttle = require('../lib/throttle');
 const members = require('../services/members');
 const { bySlug } = require('../lib/crafts');
 const twofactor = require('../services/twofactor');
+const { LEGAL_DATE } = require('../lib/labels');
 
 const router = express.Router();
 
@@ -119,6 +120,23 @@ router.post('/account/password', requireLogin, act((req) => {
 
 router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/')));
 
+router.get('/dieu-khoan', (req, res) => res.render('public/terms', { title: 'Điều khoản sử dụng · mtgeco' }));
+router.get('/chinh-sach-bao-mat', (req, res) => res.render('public/privacy', { title: 'Chính sách bảo mật · mtgeco' }));
+
+const SIGNUP_MAX = 10, SIGNUP_WINDOW = 3600 * 1000;
+/** Đăng ký từ web: chặn tạo tài khoản hàng loạt từ một mạng, bắt buộc đồng ý điều khoản và ghi lại bản đã đồng ý */
+function signup(req, register) {
+  const key = `signup:${req.ip}`;
+  if (throttle.blocked(key, SIGNUP_MAX, SIGNUP_WINDOW)) return { errors: { agree: 'Mạng này vừa tạo quá nhiều tài khoản. Vui lòng thử lại sau 1 giờ hoặc gọi hotline 0338 725 103.' } };
+  if (req.body.agree !== '1') return { errors: { agree: 'Cần đồng ý để tạo tài khoản' } };
+  const result = register(req.body);
+  if (!result.errors) {
+    throttle.fail(key);
+    audit(result.id, 'user.consent', 'user', result.id, { after: { terms: LEGAL_DATE } });
+  }
+  return result;
+}
+
 router.get('/register', (req, res) => res.render('public/register-choose', { title: 'Đăng ký · mtgeco' }));
 
 router.get('/register/customer', (req, res) => res.render('public/register-customer', {
@@ -126,7 +144,7 @@ router.get('/register/customer', (req, res) => res.render('public/register-custo
 }));
 
 router.post('/register/customer', (req, res, next) => {
-  const result = accounts.registerCustomer(req.body);
+  const result = signup(req, accounts.registerCustomer);
   if (result.errors) {
     return res.status(422).render('public/register-customer', { title: 'Đăng ký khách hàng · mtgeco', v: req.body, errors: result.errors });
   }
@@ -147,7 +165,7 @@ router.get('/register/freelancer', (req, res) => res.render('public/register-fre
 }));
 
 router.post('/register/freelancer', (req, res, next) => {
-  const result = accounts.registerFreelancer(req.body);
+  const result = signup(req, accounts.registerFreelancer);
   if (result.errors) return renderFl(req, res, result.errors);
   req.session.regenerate((e) => {
     if (e) return next(e);

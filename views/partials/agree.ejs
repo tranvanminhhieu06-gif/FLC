@@ -1,0 +1,6 @@
+<%# Ô đồng ý khi đăng ký. Tham số: v, errors %>
+<label class="login-remember">
+  <input type="checkbox" name="agree" value="1" required <%- v.agree === '1' ? 'checked' : '' %> <%- errors.agree ? 'aria-invalid="true" aria-describedby="agree-error"' : '' %>>
+  <span>Tôi đồng ý với <a href="/dieu-khoan" target="_blank" rel="noopener">Điều khoản sử dụng</a> và <a href="/chinh-sach-bao-mat" target="_blank" rel="noopener">Chính sách bảo mật</a></span>
+</label>
+<% if (errors.agree) { %><p class="role-error" id="agree-error"><%= errors.agree %></p><% } %>

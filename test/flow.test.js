@@ -837,3 +837,23 @@ test('chấm sao và chọn người: chỉ khách của Order đã nghiệm thu
   assert.equal(of(M), undefined);
   assert.equal(members.pick(codeOf(M)), null, 'đã ẩn thì không chọn được');
 });
+
+test('đăng ký từ web: phải đồng ý điều khoản, ghi lại bản đã đồng ý, tối đa 10 tài khoản mỗi giờ từ một mạng', async (t) => {
+  const server = require('../src/server').listen(0);
+  t.after(() => server.close());
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  for (const p of ['/dieu-khoan', '/chinh-sach-bao-mat']) assert.equal((await fetch(url + p)).status, 200, p);
+  const signup = async (n, extra) => {
+    const page = await fetch(`${url}/register/customer`);
+    const cookie = page.headers.get('set-cookie').split(';')[0], _csrf = (await page.text()).match(/name="_csrf" value="([^"]+)"/)[1];
+    return fetch(`${url}/register/customer`, { method: 'POST', redirect: 'manual', headers: { cookie }, body: new URLSearchParams({ _csrf, email: `web${n}@t.local`, password: PASS, password2: PASS, ...extra }) });
+  };
+  assert.equal((await signup(0)).status, 422, 'chưa đồng ý');
+  assert.equal(db.get("SELECT COUNT(*) AS n FROM users WHERE email LIKE 'web%'").n, 0);
+  for (let i = 1; i <= 10; i++) assert.equal((await signup(i, { agree: '1' })).status, 302);
+  const over = await signup(11, { agree: '1' });
+  assert.equal(over.status, 422);
+  assert.match(await over.text(), /quá nhiều tài khoản/);
+  assert.equal(db.get("SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'user.consent'").n, 10);
+});

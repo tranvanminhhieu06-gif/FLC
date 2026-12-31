@@ -42,6 +42,7 @@
         <%- include('../partials/field', { name: 'portfolio', label: 'Sản phẩm đã từng làm', type: 'textarea', value: v.portfolio, hint: 'Mô tả ngắn, kèm đường link nếu có' }) %>
       </fieldset>
 
+      <%- include('../partials/agree', { v, errors }) %>
       <button class="btn btn-primary btn-block" type="submit">Tạo tài khoản</button>
     </form>
     <p class="login-alt">Đã có tài khoản? <a href="/login">Đăng nhập</a></p>

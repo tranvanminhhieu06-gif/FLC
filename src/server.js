@@ -14,8 +14,11 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 app.disable('x-powered-by');
 if (PROD) app.set('trust proxy', 1);
-// cPanel không bật được Force HTTPS cho ứng dụng Node, nên tự chuyển http sang https (để nguyên đường dẫn xác minh AutoSSL)
-if (PROD) app.use((req, res, next) => (req.secure || req.path.startsWith('/.well-known/') ? next() : res.redirect(301, `https://${req.headers.host}${req.originalUrl}`)));
+// cPanel không bật được Force HTTPS cho ứng dụng Node, nên tự chuyển http và www về một địa chỉ https (để nguyên đường dẫn xác minh AutoSSL)
+if (PROD) app.use((req, res, next) => {
+  const host = req.headers.host || '', bare = host.replace(/^www\./i, '');
+  return (req.secure && bare === host) || req.path.startsWith('/.well-known/') ? next() : res.redirect(301, `https://${bare}${req.originalUrl}`);
+});
 
 app.use((req, res, next) => {
   res.set({

@@ -152,8 +152,11 @@ const STANDARD_TERMS = `1. Phạm vi, giá trị và tiến độ theo báo giá
 5. Nếu Order bị hủy sau khi đã thu tiền, M&T ghi rõ hoàn tiền hay giữ cọc kèm lý do trên trang Order.
 6. Khiếu nại được gửi và xử lý trên trang Order.`;
 
+/** Ngày của bản Điều khoản sử dụng và Chính sách bảo mật; ghi vào nhật ký khi người dùng đồng ý. Đổi nội dung hai trang thì đổi ngày này. */
+const LEGAL_DATE = '31/12/2026';
+
 module.exports = {
-  STANDARD_TERMS,
+  STANDARD_TERMS, LEGAL_DATE,
   ORDER_STATUS, STEPS, ROLES, FREELANCER_ROLES, ACCOUNT_STATUS, ASSIGNMENT_STATUS, COMMISSION_STATUS, PAYMENT_STATUS, PAYOUT_STATUS,
   ORDER_PAYMENT_STATE, HISTORY_ENTITY,
   PAYMENT_KIND, DELIVERABLE_KIND, REVIEW_STATUS, TASK_STATUS, DISPUTE_KIND, DISPUTE_STATUS, LEAD_STATUS,
