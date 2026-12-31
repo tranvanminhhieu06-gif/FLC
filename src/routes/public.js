@@ -9,6 +9,8 @@ const throttle = require('../lib/throttle');
 const members = require('../services/members');
 const { bySlug } = require('../lib/crafts');
 const twofactor = require('../services/twofactor');
+const google = require('../lib/google');
+const crypto = require('node:crypto');
 const { LEGAL_DATE } = require('../lib/labels');
 
 const router = express.Router();
@@ -125,11 +127,11 @@ router.get('/chinh-sach-bao-mat', (req, res) => res.render('public/privacy', { t
 
 const SIGNUP_MAX = 10, SIGNUP_WINDOW = 3600 * 1000;
 /** Đăng ký từ web: chặn tạo tài khoản hàng loạt từ một mạng, bắt buộc đồng ý điều khoản và ghi lại bản đã đồng ý */
-function signup(req, register) {
+function signup(req, input, register) {
   const key = `signup:${req.ip}`;
   if (throttle.blocked(key, SIGNUP_MAX, SIGNUP_WINDOW)) return { errors: { agree: 'Mạng này vừa tạo quá nhiều tài khoản. Vui lòng thử lại sau 1 giờ hoặc gọi hotline 0338 725 103.' } };
-  if (req.body.agree !== '1') return { errors: { agree: 'Cần đồng ý để tạo tài khoản' } };
-  const result = register(req.body);
+  if (input.agree !== '1') return { errors: { agree: 'Cần đồng ý để tạo tài khoản' } };
+  const result = register(input);
   if (!result.errors) {
     throttle.fail(key);
     audit(result.id, 'user.consent', 'user', result.id, { after: { terms: LEGAL_DATE } });
@@ -139,21 +141,59 @@ function signup(req, register) {
 
 router.get('/register', (req, res) => res.render('public/register-choose', { title: 'Đăng ký · mtgeco' }));
 
-router.get('/register/customer', (req, res) => res.render('public/register-customer', {
-  title: 'Đăng ký khách hàng · mtgeco', v: { referrer_code: req.query.ref || '', next: safeNext(req.query.next) }, errors: {},
-}));
+const customerForm = (res, v, errors = {}) => res.status(Object.keys(errors).length ? 422 : 200).render('public/register-customer', { title: 'Đăng ký khách hàng · mtgeco', v, errors });
+router.get('/register/customer', (req, res) => customerForm(res, { referrer_code: req.query.ref || '', next: safeNext(req.query.next) }));
 
 router.post('/register/customer', (req, res, next) => {
-  const result = signup(req, accounts.registerCustomer);
-  if (result.errors) {
-    return res.status(422).render('public/register-customer', { title: 'Đăng ký khách hàng · mtgeco', v: req.body, errors: result.errors });
-  }
+  const result = signup(req, req.body, (input) => accounts.registerCustomer(input));
+  if (result.errors) return customerForm(res, req.body, result.errors);
+  welcome(req, res, next, result, req.body.next);
+});
+
+function welcome(req, res, next, { id, code }, next_) {
   req.session.regenerate((err) => {
     if (err) return next(err);
-    req.session.uid = result.id;
-    flash(req, 'success', `Đăng ký thành công. Mã khách hàng của bạn: ${result.code}. Bạn có thể gửi Order ngay bây giờ.`);
-    res.redirect(safeNext(req.body.next) || '/customer');
+    req.session.uid = id;
+    flash(req, 'success', `Đăng ký thành công. Mã khách hàng của bạn: ${code}. Bạn có thể gửi Order ngay bây giờ.`);
+    res.redirect(safeNext(next_) || '/customer');
   });
+}
+
+/* ---------- Khách hàng đăng nhập / đăng ký bằng Google ---------- */
+const googleReturn = (req) => `${req.protocol}://${req.get('host')}/auth/google/callback`;
+const googleOnly = (req, res, next) => (google.enabled() ? next() : next('router'));
+
+router.post('/auth/google', googleOnly, (req, res) => {
+  const b = req.body;
+  if (b.signup === '1' && b.agree !== '1') return customerForm(res, b, { agree: 'Cần đồng ý để tạo tài khoản' });
+  const { url, keys } = google.start(googleReturn(req));
+  // Phần khách đã điền ở form đăng ký đi theo sang tài khoản mới
+  const form = Object.fromEntries(['agree', 'next', 'full_name', 'phone', 'company', 'tax_code', 'address', 'referrer_code'].map((k) => [k, typeof b[k] === 'string' ? b[k] : '']));
+  req.session.google = { ...keys, form, at: Date.now() };
+  res.redirect(url);
+});
+
+router.get('/auth/google/callback', googleOnly, async (req, res, next) => {
+  const p = req.session.google;
+  delete req.session.google; // mỗi lượt chỉ dùng một lần
+  const again = (message) => { flash(req, 'danger', message); res.redirect('/login'); };
+  if (!p || p.state !== req.query.state || Date.now() - p.at > 10 * 60 * 1000) return again('Lượt đăng nhập Google đã hết hạn. Vui lòng bấm lại nút Google.');
+  if (typeof req.query.code !== 'string') return again('Bạn chưa hoàn tất đăng nhập với Google.');
+  try {
+    const g = await google.profile(req.query.code, googleReturn(req), p);
+    const user = db.get('SELECT * FROM users WHERE google_sub = ?', g.sub);
+    if (user) return req.session.regenerate((err) => (err ? next(err) : finishLogin(req, res, user, false, safeNext(p.form.next))));
+    // Không tự nối vào tài khoản có sẵn: email lúc đăng ký thường chưa được xác minh, người khác có thể đã tạo trước và giữ mật khẩu
+    if (db.get('SELECT 1 FROM users WHERE email = ?', g.email.toLowerCase())) return again(`${g.email} đã có tài khoản. Vui lòng đăng nhập bằng mật khẩu.`);
+    if (p.form.agree !== '1') return customerForm(res, p.form, { agree: 'Email Google này chưa có tài khoản. Hãy đồng ý điều khoản rồi bấm lại nút Google để tạo.' });
+    const pass = `${crypto.randomBytes(24).toString('base64url')}a1`; // không ai biết: tài khoản này chỉ vào bằng Google
+    const result = signup(req, { ...p.form, full_name: p.form.full_name || g.name, email: g.email, password: pass, password2: pass }, (input) => accounts.registerCustomer(input, g.sub));
+    if (result.errors) return customerForm(res, p.form, result.errors);
+    welcome(req, res, next, result, p.form.next);
+  } catch (e) {
+    console.error('Đăng nhập Google lỗi:', e.message);
+    again('Chưa kết nối được với Google. Vui lòng thử lại hoặc dùng mật khẩu.');
+  }
 });
 
 const renderFl = (req, res, errors) => res.status(422).render('public/register-freelancer', {
@@ -165,7 +205,7 @@ router.get('/register/freelancer', (req, res) => res.render('public/register-fre
 }));
 
 router.post('/register/freelancer', (req, res, next) => {
-  const result = signup(req, accounts.registerFreelancer);
+  const result = signup(req, req.body, accounts.registerFreelancer);
   if (result.errors) return renderFl(req, res, result.errors);
   req.session.regenerate((e) => {
     if (e) return next(e);

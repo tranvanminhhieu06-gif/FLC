@@ -562,6 +562,7 @@ details.disclose[open] summary { margin-bottom: var(--sp-3); }
 .signup fieldset:first-of-type .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .signup fieldset:first-of-type .form-grid > :last-child { grid-column: 1 / -1; }
 .signup fieldset > .checks { margin-bottom: var(--sp-4); }
+.or { margin: var(--sp-3) 0; text-align: center; font-size: var(--fs-sm); color: var(--c-text-muted); }
 .role-error { margin: 0 0 var(--sp-4); font-size: var(--fs-sm); font-weight: 500; color: var(--c-danger-fg); }
 .role-choice { padding: 0; }
 .role-choice h1 { text-align: center; margin-bottom: var(--sp-6); }

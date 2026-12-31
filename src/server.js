@@ -3,6 +3,7 @@ const path = require('node:path');
 const express = require('express');
 const session = require('express-session');
 const SqliteStore = require('./lib/session-store');
+const google = require('./lib/google');
 const { loadUser, csrf, blockInactive, forceNewPassword } = require('./middleware');
 
 const app = express();
@@ -25,7 +26,7 @@ app.use((req, res, next) => {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; script-src 'self'; frame-ancestors 'none'; form-action 'self'",
+    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; script-src 'self'; frame-ancestors 'none'; form-action 'self'" + (google.enabled() ? ' https://accounts.google.com' : ''), // form đăng nhập Google chuyển hướng sang đó
   });
   next();
 });

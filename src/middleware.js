@@ -8,6 +8,7 @@ const labels = require('./lib/labels');
 const { CRAFTS, parse } = require('./lib/crafts');
 const sla = require('./lib/sla');
 const { icon } = require('./lib/icons');
+const google = require('./lib/google');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -41,7 +42,7 @@ function loadUser(req, res, next) {
   // Token CSRF chỉ được tạo khi trang thật sự có form — khách vãng lai/crawler không sinh phiên mới
   const csrfToken = () => (req.session.csrf ||= crypto.randomBytes(24).toString('hex'));
   Object.assign(res.locals, {
-    user: req.user || null, csrf: csrfToken, path: req.path, fmt, sla, L: labels, CRAFTS, icon, esc, badge, fieldId: fieldIds(),
+    user: req.user || null, csrf: csrfToken, path: req.path, fmt, sla, L: labels, CRAFTS, icon, esc, badge, fieldId: fieldIds(), googleLogin: google.enabled(),
     flash: req.session.flash || [], title: 'mtgeco',
   });
   delete req.session.flash;

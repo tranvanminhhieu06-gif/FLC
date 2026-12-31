@@ -10,6 +10,8 @@ const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
 db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
 migrate();
+// Không đặt trong schema.sql: tệp đó chạy trước khi CSDL cũ có cột này
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users(google_sub);');
 
 /** Nâng cấp CSDL đã tạo bằng schema cũ (SQLite không sửa được CHECK/NOT NULL → dựng lại bảng) */
 function migrate() {
@@ -40,6 +42,7 @@ function migrate() {
     for (const c of ['name TEXT', 'note TEXT', 'taken_by INTEGER REFERENCES users(id)']) steps.push(() => db.exec(`ALTER TABLE briefs ADD COLUMN ${c};`));
   }
   if (!columns('users').includes('must_change_password')) steps.push(() => db.exec('ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0;'));
+  if (!columns('users').includes('google_sub')) steps.push(() => db.exec('ALTER TABLE users ADD COLUMN google_sub TEXT;'));
   if (!columns('users').includes('avatar_file')) steps.push(() => db.exec('ALTER TABLE users ADD COLUMN avatar_file TEXT;'));
   if (!tableSql('revenue_allocations').includes("'DEV'")) steps.push(() => rebuild('revenue_allocations'));
   if (columns('payments').includes('rejected')) {

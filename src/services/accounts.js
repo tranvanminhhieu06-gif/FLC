@@ -23,8 +23,8 @@ function checkCredentials({ email, phone, pass }) {
   return errors;
 }
 
-/** Bước 1 — Customer: SĐT/Gmail + mật khẩu (+ mã người giới thiệu nếu có) */
-function registerCustomer(input) {
+/** Bước 1 — Customer: SĐT/Gmail + mật khẩu (+ mã người giới thiệu nếu có). googleSub chỉ nhận từ Google, không bao giờ từ form */
+function registerCustomer(input, googleSub = null) {
   const email = normEmail(input.email);
   const phone = normPhone(input.phone);
   const errors = checkCredentials({ email, phone, pass: input.password });
@@ -42,8 +42,8 @@ function registerCustomer(input) {
   return db.tx(() => {
     const code = nextCode('CUS');
     const r = db.run(
-      'INSERT INTO users (code, kind, email, phone, password_hash, full_name) VALUES (?, \'customer\', ?, ?, ?, ?)',
-      code, email, phone, password.hash(input.password), input.full_name || null,
+      'INSERT INTO users (code, kind, email, phone, password_hash, full_name, google_sub) VALUES (?, \'customer\', ?, ?, ?, ?, ?)',
+      code, email, phone, password.hash(input.password), input.full_name || null, googleSub,
     );
     const id = r.lastInsertRowid;
     db.run('INSERT INTO customer_profiles (user_id, company, tax_code, address, referrer_code, referrer_id) VALUES (?, ?, ?, ?, ?, ?)',

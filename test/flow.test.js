@@ -857,3 +857,55 @@ test('đăng ký từ web: phải đồng ý điều khoản, ghi lại bản đ
   assert.match(await over.text(), /quá nhiều tài khoản/);
   assert.equal(db.get("SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'user.consent'").n, 10);
 });
+
+test('đăng nhập Google: tạo khách mới, vào lại đúng tài khoản, không chiếm được tài khoản có sẵn, từ chối lượt giả', async (t) => {
+  const throttle = require('../src/lib/throttle');
+  for (const ip of ['127.0.0.1', '::ffff:127.0.0.1', '::1']) throttle.clear(`signup:${ip}`);
+  const server = require('../src/server').listen(0), realFetch = globalThis.fetch;
+  t.after(() => { server.close(); globalThis.fetch = realFetch; delete process.env.MTGECO_GOOGLE_ID; delete process.env.MTGECO_GOOGLE_SECRET; });
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const csrfOf = async (res) => (await res.text()).match(/name="_csrf" value="([^"]+)"/)[1];
+  assert.doesNotMatch(await (await realFetch(`${url}/login`)).text(), /auth\/google/, 'chưa có khóa thì không hiện nút');
+  Object.assign(process.env, { MTGECO_GOOGLE_ID: 'app-id', MTGECO_GOOGLE_SECRET: 'bi-mat' });
+
+  // who = điều Google trả về; tamper = sửa id_token hoặc địa chỉ quay về
+  const attempt = async (who, form, tamper = {}) => {
+    const page = await realFetch(`${url}/login`), cookie = page.headers.get('set-cookie').split(';')[0];
+    const go = await realFetch(`${url}/auth/google`, { method: 'POST', redirect: 'manual', headers: { cookie }, body: new URLSearchParams({ _csrf: await csrfOf(page), ...form }) });
+    if (go.status !== 302) return { status: go.status, text: await go.text() };
+    const q = new URL(go.headers.get('location')).searchParams;
+    globalThis.fetch = async (u, o) => {
+      if (!String(u).startsWith('https://oauth2.googleapis.com/')) return realFetch(u, o);
+      assert.equal(require('node:crypto').createHash('sha256').update(o.body.get('code_verifier')).digest('base64url'), q.get('code_challenge'));
+      const claims = { iss: 'https://accounts.google.com', aud: 'app-id', exp: Date.now() / 1000 + 600, nonce: q.get('nonce'), email_verified: true, ...who, ...tamper.claims };
+      return Response.json({ id_token: `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.x` });
+    };
+    const back = await realFetch(`${url}/auth/google/callback?code=c&state=${tamper.state || q.get('state')}`, { redirect: 'manual', headers: { cookie } });
+    return { status: back.status, to: back.headers.get('location'), text: await back.text(), cookie: back.headers.get('set-cookie')?.split(';')[0] };
+  };
+  const row = (email) => db.get('SELECT * FROM users WHERE email = ?', email);
+  const lan = { sub: 'g-1', email: 'Lan@gmail.test', name: 'Lan' };
+
+  assert.equal((await attempt(lan, { signup: '1' })).status, 422, 'form đăng ký: phải đồng ý trước');
+  assert.match((await attempt(lan, {})).text, /chưa có tài khoản/, 'trang đăng nhập: chưa có tài khoản thì mời đồng ý');
+  assert.equal(row('lan@gmail.test'), undefined);
+  const made = await attempt(lan, { signup: '1', agree: '1', company: 'Cty Lan', google_sub: 'gia-mao', next: '//xau.test' });
+  assert.equal(made.to, '/customer');
+  const u = row('lan@gmail.test');
+  assert.deepEqual([u.kind, u.status, u.google_sub, u.full_name], ['customer', 'PENDING', 'g-1', 'Lan']);
+  assert.equal(db.get('SELECT company FROM customer_profiles WHERE user_id = ?', u.id).company, 'Cty Lan');
+  assert.equal((await attempt({ ...lan, email: 'lan.moi@gmail.test' }, { next: '/customer/profile' })).to, '/customer/profile', 'nhận ra theo mã Google, kể cả khi đổi email');
+
+  const users = db.get('SELECT COUNT(*) AS n FROM users').n;
+  for (const email of ['c@t.local', 'a@t.local']) assert.equal((await attempt({ sub: 'g-2', email }, { signup: '1', agree: '1' })).to, '/login', `${email} có sẵn, không được vào`);
+  const eve = { sub: 'g-3', email: 'eve@gmail.test' }, ok = { signup: '1', agree: '1' };
+  for (const [name, tamper] of Object.entries({
+    'state sai': { state: 'x' }, 'nonce sai': { claims: { nonce: 'x' } }, 'cấp cho ứng dụng khác': { claims: { aud: 'x' } },
+    'hết hạn': { claims: { exp: 1 } }, 'nguồn lạ': { claims: { iss: 'https://xau.test' } }, 'email chưa xác minh': { claims: { email_verified: false } },
+  })) assert.equal((await attempt(eve, ok, tamper)).to, '/login', name);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM users').n, users);
+  // Form thường không gắn được mã Google
+  accounts.registerCustomer({ email: 'f@t.local', password: PASS, password2: PASS, google_sub: 'g-9' });
+  assert.equal(row('f@t.local').google_sub, null);
+});

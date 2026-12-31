@@ -4,6 +4,7 @@
     <h1>Tạo tài khoản khách hàng</h1>
     <p class="muted">Cần ít nhất Gmail hoặc số điện thoại.</p>
     <form method="post" action="/register/customer" data-signup>
+      <% if (googleLogin) { %><button class="sr-only" type="submit" tabindex="-1" aria-hidden="true">Tạo tài khoản</button><%# phím Enter bấm nút gửi đầu tiên: không để đó là nút Google %><% } %>
       <input type="hidden" name="_csrf" value="<%= csrf() %>">
       <% if (v.next) { %><input type="hidden" name="next" value="<%= v.next %>"><% } %>
       <%- include('../partials/field', { name: 'full_name', label: 'Họ tên / người liên hệ', value: v.full_name, attrs: 'autocomplete="name"' }) %>
@@ -19,6 +20,8 @@
         <%- include('../partials/field', { name: 'referrer_code', label: 'Mã người giới thiệu', value: v.referrer_code, hint: 'Mã thành viên của Referrer đã giới thiệu bạn' }) %>
       </details>
       <%- include('../partials/agree', { v, errors }) %>
+      <% if (googleLogin) { %><%- include('../partials/google-button', { signup: true }) %>
+      <p class="or">hoặc dùng mật khẩu ở trên</p><% } %>
       <button class="btn btn-primary btn-block" type="submit">Tạo tài khoản</button>
     </form>
     <p class="login-alt">Đã có tài khoản? <a href="/login">Đăng nhập</a></p>
