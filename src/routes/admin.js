@@ -259,12 +259,13 @@ download('/ledger/thu-chi.csv', 'thu-chi', (req) => sheet(
 router.get('/reports', (req, res) => res.render('admin/reports', { title: 'Báo cáo', r: reports.full() }));
 
 router.get('/audit', (req, res) => {
-  const entity = req.query.entity || '';
+  const entity = String(req.query.entity || ''), before = Number(req.query.before) || 0, SIZE = 50;
   const list = db.all(
     `SELECT a.*, u.code AS actor_code FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_id
-      WHERE (? = '' OR a.entity = ?) ORDER BY a.id DESC LIMIT 300`, entity, entity,
+      WHERE (? = '' OR a.entity = ?) AND (? = 0 OR a.id < ?) ORDER BY a.id DESC LIMIT ?`, entity, entity, before, before, SIZE + 1,
   );
-  res.render('admin/audit', { title: 'Nhật ký hệ thống', list, entity });
+  const older = list.length > SIZE ? list[SIZE - 1].id : null; // dòng thứ 51 chỉ để biết còn trang sau
+  res.render('admin/audit', { title: 'Nhật ký hệ thống', list: list.slice(0, SIZE), entity, before, older });
 });
 
 module.exports = router;

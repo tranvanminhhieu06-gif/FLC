@@ -239,7 +239,7 @@
               <%- include('../partials/field', { name: 'deductions', label: 'Giảm trừ', attrs: 'inputmode="numeric" data-money' }) %>
             </div>
             <%- include('../partials/field', { name: 'ref', label: 'Mã giao dịch', required: true }) %>
-            <button class="btn btn-primary btn-sm">Ghi nhận &amp; xác nhận</button>
+            <button class="btn btn-primary btn-sm" data-confirm="Ghi nhận đã nhận khoản tiền này? Kiểm tra lại số tiền: ghi nhận xong không sửa được.">Ghi nhận &amp; xác nhận</button>
           </form></details>
         <details class="disclose"><summary>Hoàn tiền / ngoại lệ cọc</summary>
           <% if (S === 'AWAITING_DEPOSIT') { %>

@@ -559,6 +559,17 @@ test('form Order của khách: ngân sách và hạn chót vô lý bị từ ch�
   assert.ok(validate({ ...ok, title: 'x'.repeat(201) }, today).title);
 });
 
+test('ô nhập cùng tên trong một trang có id riêng, nhãn trỏ đúng ô của mình', async () => {
+  const ejs = require('ejs');
+  const { fieldIds } = require('../src/middleware');
+  const fieldId = fieldIds(), view = path.join(__dirname, '../views/partials/field.ejs');
+  const draw = (name, errors) => ejs.renderFile(view, { name, label: name, fieldId, errors });
+  const html = [await draw('reason'), await draw('amount'), await draw('reason', { reason: 'Thiếu' })];
+  assert.deepEqual(html.map((h) => h.match(/<input[^>]* id="([^"]+)"/)[1]), ['f_reason', 'f_amount', 'f_reason_2']);
+  for (const h of html) assert.equal(h.match(/label for="([^"]+)"/)[1], h.match(/<input[^>]* id="([^"]+)"/)[1]);
+  assert.match(html[2], /aria-describedby="f_reason_2_e"[\s\S]*id="f_reason_2_e"/);
+});
+
 test('khách tự sửa yêu cầu tới trước báo giá, Sales được báo; tên Order lấy từ mô tả khi bỏ trống', () => {
   const { titleFrom } = require('../src/lib/orderForm');
   assert.equal(titleFrom(' Tên ', 'mô tả'), 'Tên');

@@ -26,7 +26,7 @@
         <span class="ti-floor" aria-hidden="true"></span>
       </button>
       <section class="card hero-members" aria-labelledby="hm-title">
-        <h2 id="hm-title">Khách hàng đánh giá</h2>
+        <h2 id="hm-title"><%= members.some((m) => m.votes) ? 'Khách hàng đánh giá' : 'Thành viên của chúng tôi' %></h2>
         <% if (!members.length) { %><p class="small muted">Danh sách thành viên sẽ sớm có mặt.</p><% } %>
         <ol><% for (const m of members.slice(0, 3)) { %>
           <li><%- include('../partials/avatar', { person: { full_name: m.name }, size: 34 }) %>

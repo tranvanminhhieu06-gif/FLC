@@ -1,7 +1,7 @@
 <%#
   Ô nhập chuẩn. Tham số: name, label, type?, required?, hint?, value?, attrs?, errors
 %>
-<% const err = locals.errors && locals.errors[name]; const fid = 'f_' + name; %>
+<% const err = locals.errors && locals.errors[name]; const fid = fieldId(name); %>
 <div class="field">
   <label for="<%= fid %>"><%= label %><% if (locals.required) { %> <span class="req" aria-hidden="true">*</span><% } %></label>
   <% if (locals.type === 'textarea') { %>

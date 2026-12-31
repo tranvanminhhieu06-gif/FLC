@@ -57,7 +57,7 @@
           <p><%= c.body %></p>
           <% if (canComment) { %><div class="row">
             <% if (!acc.isCustomer || c.resolved_at) { %><form method="post" action="<%= here %>/comments/<%= c.id %>/resolve"><%- C %><button class="btn btn-secondary btn-sm" name="done" value="<%= c.resolved_at ? 0 : 1 %>"><%= c.resolved_at ? 'Chưa đạt, mở lại' : 'Đã sửa' %></button></form><% } %>
-            <% if (c.user_id === user.id && !c.resolved_at) { %><form method="post" action="<%= here %>/comments/<%= c.id %>/delete"><%- C %><button class="btn btn-ghost btn-sm">Xóa</button></form><% } %>
+            <% if (c.user_id === user.id && !c.resolved_at) { %><form method="post" action="<%= here %>/comments/<%= c.id %>/delete"><%- C %><button class="btn btn-ghost btn-sm" data-confirm="Xóa góp ý này?">Xóa</button></form><% } %>
           </div><% } %>
         </li><% }) %></ol>
       <% if (canComment) { %>

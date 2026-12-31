@@ -18,6 +18,12 @@ function badge(map, key) {
   return `<span class="badge ${item.tone}"${title}>${esc(item.label)}</span>`;
 }
 
+/** id ô nhập, không trùng trong một trang: ô đầu là f_<name>, các ô cùng tên sau đó là f_<name>_2, _3… */
+function fieldIds() {
+  const used = {};
+  return (name) => { used[name] = (used[name] || 0) + 1; return used[name] === 1 ? `f_${name}` : `f_${name}_${used[name]}`; };
+}
+
 function loadUser(req, res, next) {
   if (req.session.uid) {
     const u = db.get('SELECT * FROM users WHERE id = ?', req.session.uid);
@@ -35,7 +41,7 @@ function loadUser(req, res, next) {
   // Token CSRF chỉ được tạo khi trang thật sự có form — khách vãng lai/crawler không sinh phiên mới
   const csrfToken = () => (req.session.csrf ||= crypto.randomBytes(24).toString('hex'));
   Object.assign(res.locals, {
-    user: req.user || null, csrf: csrfToken, path: req.path, fmt, sla, L: labels, CRAFTS, icon, esc, badge,
+    user: req.user || null, csrf: csrfToken, path: req.path, fmt, sla, L: labels, CRAFTS, icon, esc, badge, fieldId: fieldIds(),
     flash: req.session.flash || [], title: 'mtgeco',
   });
   delete req.session.flash;
@@ -118,4 +124,4 @@ const act = (fn, success) => (req, res, next) => {
   }
 };
 
-module.exports = { loadUser, csrf, blockInactive, forceNewPassword, flash, back, requireLogin, requireKind, requireActive, act, esc, badge };
+module.exports = { loadUser, csrf, blockInactive, forceNewPassword, flash, back, requireLogin, requireKind, requireActive, act, esc, badge, fieldIds };

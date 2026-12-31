@@ -1,5 +1,5 @@
 <%- include('../partials/app-start') %>
-<div class="page-head"><div><h1>Nhật ký hệ thống</h1><p class="muted">Bất biến: hệ thống chặn sửa và xóa ở tầng cơ sở dữ liệu. Hiển thị 300 dòng mới nhất.</p></div></div>
+<div class="page-head"><div><h1>Nhật ký hệ thống</h1><p class="muted">Bất biến: hệ thống chặn sửa và xóa ở tầng cơ sở dữ liệu. Mỗi trang 50 dòng, mới nhất trước.</p></div></div>
 <nav class="tabs" aria-label="Lọc theo đối tượng">
   <% for (const [k, t] of Object.entries({ '': 'Tất cả', order: 'Order', payment: 'Thanh toán', commission: 'Hoa hồng', payout: 'Chi trả', user: 'Tài khoản', assignment: 'Phân công', rate_policy: 'Tỷ lệ' })) { %>
     <a href="?entity=<%= k %>" <%- entity === k ? 'aria-current="page"' : '' %>><%= t %></a>
@@ -18,4 +18,8 @@
     </tr>
   <% } %></tbody>
 </table></div></div>
+<% if (before || older) { %><nav class="row" aria-label="Trang nhật ký" style="margin-top: var(--sp-4)">
+  <% if (before) { %><a class="btn btn-secondary" href="?entity=<%= entity %>">Về mới nhất</a><% } %>
+  <% if (older) { %><a class="btn btn-secondary" href="?entity=<%= entity %>&before=<%= older %>">Xem cũ hơn</a><% } %>
+</nav><% } %>
 <%- include('../partials/app-end') %>

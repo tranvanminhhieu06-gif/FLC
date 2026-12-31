@@ -1,28 +1,44 @@
 // mtgeco — JS tối thiểu: menu mobile, xác nhận thao tác quan trọng, chọn tất cả
+const navIsOpen = () => !!document.querySelector('.app.nav-open');
+const setNav = (open) => {
+  document.getElementById('app').classList.toggle('nav-open', open);
+  document.querySelector('[data-toggle-nav]').setAttribute('aria-expanded', String(open));
+};
 document.addEventListener('click', (e) => {
-  const toggle = e.target.closest('[data-toggle-nav]');
-  if (toggle) {
-    const app = document.getElementById('app');
-    const open = app.classList.toggle('nav-open');
-    toggle.setAttribute('aria-expanded', String(open));
-    return;
-  }
-  const app = document.getElementById('app');
-  if (app && app.classList.contains('nav-open') && !e.target.closest('#sidebar')) {
-    app.classList.remove('nav-open');
-  }
+  if (e.target.closest('[data-toggle-nav]')) {
+    setNav(!navIsOpen());
+    if (navIsOpen()) document.querySelector('#sidebar a').focus();
+  } else if (navIsOpen() && !e.target.closest('#sidebar')) setNav(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !navIsOpen()) return;
+  setNav(false);
+  document.querySelector('[data-toggle-nav]').focus();
 });
 
 document.addEventListener('submit', (e) => {
+  if (e.submitter?.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; } // đang gửi rồi
   const msg = e.submitter?.dataset.confirm || e.target.dataset.confirm;
   if (msg && !window.confirm(msg)) { e.preventDefault(); return; }
   const btn = e.submitter;
   if (btn && !btn.dataset.noLock) {
     // Chống bấm hai lần; trả lại trạng thái nếu người dùng quay lại trang
-    setTimeout(() => { btn.setAttribute('aria-disabled', 'true'); btn.dataset.label = btn.textContent; }, 0);
+    setTimeout(() => {
+      if (e.defaultPrevented) return; // form tính ngay trên trang, không gửi đi
+      btn.setAttribute('aria-disabled', 'true');
+      if (e.target.getAttribute('method') !== 'post') return; // form lọc, tìm kiếm
+      btn.idleHTML = btn.innerHTML;
+      btn.textContent = [...e.target.elements].some((f) => f.type === 'file' && f.files.length) ? 'Đang tải tệp lên…' : 'Đang gửi…';
+    }, 0);
   }
 });
-window.addEventListener('pageshow', () => document.querySelectorAll('[aria-disabled="true"]').forEach((b) => b.removeAttribute('aria-disabled')));
+window.addEventListener('pageshow', () => document.querySelectorAll('button[aria-disabled="true"]').forEach((b) => {
+  b.removeAttribute('aria-disabled');
+  if (b.idleHTML) b.innerHTML = b.idleHTML;
+}));
+
+// Máy chủ báo lỗi: đưa con trỏ tới ô sai đầu tiên, kẻo dòng lỗi nằm ngoài màn hình
+document.querySelector('[aria-invalid="true"]')?.focus();
 
 // Báo tệp sai ngay lúc chọn: để máy chủ từ chối thì khách mất phần vừa gõ. Giới hạn khớp src/services/files.js
 document.addEventListener('change', (e) => {
@@ -125,7 +141,6 @@ document.querySelectorAll('form[data-signup]').forEach((form) => {
   };
   form.addEventListener('input', check);
   check();
-  form.querySelector('[aria-invalid="true"]')?.focus();
 });
 
 // Điện thoại: bảng → thẻ. Lấy nhãn từ tiêu đề cột; bỏ qua bảng có tổng cuối hoặc ô gộp (cần nhìn theo cột).

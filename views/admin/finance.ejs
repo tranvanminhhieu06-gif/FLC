@@ -17,7 +17,7 @@
           <input class="input" name="amount" value="<%= fmt.num(p.amount) %>" data-money inputmode="numeric" aria-label="Số tiền thực thu" style="width:130px; min-height:36px">
           <input class="input" name="tax" placeholder="Thuế" data-money inputmode="numeric" aria-label="Thuế gián thu" style="width:100px; min-height:36px">
           <input class="input" name="deductions" placeholder="Giảm trừ" data-money inputmode="numeric" aria-label="Giảm trừ doanh thu" style="width:100px; min-height:36px">
-          <button class="btn btn-primary btn-sm">Xác nhận</button></form></td>
+          <button class="btn btn-primary btn-sm" data-confirm="Xác nhận đã nhận tiền cho <%= p.code %>? Kiểm tra lại số tiền, thuế và giảm trừ: xác nhận xong không sửa được.">Xác nhận</button></form></td>
         <td><details><summary class="small" style="cursor:pointer">Từ chối</summary>
           <form method="post" action="/admin/payments/<%= p.id %>/reject" style="margin-top:4px"><%- C %><input class="input" name="reason" placeholder="Lý do" required aria-label="Lý do từ chối" style="min-height:36px"><button class="btn btn-danger btn-sm" style="margin-top:4px">Từ chối</button></form></details></td>
       </tr>
@@ -32,7 +32,7 @@
     <thead><tr><th>Order</th><th>Trạng thái</th><th class="num">Số khoản</th><th class="num">Doanh thu thuần</th><th></th></tr></thead>
     <tbody><% for (const o of toReconcile) { %>
       <tr><td><a class="mono" href="/orders/<%= o.id %>"><%= o.code %></a> <%= o.title %></td><td><%- badge(L.ORDER_STATUS, o.status) %></td><td class="num"><%= o.n %></td><td class="num"><%= fmt.vnd(o.net) %></td>
-        <td><form method="post" action="/admin/orders/<%= o.id %>/reconcile"><%- C %><button class="btn btn-primary btn-sm">Đối soát</button></form></td></tr>
+        <td><form method="post" action="/admin/orders/<%= o.id %>/reconcile"><%- C %><button class="btn btn-primary btn-sm" data-confirm="Tính hoa hồng cho <%= o.n %> khoản thu chưa đối soát của <%= o.code %>?">Đối soát</button></form></td></tr>
     <% } %></tbody>
   </table></div><% } %>
 </section>
@@ -59,7 +59,7 @@
           <details><summary class="small" style="cursor:pointer">Hủy</summary><form method="post" action="/admin/commissions/<%= c.id %>/void" style="margin-top:4px"><%- C %><input class="input" name="reason" required placeholder="Lý do (VD: không hoàn thành nhiệm vụ)" aria-label="Lý do hủy" style="min-height:36px"><button class="btn btn-danger btn-sm" style="margin-top:4px">Hủy dòng</button></form></details></td></tr>
     <% } %></tbody>
   </table></div>
-  <div style="padding: var(--sp-4) var(--sp-5)"><button class="btn btn-primary" form="approve-form">M&amp;T duyệt các dòng đã chọn</button></div>
+  <div style="padding: var(--sp-4) var(--sp-5)"><button class="btn btn-primary" form="approve-form" data-confirm="Duyệt hoa hồng cho các dòng đã chọn?">M&amp;T duyệt các dòng đã chọn</button></div>
   <% } %>
 </section>
 
@@ -74,7 +74,7 @@
         <td class="num"><%= p.blocked ? fmt.vnd(p.blocked) : '—' %></td>
         <td><% if (p.ready > 0) { %><form method="post" action="/admin/payouts" class="row" style="gap:6px"><%- C %><input type="hidden" name="user_id" value="<%= p.id %>">
           <input class="input" type="month" name="period" value="<%= period %>" required aria-label="Kỳ thanh toán" style="width:160px; min-height:36px">
-          <button class="btn btn-primary btn-sm">Đưa vào kỳ</button></form><% } else { %><span class="small muted">Chờ xử lý tranh chấp</span><% } %></td></tr>
+          <button class="btn btn-primary btn-sm" data-confirm="Đưa <%= fmt.vnd(p.ready) %> của <%= p.full_name %> vào kỳ thanh toán?">Đưa vào kỳ</button></form><% } else { %><span class="small muted">Chờ xử lý tranh chấp</span><% } %></td></tr>
     <% } %></tbody>
   </table></div><% } %>
 </section>
