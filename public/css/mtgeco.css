@@ -48,8 +48,6 @@
   --c-on-primary: #ffffff;
   --c-ring: var(--c-brand-700);            /* 5.5:1 trên trắng, chuẩn tối thiểu 3:1 */
   --segment-on: #ffffff;
-  --dot: rgb(60 60 67 / .22);
-  --dot-glow: #059669;
 
   --c-info-bg: #e3f1ff;    --c-info-fg: #0058b8;
   --c-success-bg: #dcfce7; --c-success-fg: #166534;
@@ -127,8 +125,6 @@
     --c-link: #34d399;
     --c-ring: rgb(52 211 153 / .6);
     --segment-on: #636366;
-    --dot: rgb(255 255 255 / .18);
-    --dot-glow: #6ee7b7;
 
     --c-info-bg: rgb(10 132 255 / .20);   --c-info-fg: #7cc4ff;
     --c-success-bg: rgb(48 209 88 / .18); --c-success-fg: #6ee794;
@@ -163,24 +159,15 @@ body {
   line-height: var(--lh-body);
   color: var(--c-text);
   background-color: var(--c-bg);
-  /* Lưới chấm + quầng màu nhẹ cố định để lớp kính có màu mà khúc xạ */
+  /* Quầng màu nhẹ cố định để lớp kính có màu mà khúc xạ */
   background-image:
-    radial-gradient(var(--dot) 1px, transparent 1.6px),
     radial-gradient(56rem 34rem at 8% -12%, var(--ambient-1), transparent 62%),
     radial-gradient(44rem 28rem at 96% -4%, var(--ambient-2), transparent 60%);
   background-attachment: fixed;
-  background-size: 15px 15px, auto, auto;
-  background-repeat: repeat, no-repeat, no-repeat;
+  background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
   caret-color: var(--c-primary);
 }
-/* Chấm sáng lên quanh con trỏ; toạ độ --mx/--my do app.js đặt */
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background-image: radial-gradient(var(--dot-glow) 1.4px, transparent 2px),
-    radial-gradient(180px at var(--mx, -999px) var(--my, -999px), rgb(16 185 129 / .16), transparent);
-  background-size: 15px 15px, auto;
-  -webkit-mask-image: radial-gradient(180px at var(--mx, -999px) var(--my, -999px), #000, transparent);
-  mask-image: radial-gradient(180px at var(--mx, -999px) var(--my, -999px), #000, transparent); }
 ::selection { background: rgb(16 185 129 / .28); }
 h1, h2, h3, h4 { line-height: var(--lh-tight); margin: 0 0 var(--sp-3); font-weight: 700; text-wrap: balance; }
 h1 { font-size: var(--fs-2xl); letter-spacing: -.022em; }
@@ -694,8 +681,7 @@ label.btn:has(+ input:focus-visible) { outline: 3px solid var(--c-ring); outline
 @media (max-width: 600px) { .feed-item { flex-direction: column; gap: var(--sp-2); } }
 
 /* ---------- 6. Linh vật "Ti" (public/js/mascot.js) ----------
-   Ba lớp transform tách riêng để cộng dồn: .ti-tilt (nghiêng theo con trỏ)
-   → .ti-motion (nhảy / đổi pose) → .ti-img (nhún nhảy khi rảnh). */
+   Hai lớp transform tách riêng để cộng dồn: .ti-motion (nhảy / đổi pose) → .ti-img (nhún nhảy khi rảnh). */
 :root {
   --ti-size: 112px;
   --ti-ink: #3b2412;       /* màu nét viền của sticker */
@@ -714,8 +700,7 @@ body:has(.app.nav-open) .ti { display: none; }
 
 .ti-body { position: relative; width: var(--ti-size); height: var(--ti-size); padding: 0; border: 0; background: none;
   cursor: pointer; pointer-events: auto; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
-.ti-tilt { display: block; width: 100%; height: 100%; transform: rotate(var(--tilt, 0deg));
-  transform-origin: 50% 90%; transition: transform 400ms var(--ease); }
+.ti-tilt { display: block; width: 100%; height: 100%; }
 .ti-motion { display: block; width: 100%; height: 100%; transform-origin: 50% 100%;
   transition: transform 140ms var(--ease), opacity 140ms var(--ease); }
 .ti-motion.is-swapping { transform: scale(.82, .9) translateY(6%); opacity: .35; }
@@ -826,10 +811,9 @@ body:has(.app.nav-open) .ti { display: none; }
   .topbar, .site-header .container, .sidebar, .btn, .check, .nav a { transition: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ti, .ti-img, .ti-floor, .ti-tilt, .ti-motion, .hero-mascot img, .hero-mascot-motion, .ti-spark,
+  .ti, .ti-img, .ti-floor, .ti-motion, .hero-mascot img, .hero-mascot-motion, .ti-spark,
   .ti.is-asleep .ti-body::after { animation: none !important; transition: none !important; }
   .ti-spark { opacity: 1; transform: scale(.8) rotate(45deg); }
-  .ti-tilt { transform: none; }
 }
 
 @media print { .sidebar, .topbar, .form-actions, .ti { display: none; } .app { display: block; } }

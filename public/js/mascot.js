@@ -144,19 +144,6 @@
   ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) =>
     window.addEventListener(ev, wake, { passive: true }));
 
-  // ---- Nghiêng đầu theo con trỏ ----
-  let tiltFrame = 0;
-  window.addEventListener('pointermove', (e) => {
-    if (reduce.matches || asleep || tiltFrame) return;
-    tiltFrame = requestAnimationFrame(() => {
-      tiltFrame = 0;
-      const r = body.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2);
-      const deg = Math.max(-8, Math.min(8, dx / 60));
-      root.style.setProperty('--tilt', `${deg.toFixed(1)}deg`);
-    });
-  }, { passive: true });
-
   // ---- Tương tác ----
   body.addEventListener('click', () => {
     if (root.classList.contains('is-min')) { setMin(false); return; }

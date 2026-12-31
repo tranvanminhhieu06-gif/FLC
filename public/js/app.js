@@ -98,13 +98,6 @@ document.addEventListener('input', (e) => {
   update();
 })();
 
-// Nền chấm phát sáng theo con trỏ (xem body::before trong mtgeco.css)
-window.addEventListener('pointermove', (e) => {
-  document.body.style.setProperty('--mx', `${e.clientX}px`);
-  document.body.style.setProperty('--my', `${e.clientY}px`);
-}, { passive: true });
-document.documentElement.addEventListener('pointerleave', () => document.body.style.removeProperty('--mx'));
-
 // Trang chủ: lọc gói dịch vụ, và chọn gói thì điền sẵn hạng mục trong form tư vấn
 document.addEventListener('click', (e) => {
   const tab = e.target.closest('[data-filter]');
