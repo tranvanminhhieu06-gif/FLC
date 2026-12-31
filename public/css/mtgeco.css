@@ -86,7 +86,7 @@
 
   /* Motion — lò xo iOS cho phản hồi nhấn */
   --dur-fast: 140ms; --dur: 240ms; --ease: cubic-bezier(.2, .8, .2, 1);
-  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --spring: cubic-bezier(.3, 1.15, .5, 1);
 
   --sidebar-w: 264px;
   --container: 1200px;
@@ -308,7 +308,7 @@ a.sr-only:focus { position: fixed; top: var(--sp-3); left: var(--sp-3); z-index:
   -webkit-tap-highlight-color: transparent;
   transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease),
     transform var(--dur) var(--spring), filter var(--dur-fast) var(--ease); }
-.btn:active { transform: scale(.955); }
+.btn:active { transform: scale(.97); }
 .btn-primary { color: var(--c-on-primary);
   background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / 0) 60%), var(--c-primary);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 6px 16px -8px rgb(4 120 87 / .75); }
@@ -567,11 +567,9 @@ details.disclose[open] summary { margin-bottom: var(--sp-3); }
 .role-error { margin: 0 0 var(--sp-4); font-size: var(--fs-sm); font-weight: 500; color: var(--c-danger-fg); }
 .role-choice { padding: 0; }
 .role-choice h1 { text-align: center; margin-bottom: var(--sp-6); }
-.role-choice .card { display: flex; flex-direction: column; padding: var(--sp-6); color: inherit; text-decoration: none; transition: transform var(--dur) var(--ease); }
-.role-choice .card:hover { transform: translateY(-3px); }
+.role-choice .card { display: flex; flex-direction: column; padding: var(--sp-6); color: inherit; text-decoration: none; }
 .role-choice .icon-box { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: var(--sp-4); border-radius: var(--r-md); background: var(--c-brand-100); color: var(--c-brand-800); }
 .role-choice .role-go { margin-top: auto; padding-top: var(--sp-3); color: var(--c-link); font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .role-choice .card { transition: none; } .role-choice .card:hover { transform: none; } }
 /* Màn hẹp: Ti không che ô nhập và liên kết */
 @media (max-width: 600px) { .auth-wrap ~ .ti .ti-bubble, .signup ~ .ti { display: none; } }
 .password-box { position: relative; }
@@ -863,3 +861,20 @@ body:has(.app.nav-open) .ti { display: none; }
 .footer-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-6); }
 .footer-cols nav, .footer-cols address { display: flex; flex-direction: column; gap: var(--sp-1); font-style: normal; color: var(--c-text-muted); }
 .footer-cols h3 { font-size: var(--fs-sm); color: var(--c-text); }
+
+/* Hiệu ứng kiểu apple.com: êm, không nảy, chỉ chạy khi người dùng không bật giảm chuyển động.
+   Phần hiện dần khi cuộn nằm ở app.js */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  html { scroll-behavior: smooth; }
+  .winter .hero-grid > div:first-child > * { animation: rise .8s var(--ease) both; }
+  .winter .hero-grid > div:first-child > :nth-child(2) { animation-delay: 90ms; }
+  .winter .hero-grid > div:first-child > :nth-child(n+3) { animation-delay: 180ms; }
+  .winter .hero-grid > div:first-child > :nth-child(n+5) { animation-delay: 270ms; }
+  .winter .hero-side { animation: rise .9s var(--ease) 200ms both; }
+  .service-card, .role-choice .card { transition: transform .3s cubic-bezier(0, 0, .5, 1), box-shadow .3s cubic-bezier(0, 0, .5, 1); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .service-card:hover, .role-choice .card:hover { transform: scale(1.025); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }

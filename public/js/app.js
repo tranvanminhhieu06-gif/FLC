@@ -197,3 +197,22 @@ if (orderTabs) {
 
 // Khách vừa duyệt và đã trả đủ: tải file gốc luôn
 document.querySelector('[data-autodownload]')?.click();
+
+// Trang công khai: hiện dần khi cuộn tới, lần lượt từng thẻ. Chỉ giấu phần còn nằm dưới màn hình,
+// nên không nháy, và hỏng JS thì nội dung vẫn hiện đủ
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver((entries) => {
+    entries.filter((e) => e.isIntersecting).forEach(({ target }, i) => {
+      io.unobserve(target);
+      target.style.opacity = '';
+      target.animate([{ opacity: 0, transform: 'translateY(32px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 700, delay: i * 90, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  const parts = '.section-head, .service-card, #guarantees h2, .grouped-row, .flow-steps > li, .brief-form, .grid-2 > .card';
+  for (const el of document.querySelectorAll(`.winter :is(${parts})`)) {
+    if (el.getBoundingClientRect().top < innerHeight) continue;
+    el.style.opacity = '0';
+    io.observe(el);
+  }
+}
