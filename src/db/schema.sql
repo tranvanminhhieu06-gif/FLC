@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS users (
                 CHECK (status IN ('PENDING', 'NEEDS_INFO', 'ACTIVE', 'REJECTED', 'SUSPENDED')),
   status_note   TEXT,
   google_sub    TEXT,                       -- mã tài khoản Google (duy nhất, index tạo ở db/index.js)
+  failed_logins INTEGER NOT NULL DEFAULT 0, -- số lần sai mật khẩu liên tiếp (chỉ đếm cho nhân viên)
+  locked_at     TEXT,                       -- bị khóa đăng nhập, chờ M&T mở
   totp_secret   TEXT,                       -- khóa 2FA (base32); chỉ có hiệu lực khi totp_enabled = 1
   totp_enabled  INTEGER NOT NULL DEFAULT 0,
   totp_last_step INTEGER NOT NULL DEFAULT 0, -- bước 30 giây của mã đã dùng gần nhất: chống dùng lại
@@ -101,6 +103,7 @@ CREATE TABLE IF NOT EXISTS orders (
   deliverables             TEXT,
   budget                   INTEGER,
   deadline                 TEXT,
+  billing                  TEXT NOT NULL DEFAULT 'once' CHECK (billing IN ('once', 'monthly')), -- dịch vụ một lần hay theo tháng
   preferred_id             INTEGER REFERENCES users(id), -- thành viên khách muốn chọn riêng
   contact_info             TEXT,
   invoice_info             TEXT,               -- chỉ Admin xem

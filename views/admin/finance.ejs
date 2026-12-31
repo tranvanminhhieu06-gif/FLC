@@ -19,7 +19,7 @@
           <input class="input" name="deductions" placeholder="Giảm trừ" data-money inputmode="numeric" aria-label="Giảm trừ doanh thu" style="width:100px; min-height:36px">
           <button class="btn btn-primary btn-sm" data-confirm="Xác nhận đã nhận tiền cho <%= p.code %>? Kiểm tra lại số tiền, thuế và giảm trừ: xác nhận xong không sửa được.">Xác nhận</button></form></td>
         <td><details><summary class="small" style="cursor:pointer">Từ chối</summary>
-          <form method="post" action="/admin/payments/<%= p.id %>/reject" style="margin-top:4px"><%- C %><input class="input" name="reason" placeholder="Lý do" required aria-label="Lý do từ chối" style="min-height:36px"><button class="btn btn-danger btn-sm" style="margin-top:4px">Từ chối</button></form></details></td>
+          <form method="post" action="/admin/payments/<%= p.id %>/reject" style="margin-top:4px"><%- C %><input class="input" name="reason" placeholder="Lý do" required aria-label="Lý do từ chối" style="min-height:36px"><button class="btn btn-danger btn-sm" style="margin-top:4px" data-confirm="Từ chối khoản thu <%= p.code %>?">Từ chối</button></form></details></td>
       </tr>
     <% } %></tbody>
   </table></div><% } %>

@@ -37,6 +37,28 @@ function setDevUser({ adminId, userId, reason }) {
   });
 }
 
+/** Phần Coder web trên từng Order: đã ghi sổ cho userId, và tạm tính trên tiền thu chưa đối soát. Không trả tên khách, tên Order */
+function devReport(userId) {
+  const rate = activePolicy().rates.DEV;
+  const orderRows = db.all(
+    `SELECT o.id, o.code, o.service_type,
+            (SELECT COUNT(*) FROM revenue_allocations WHERE order_id = o.id) AS locked,
+            (SELECT rate_bp FROM revenue_allocations WHERE order_id = o.id AND role = 'DEV') AS dev_bp,
+            SUM(p.amount - p.tax - p.deductions) AS net,
+            SUM(CASE WHEN p.status = 'CONFIRMED' THEN p.amount - p.tax - p.deductions ELSE 0 END) AS open_net
+       FROM orders o JOIN payments p ON p.order_id = o.id AND p.status IN ('CONFIRMED', 'RECONCILED')
+      GROUP BY o.id ORDER BY o.id DESC`,
+  );
+  const booked = db.all("SELECT order_id, status, SUM(amount) AS amount FROM commissions WHERE role = 'DEV' AND user_id = ? AND status <> 'VOID' GROUP BY order_id, status", userId);
+  // Order đã khóa mà không có dòng Coder web thì không tính; Order chưa khóa thì tạm tính theo chính sách hiện hành
+  const rows = orderRows.map((o) => ({ ...o, lines: booked.filter((l) => l.order_id === o.id), open: Math.round((o.open_net * (o.locked ? o.dev_bp || 0 : rate)) / 10000) }));
+  const sum = (...statuses) => booked.filter((l) => statuses.includes(l.status)).reduce((s, l) => s + l.amount, 0);
+  return {
+    rate, rows,
+    totals: { paid: sum('PAID'), approved: sum('APPROVED', 'PAYABLE'), waiting: sum('PENDING_APPROVAL'), open: rows.reduce((s, r) => s + r.open, 0) },
+  };
+}
+
 function setPolicy({ adminId, name, rates, reason }) {
   validateRates(rates);
   return db.tx(() => {
@@ -257,6 +279,6 @@ function markPaid({ payoutId, adminId, ref }) {
 
 module.exports = {
   computeLines, activePolicy, validateRates, setPolicy, orderAllocations, adjustAllocations,
-  devUserId, setDevUser, reconcile, confirmByUser, objectByUser, dismissObjection, approve, voidLine,
+  devUserId, setDevUser, devReport, reconcile, confirmByUser, objectByUser, dismissObjection, approve, voidLine,
   schedulePayout, markPaid, PAYABLE_ROLES,
 };

@@ -27,6 +27,7 @@
     const items = [{ href: '/fl', icon: 'home', text: 'Việc của tôi', exact: true, also: ['/fl/opportunities', '/fl/invitations', '/fl/home'] }];
     if (r.has('REFERRER')) items.push({ href: '/fl/referrals', icon: 'link', text: 'Giới thiệu khách' });
     items.push({ href: '/fl/earnings', icon: 'wallet', text: 'Thu nhập', also: ['/fl/revenue'] });
+    if (user.isDev) items.push({ href: '/fl/coder', icon: 'chart', text: 'Coder web' });
     items.push({ href: '/fl/profile', icon: 'user', text: 'Hồ sơ' });
     groups = [{ label: 'Nhân viên', items }];
     if (r.size) groups.push({ label: 'Chức vụ của tôi', items: user.crafts.length

@@ -42,7 +42,7 @@ function registerCustomer(input, googleSub = null) {
   return db.tx(() => {
     const code = nextCode('CUS');
     const r = db.run(
-      'INSERT INTO users (code, kind, email, phone, password_hash, full_name, google_sub) VALUES (?, \'customer\', ?, ?, ?, ?, ?)',
+      'INSERT INTO users (code, kind, email, phone, password_hash, full_name, google_sub, status) VALUES (?, \'customer\', ?, ?, ?, ?, ?, \'ACTIVE\')',
       code, email, phone, password.hash(input.password), input.full_name || null, googleSub,
     );
     const id = r.lastInsertRowid;
@@ -56,7 +56,7 @@ function registerCustomer(input, googleSub = null) {
       notify(referrer.id, `Khách hàng mới đăng ký bằng mã của bạn: ${code}`, '/fl/referrals');
     }
     audit(id, 'user.register', 'user', id, { after: { code, kind: 'customer' } });
-    notifyAdmins(`Tài khoản khách hàng mới chờ duyệt: ${code}`, `/admin/accounts/${id}`);
+    notifyAdmins(`Khách hàng mới đăng ký: ${code}`, `/admin/accounts/${id}`);
     return { id, code };
   });
 }
@@ -187,16 +187,41 @@ function resetPassword(userId, adminId) {
   const alpha = 'abcdefghjkmnpqrstuvwxyz', digits = '23456789';
   const rnd = (set, n) => Array.from({ length: n }, () => set[require('node:crypto').randomInt(set.length)]).join('');
   const temp = `${rnd(alpha, 6)}${rnd(digits, 3)}${rnd(alpha.toUpperCase(), 2)}`;
-  db.run('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?', password.hash(temp), userId);
+  db.run('UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_at = NULL WHERE id = ?', password.hash(temp), userId);
   audit(adminId, 'user.password_reset', 'user', userId);
   return temp;
 }
 
+// Nhân viên sai quá số lần này thì khóa, chờ M&T mở. Khách và admin không bị khóa (khóa admin là không ai mở được)
+const MAX_WRONG = 5;
+
+/** Trả về user, null nếu sai, hoặc { locked: true } nếu tài khoản đang bị khóa (không cho biết mật khẩu đúng hay sai) */
 function login(identifier, pass) {
   const id = String(identifier || '').trim();
   const user = db.get('SELECT * FROM users WHERE email = ? OR phone = ?', normEmail(id), normPhone(id));
-  if (!user || !password.verify(pass || '', user.password_hash)) return null;
+  if (!user) return null;
+  if (user.locked_at) return { locked: true };
+  if (!password.verify(pass || '', user.password_hash)) return user.kind === 'freelancer' ? countWrong(user) : null;
+  if (user.failed_logins) db.run('UPDATE users SET failed_logins = 0 WHERE id = ?', user.id);
   return user;
+}
+
+function countWrong(user) {
+  return db.tx(() => {
+    db.run('UPDATE users SET failed_logins = failed_logins + 1 WHERE id = ?', user.id);
+    if (user.failed_logins + 1 <= MAX_WRONG) return null;
+    db.run("UPDATE users SET locked_at = datetime('now') WHERE id = ?", user.id);
+    audit(null, 'user.locked', 'user', user.id, { reason: `Sai mật khẩu quá ${MAX_WRONG} lần` });
+    notifyAdmins(`${user.code} bị khóa đăng nhập do sai mật khẩu quá ${MAX_WRONG} lần`, `/admin/accounts/${user.id}`);
+    return { locked: true };
+  });
+}
+
+/** M&T mở khóa đăng nhập */
+function unlock(userId, adminId) {
+  const r = db.run('UPDATE users SET failed_logins = 0, locked_at = NULL WHERE id = ? AND locked_at IS NOT NULL', userId);
+  if (!r.changes) fail('Tài khoản này không bị khóa');
+  audit(adminId, 'user.unlock', 'user', userId);
 }
 
 /** Bước 2 — M&T duyệt / yêu cầu bổ sung / từ chối / tạm dừng; gán vai trò */
@@ -250,4 +275,4 @@ function setAvatar(userId, stored) {
   if (before && before !== stored) require('node:fs').unlink(files.absolute(before), () => {});
 }
 
-module.exports = { needsVerification, addIdCard, changePassword, requestPasswordReset, resetPassword, registerCustomer, registerFreelancer, isVerified, submitVerification, login, review, requestRole, setAvatar, normEmail, normPhone };
+module.exports = { needsVerification, addIdCard, changePassword, requestPasswordReset, resetPassword, unlock, registerCustomer, registerFreelancer, isVerified, submitVerification, login, review, requestRole, setAvatar, normEmail, normPhone };

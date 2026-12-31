@@ -19,10 +19,18 @@
       </select>
       <% if (errors.service_type) { %><span class="error"><%= errors.service_type %></span><% } %>
     </div>
+    <div class="field">
+      <span class="label" id="billing-label">Hình thức</span>
+      <div class="checks" role="radiogroup" aria-labelledby="billing-label"><% for (const [k, t] of Object.entries(L.BILLING)) { %>
+        <label class="check"><input type="radio" name="billing" value="<%= k %>" <%- (v.billing || 'once') === k ? 'checked' : '' %>>Dịch vụ <%= t.toLowerCase() %></label><% } %>
+      </div>
+    </div>
     <%- include('../partials/field', { name: 'description', label: 'Bạn cần làm gì?', type: 'textarea', required: true, value: v.description, attrs: 'rows="5" placeholder="VD: Website giới thiệu công ty 5 trang, có form liên hệ, màu xanh theo logo."' }) %>
     <div class="form-grid">
       <%- include('../partials/field', { name: 'budget', label: 'Ngân sách (VND, nếu có)', value: v.budget ? fmt.num(fmt.parseMoney(v.budget)) : '', attrs: 'inputmode="numeric" data-money', errors }) %>
+      <fieldset class="plain" data-deadline <%- v.billing === 'monthly' ? 'hidden disabled' : '' %>>
       <%- include('../partials/field', { name: 'deadline', label: 'Cần xong trước ngày (nếu có)', type: 'date', value: v.deadline, attrs: `min="${new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)}"` }) %>
+      </fieldset>
     </div>
     <div class="field">
       <label for="f_preferred">Chọn riêng người làm (nếu muốn)</label>
@@ -39,7 +47,7 @@
     </div>
   </div>
   <details class="disclose" <%- errors.title ? 'open' : '' %>>
-    <summary>Thêm chi tiết (không bắt buộc)</summary>
+    <summary>Thêm chi tiết (không bắt buộc)<%= locals.prefilled ? ' · đã điền sẵn liên hệ, hóa đơn từ trước' : '' %></summary>
     <%- include('../partials/field', { name: 'title', label: 'Tên Order', value: v.title, attrs: 'maxlength="200"', hint: 'Để trống thì lấy dòng đầu của phần mô tả' }) %>
     <%- include('../partials/field', { name: 'goals', label: 'Mục tiêu', type: 'textarea', value: v.goals, attrs: 'rows="2"', hint: 'Bạn muốn đạt được điều gì sau dự án?' }) %>
     <%- include('../partials/field', { name: 'deliverables', label: 'Sản phẩm cần bàn giao', type: 'textarea', value: v.deliverables, attrs: 'rows="2"', hint: 'VD: mã nguồn, file thiết kế gốc, tài liệu hướng dẫn' }) %>

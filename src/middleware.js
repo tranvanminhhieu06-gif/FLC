@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const db = require('./db');
 const { FlowError } = require('./services/core');
 const accounts = require('./services/accounts');
+const commission = require('./services/commission');
 const fmt = require('./lib/fmt');
 const labels = require('./lib/labels');
 const { CRAFTS, parse } = require('./lib/crafts');
@@ -35,6 +36,7 @@ function loadUser(req, res, next) {
       u.allRoles = roles;
       if (u.kind === 'freelancer') u.crafts = parse(db.get('SELECT service_types FROM freelancer_profiles WHERE user_id = ?', u.id)?.service_types);
       u.needsVerification = accounts.needsVerification(u);
+      u.isDev = u.kind === 'freelancer' && commission.devUserId() === u.id;
       u.unread = db.get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL', u.id).n;
       req.user = u;
     }

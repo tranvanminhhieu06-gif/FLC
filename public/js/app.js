@@ -77,6 +77,22 @@ document.addEventListener('change', (e) => {
   }
 });
 
+// Dịch vụ theo tháng thì không hỏi thời hạn: khóa cả nhóm để ô đang ẩn không chặn gửi form
+document.addEventListener('change', (e) => {
+  if (e.target.name !== 'billing') return;
+  const box = e.target.form.querySelector('[data-deadline]');
+  box.hidden = box.disabled = e.target.value === 'monthly';
+});
+
+// Đang viết Order mà lỡ đóng trang thì hỏi lại
+const orderForm = document.querySelector('form.order-form');
+if (orderForm) {
+  let dirty = !!orderForm.querySelector('[aria-invalid="true"]'); // máy chủ trả lại: chữ đã gõ vẫn chưa được lưu
+  orderForm.addEventListener('input', () => { dirty = true; });
+  window.addEventListener('submit', (e) => { if (!e.defaultPrevented) dirty = false; });
+  window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+}
+
 // Hiển thị số tiền có dấu chấm khi nhập
 document.addEventListener('input', (e) => {
   if (!e.target.matches('[data-money]')) return;

@@ -1,0 +1,26 @@
+<%- include('../partials/app-start') %>
+<div class="page-head">
+  <div><h1>Coder web</h1><p class="muted">Phần <%= fmt.pct(rate) %> của bạn trên doanh thu thuần của mọi dự án có tiền thực thu.</p></div>
+  <a class="btn btn-secondary" href="/fl/earnings"><%- icon('wallet') %>Xác nhận trong Sổ hoa hồng</a>
+</div>
+<div class="grid grid-4" style="margin-bottom: var(--sp-6)">
+  <% for (const [label, value, sub] of [
+    ['Đã thanh toán', totals.paid, 'đã về tài khoản'],
+    ['Đã duyệt, chờ chi', totals.approved, 'hai bên đã đồng ý'],
+    ['Chờ duyệt', totals.waiting, 'đã đối soát'],
+    ['Tạm tính', totals.open, 'chưa đối soát, có thể thay đổi'],
+  ]) { %><div class="stat"><div class="stat-label"><%= label %></div><div class="stat-value" style="font-size:var(--fs-xl)"><%= fmt.vnd(value) %></div><div class="stat-sub"><%= sub %></div></div><% } %>
+</div>
+<div class="card flush">
+  <% if (!rows.length) { %><div class="empty"><%- icon('briefcase') %><p>Chưa dự án nào có tiền thực thu.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Dự án</th><th>Dịch vụ</th><th class="num">Thu thuần</th><th class="num">Đã ghi sổ cho bạn</th><th class="num">Tạm tính</th></tr></thead>
+    <tbody><% for (const r of rows) { %>
+      <tr><td class="mono"><%= r.code %></td><td><%= r.service_type %></td><td class="num"><%= fmt.vnd(r.net) %></td>
+        <td class="num"><% if (!r.lines.length) { %>—<% } %><% for (const l of r.lines) { %><div><%= fmt.vnd(l.amount) %> <%- badge(L.COMMISSION_STATUS, l.status) %></div><% } %></td>
+        <td class="num"><%= r.open ? fmt.vnd(r.open) : '—' %></td></tr>
+    <% } %></tbody>
+  </table></div><% } %>
+</div>
+<p class="small muted">Khoản đã đối soát trước khi bạn được chọn nhận phần này không tính lại.</p>
+<%- include('../partials/app-end') %>

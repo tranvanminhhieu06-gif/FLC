@@ -52,6 +52,9 @@ test('khách mới gửi Order ngay (tối đa 3); báo giá phải chờ M&T du
   assert.equal(status(id), 'PENDING_INTAKE');
   assignment.claimIntake(id, sales.id);
   const quote = (t) => orders.createQuote(id, sales, { amount: 1_000_000, deposit_pct: 50, scope: 'S', terms: t });
+  assert.equal(db.get('SELECT status FROM users WHERE id = ?', cus).status, 'ACTIVE', 'khách đăng ký là dùng được ngay');
+  // Tài khoản cũ còn chờ duyệt vẫn giữ giới hạn như trước
+  db.run("UPDATE users SET status = 'PENDING' WHERE id = ?", cus);
   assert.throws(() => quote(terms), /chưa được M&T duyệt/);
   orders.submitOrder(newOrder(), cus);
   orders.submitOrder(newOrder(), cus);
@@ -893,7 +896,7 @@ test('đăng nhập Google: tạo khách mới, vào lại đúng tài khoản, 
   const made = await attempt(lan, { signup: '1', agree: '1', company: 'Cty Lan', google_sub: 'gia-mao', next: '//xau.test' });
   assert.equal(made.to, '/customer');
   const u = row('lan@gmail.test');
-  assert.deepEqual([u.kind, u.status, u.google_sub, u.full_name], ['customer', 'PENDING', 'g-1', 'Lan']);
+  assert.deepEqual([u.kind, u.status, u.google_sub, u.full_name], ['customer', 'ACTIVE', 'g-1', 'Lan']);
   assert.equal(db.get('SELECT company FROM customer_profiles WHERE user_id = ?', u.id).company, 'Cty Lan');
   assert.equal((await attempt({ ...lan, email: 'lan.moi@gmail.test' }, { next: '/customer/profile' })).to, '/customer/profile', 'nhận ra theo mã Google, kể cả khi đổi email');
 
@@ -908,4 +911,83 @@ test('đăng nhập Google: tạo khách mới, vào lại đúng tài khoản, 
   // Form thường không gắn được mã Google
   accounts.registerCustomer({ email: 'f@t.local', password: PASS, password2: PASS, google_sub: 'g-9' });
   assert.equal(row('f@t.local').google_sub, null);
+});
+
+test('nhân viên sai mật khẩu quá 5 lần bị khóa tới khi M&T mở; khách hàng không bị khóa', async (t) => {
+  const s = fl('khoa', ['SALES']), wrong = (who, n) => Array.from({ length: n }, () => accounts.login(who, 'sai-mat-khau1'));
+  const row = () => db.get('SELECT failed_logins, locked_at FROM users WHERE id = ?', s.id);
+  assert.deepEqual(wrong('khoa@t.local', 5), [null, null, null, null, null]);
+  assert.equal(accounts.login('khoa@t.local', PASS).id, s.id, '5 lần sai vẫn vào được, và đếm lại từ đầu');
+  assert.equal(row().failed_logins, 0);
+  assert.deepEqual(wrong('khoa@t.local', 6).at(-1), { locked: true });
+  assert.deepEqual(accounts.login('khoa@t.local', PASS), { locked: true }, 'đúng mật khẩu cũng không vào');
+  assert.ok(db.get('SELECT 1 FROM notifications WHERE user_id = ? AND link = ?', adminId, `/admin/accounts/${s.id}`));
+
+  const server = require('../src/server').listen(0);
+  t.after(() => server.close());
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const page = await fetch(`${url}/login`), cookie = page.headers.get('set-cookie').split(';')[0];
+  const _csrf = (await page.text()).match(/name="_csrf" value="([^"]+)"/)[1];
+  const res = await fetch(`${url}/login`, { method: 'POST', redirect: 'manual', headers: { cookie }, body: new URLSearchParams({ _csrf, identifier: 'khoa@t.local', password: PASS }) });
+  assert.equal(res.status, 401);
+  assert.match(await res.text(), /đã bị khóa/);
+
+  accounts.unlock(s.id, adminId);
+  assert.equal(accounts.login('khoa@t.local', PASS).id, s.id);
+  assert.throws(() => accounts.unlock(s.id, adminId), /không bị khóa/);
+  wrong('khoa@t.local', 6);
+  const temp = accounts.resetPassword(s.id, adminId);
+  assert.equal(accounts.login('khoa@t.local', temp).id, s.id, 'cấp mật khẩu tạm cũng mở khóa');
+  assert.ok(wrong('c@t.local', 8).every((x) => x === null));
+  assert.ok(accounts.login('c@t.local', PASS).id);
+});
+
+test('Order theo tháng không lưu thời hạn; Order sau được điền sẵn thông tin của chính khách đó', async (t) => {
+  const server = require('../src/server').listen(0);
+  t.after(() => server.close());
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const login = async (email) => {
+    accounts.registerCustomer({ email, password: PASS, password2: PASS, company: `Cty ${email}`, tax_code: '0101' });
+    const page = await fetch(`${url}/login`), first = page.headers.get('set-cookie').split(';')[0];
+    const _csrf = (await page.text()).match(/name="_csrf" value="([^"]+)"/)[1];
+    const res = await fetch(`${url}/login`, { method: 'POST', redirect: 'manual', headers: { cookie: first }, body: new URLSearchParams({ _csrf, identifier: email, password: PASS }) });
+    const cookie = res.headers.get('set-cookie').split(';')[0];
+    return { cookie, form: async () => (await fetch(`${url}/customer/orders/new`, { headers: { cookie } })).text() };
+  };
+  const a = await login('thang@t.local'), b = await login('khac@t.local');
+  const first = await a.form();
+  assert.match(first, /Cty thang@t\.local\nMST 0101/, 'chưa có Order thì lấy từ hồ sơ doanh nghiệp');
+  const body = new FormData();
+  for (const [k, v] of Object.entries({ service_type: 'Thiết kế website', description: 'Chăm sóc web', billing: 'monthly', deadline: '2000-01-01', contact_info: 'Chị Lan 0900', invoice_info: 'Hóa đơn riêng', intent: 'submit' })) body.set(k, v);
+  const sent = await fetch(`${url}/customer/orders?_csrf=${first.match(/name="_csrf" value="([^"]+)"/)[1]}`, { method: 'POST', redirect: 'manual', headers: { cookie: a.cookie }, body });
+  assert.equal(sent.status, 302);
+  const o = db.get("SELECT * FROM orders WHERE description = 'Chăm sóc web'");
+  assert.deepEqual([o.billing, o.deadline, o.status], ['monthly', null, 'PENDING_INTAKE']);
+  const next = await a.form();
+  assert.ok(next.includes('Chị Lan 0900') && next.includes('Hóa đơn riêng'));
+  assert.ok(!(await b.form()).includes('Chị Lan 0900'), 'không lộ thông tin sang khách khác');
+});
+
+test('trang Coder web: chỉ người được chọn xem được, tính 4% trên thu thuần, không lộ tên Order', async (t) => {
+  const dev = fl('coder', ['PROJECT']);
+  const id = orders.create(cus, { title: 'TEN-RIENG-CUA-KHACH', service_type: 'Thiết kế website', description: 'D' }, false);
+  db.run("INSERT INTO payments (order_id, kind, amount, tax, deductions, declared_by, confirmed_by, confirmed_at, status) VALUES (?, 'deposit', 11000000, 1000000, 0, ?, ?, datetime('now'), 'CONFIRMED')", id, cus, adminId);
+  const row = () => commission.devReport(dev.id).rows.find((r) => r.id === id);
+  assert.deepEqual([row().net, row().open, row().lines], [10_000_000, 400_000, []]);
+
+  const server = require('../src/server').listen(0);
+  t.after(() => { server.close(); commission.setDevUser({ adminId, userId: null }); });
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const page = await fetch(`${url}/login`), first = page.headers.get('set-cookie').split(';')[0];
+  const _csrf = (await page.text()).match(/name="_csrf" value="([^"]+)"/)[1];
+  const res = await fetch(`${url}/login`, { method: 'POST', redirect: 'manual', headers: { cookie: first }, body: new URLSearchParams({ _csrf, identifier: 'coder@t.local', password: PASS }) });
+  const headers = { cookie: res.headers.get('set-cookie').split(';')[0] };
+  assert.equal((await fetch(`${url}/fl/coder`, { headers })).status, 404, 'chưa được chọn');
+  commission.setDevUser({ adminId, userId: dev.id });
+  const html = await (await fetch(`${url}/fl/coder`, { headers })).text();
+  assert.match(html, /href="\/fl\/coder"/);
+  assert.ok(html.includes(db.get('SELECT code FROM orders WHERE id = ?', id).code) && !html.includes('TEN-RIENG-CUA-KHACH'));
 });

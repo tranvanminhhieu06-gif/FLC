@@ -4,6 +4,12 @@
   <div><a class="small" href="/admin/accounts">← Danh sách</a><h1><%= u.full_name || u.code %></h1>
     <div class="row"><span class="mono"><%= u.code %></span><%- badge(L.ACCOUNT_STATUS, u.status) %><span class="tag"><%= u.kind === 'customer' ? 'Khách hàng' : 'Freelancer' %></span></div></div>
 </div>
+<% if (u.locked_at) { %>
+  <form class="alert danger" role="status" method="post" action="/admin/accounts/<%= u.id %>/unlock"><%- C %><%- icon('lock') %>
+    <div><strong>Đang bị khóa đăng nhập</strong> từ <%= fmt.dateTime(u.locked_at) %> vì nhập sai mật khẩu quá 5 lần. Hỏi đúng người rồi hãy mở; nếu nghi có người dò mật khẩu, cấp luôn mật khẩu tạm (cũng tự mở khóa).
+      <div style="margin-top: var(--sp-2)"><button class="btn btn-primary btn-sm" data-confirm="Mở khóa đăng nhập cho <%= u.code %>?">Mở khóa đăng nhập</button></div></div>
+  </form>
+<% } %>
 <div class="split">
   <div class="stack" style="min-width:0">
     <div class="card">

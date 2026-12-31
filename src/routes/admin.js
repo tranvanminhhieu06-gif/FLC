@@ -45,11 +45,13 @@ router.get('/accounts', (req, res) => {
     `SELECT u.*, (SELECT group_concat(role || ':' || status) FROM user_roles WHERE user_id = u.id) AS roles,
             f.member_code, c.company
        FROM users u LEFT JOIN freelancer_profiles f ON f.user_id = u.id LEFT JOIN customer_profiles c ON c.user_id = u.id
-      WHERE u.kind <> 'admin' AND (u.status = ? OR EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.status = 'PENDING' AND ? = 'PENDING'))
+      WHERE u.kind <> 'admin' AND (u.status = ? OR EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.status = 'PENDING' AND ? = 'PENDING') OR (u.locked_at IS NOT NULL AND ? = 'PENDING'))
         AND (? IS NULL OR u.kind = ?)
-      ORDER BY u.id DESC`, status, status, kind, kind,
+      ORDER BY u.id DESC`, status, status, status, kind, kind,
   );
   const counts = Object.fromEntries(db.all("SELECT status, COUNT(*) AS n FROM users WHERE kind <> 'admin' GROUP BY status").map((r) => [r.status, r.n]));
+  // Tài khoản bị khóa đăng nhập cũng nằm trong tab Chờ duyệt
+  counts.PENDING = (counts.PENDING || 0) + db.get("SELECT COUNT(*) AS n FROM users WHERE locked_at IS NOT NULL AND status <> 'PENDING'").n;
   res.render('admin/accounts', { title: 'Duyệt tài khoản', list, status, kind, counts });
 });
 
@@ -82,6 +84,11 @@ router.get('/security', (req, res) => {
 router.post('/security/begin', act((req) => { twofactor.begin(req.user.id); return '/admin/security'; }));
 router.post('/security/enable', act((req) => { req.session.backupCodes = twofactor.enable(req.user.id, req.body.code); return '/admin/security'; }, 'Đã bật xác thực 2 bước. Hãy lưu các mã dự phòng bên dưới.'));
 router.post('/security/disable', act((req) => { twofactor.disable(req.user.id, req.body.password, req.body.code); return '/admin/security'; }, 'Đã tắt xác thực 2 bước'));
+
+router.post('/accounts/:id/unlock', act((req) => {
+  accounts.unlock(Number(req.params.id), req.user.id);
+  return `/admin/accounts/${req.params.id}`;
+}, 'Đã mở khóa đăng nhập'));
 
 router.post('/accounts/:id/reset-password', act((req) => {
   req.tempPassword = accounts.resetPassword(Number(req.params.id), req.user.id);

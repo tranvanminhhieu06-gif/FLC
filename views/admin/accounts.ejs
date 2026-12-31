@@ -21,7 +21,7 @@
         <td><%= u.kind === 'customer' ? 'Khách hàng' : 'Freelancer' %></td>
         <td class="small"><%= u.email || '' %><br><%= u.phone || '' %></td>
         <td><% for (const rs of (u.roles || '').split(',').filter(Boolean)) { const [r, s] = rs.split(':'); %><span class="tag" title="<%= s %>"><%= L.ROLES[r].label %><%= s === 'PENDING' ? ' ·chờ' : s === 'REJECTED' ? ' ·không' : '' %></span> <% } %></td>
-        <td><%- badge(L.ACCOUNT_STATUS, u.status) %></td>
+        <td><%- badge(L.ACCOUNT_STATUS, u.status) %><% if (u.locked_at) { %> <span class="badge danger">Bị khóa đăng nhập</span><% } %></td>
         <td class="muted nowrap"><%= fmt.date(u.created_at) %></td>
       </tr>
     <% } %></tbody>

@@ -123,6 +123,9 @@ router.post('/earnings/:id/object', requireActive, act((req) => {
   return '/fl/earnings';
 }, 'Đã gửi ý kiến không đồng ý cho M&T'));
 
+/** Trang riêng của người được chọn nhận phần Coder web; người khác nhận trang không tìm thấy */
+router.get('/coder', (req, res, next) => (req.user.isDev ? res.render('freelancer/coder', { title: 'Coder web', ...commission.devReport(req.user.id) }) : next()));
+
 /** Doanh thu & dự án đã nhận + bộ tính tự động (form GET hoạt động cả khi tắt JS) */
 router.get('/revenue', (req, res) => {
   const data = revenue.forUser(req.user.id);

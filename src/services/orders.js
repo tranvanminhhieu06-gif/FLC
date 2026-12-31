@@ -11,10 +11,10 @@ function create(customerId, data, submit) {
   return db.tx(() => {
     const profile = db.get('SELECT referrer_id FROM customer_profiles WHERE user_id = ?', customerId);
     const r = db.run(
-      `INSERT INTO orders (customer_id, referrer_id, title, service_type, description, goals, deliverables, budget, deadline, contact_info, invoice_info, preferred_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO orders (customer_id, referrer_id, title, service_type, description, goals, deliverables, budget, deadline, contact_info, invoice_info, preferred_id, billing)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       customerId, profile?.referrer_id, data.title, data.service_type, data.description, data.goals, data.deliverables,
-      data.budget, data.deadline, data.contact_info, data.invoice_info, data.preferred_id,
+      data.budget, data.deadline, data.contact_info, data.invoice_info, data.preferred_id, data.billing || 'once',
     );
     const id = r.lastInsertRowid;
     db.run('UPDATE orders SET code = ? WHERE id = ?', nextCode('ORD'), id);
@@ -34,12 +34,12 @@ function update(orderId, customerId, data) {
   if (!EDITABLE.includes(o.status)) fail('Order đã có báo giá nên không tự sửa được nữa. Hãy nhắn Sales ở mục Trao đổi.');
   db.run(
     `UPDATE orders SET title = ?, service_type = ?, description = ?, goals = ?, deliverables = ?, budget = ?, deadline = ?,
-            contact_info = ?, invoice_info = ?, preferred_id = ?, updated_at = datetime('now') WHERE id = ?`,
+            contact_info = ?, invoice_info = ?, preferred_id = ?, billing = ?, updated_at = datetime('now') WHERE id = ?`,
     data.title, data.service_type, data.description, data.goals, data.deliverables, data.budget, data.deadline,
-    data.contact_info, data.invoice_info, data.preferred_id, orderId,
+    data.contact_info, data.invoice_info, data.preferred_id, data.billing || o.billing, orderId,
   );
   if (o.status === 'DRAFT') return;
-  const pick = ({ title, service_type, description, goals, deliverables, budget, deadline, preferred_id }) => ({ title, service_type, description, goals, deliverables, budget, deadline, preferred_id });
+  const pick = ({ title, service_type, billing, description, goals, deliverables, budget, deadline, preferred_id }) => ({ title, service_type, billing, description, goals, deliverables, budget, deadline, preferred_id });
   audit(customerId, 'order.update', 'order', orderId, { before: pick(o), after: pick(data) });
   for (const a of db.all("SELECT DISTINCT user_id FROM order_assignments WHERE order_id = ? AND role IN ('SALES', 'ACCOUNT') AND status = 'ACCEPTED'", orderId)) {
     notify(a.user_id, `${o.code}: khách vừa sửa yêu cầu`, `/orders/${orderId}`);

@@ -360,6 +360,7 @@ input[type="file"]::file-selector-button { font: inherit; font-size: var(--fs-sm
 .form-grid { display: grid; gap: 0 var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .form-actions { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-2); }
 fieldset { border: 1px solid var(--c-border); border-radius: var(--r-lg); padding: var(--sp-4) var(--sp-5); margin: 0 0 var(--sp-4); }
+fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { font-weight: 700; padding: 0 var(--sp-2); font-size: var(--fs-sm); }
 
 /* Badge (trạng thái — luôn kèm chữ, không chỉ màu) */

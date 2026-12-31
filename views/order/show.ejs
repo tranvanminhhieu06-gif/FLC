@@ -37,7 +37,7 @@
   <div>
     <div class="row small muted"><span class="mono"><%= order.code %></span><% if (project) { %>· Nhóm <span class="mono"><%= project.code %></span><% } %>· <%= order.service_type %></div>
     <h1><%= order.title %></h1>
-    <div class="row"><%- badge(L.ORDER_STATUS, S) %><% if (!acc.isCustomer && sla.isOverdue(order)) { %><span class="badge danger">Trễ hạn <%= fmt.date(order.deadline) %></span><% } %><% for (const r of acc.roles) { %><span class="tag">Bạn: <%= L.ROLES[r].label %></span><% } %></div>
+    <div class="row"><%- badge(L.ORDER_STATUS, S) %><% if (order.billing === 'monthly') { %><span class="tag">Theo tháng</span><% } %><% if (!acc.isCustomer && sla.isOverdue(order)) { %><span class="badge danger">Trễ hạn <%= fmt.date(order.deadline) %></span><% } %><% for (const r of acc.roles) { %><span class="tag">Bạn: <%= L.ROLES[r].label %></span><% } %></div>
     <p class="small muted" style="margin:6px 0 0"><span class="mono"><%= st.code %></span> · <%= st.desc %> <a href="/statuses">Bảng trạng thái</a></p>
   </div>
   <div class="row">
@@ -82,7 +82,8 @@
       <dt>Mục tiêu</dt><dd style="white-space:pre-line"><%= order.goals || '—' %></dd>
       <dt>Bàn giao</dt><dd style="white-space:pre-line"><%= order.deliverables || '—' %></dd>
       <dt>Ngân sách</dt><dd><%= fmt.vnd(order.budget) %></dd>
-      <dt>Thời hạn</dt><dd><%= fmt.date(order.deadline) %></dd>
+      <dt>Hình thức</dt><dd><%= L.BILLING[order.billing] %></dd>
+      <% if (order.billing !== 'monthly') { %><dt>Thời hạn</dt><dd><%= fmt.date(order.deadline) %></dd><% } %>
       <% if (preferred) { %><dt>Khách chọn riêng</dt><dd><strong><%= preferred.full_name %></strong> <span class="mono small muted"><%= preferred.code %></span></dd><% } %>
       <% if (acc.seeContact) { %><dt>Liên hệ dự án</dt><dd style="white-space:pre-line"><%= order.contact_info || '—' %></dd><% } %>
       <% if (acc.seeInvoice) { %><dt><%- icon('lock') %> Hóa đơn</dt><dd style="white-space:pre-line"><%= order.invoice_info || '—' %> <span class="small muted">(chỉ Admin &amp; khách thấy)</span></dd><% } %>
@@ -147,7 +148,7 @@
             <form method="post" action="<%= base %>/quotes/<%= q.id %>/reject" class="card">
               <%- C %>
               <%- include('../partials/field', { name: 'note', label: 'Lý do / đề xuất điều chỉnh', type: 'textarea', attrs: 'rows="2"' }) %>
-              <button class="btn btn-secondary btn-block">Từ chối báo giá</button>
+              <button class="btn btn-secondary btn-block" data-confirm="Từ chối báo giá này?">Từ chối báo giá</button>
             </form>
           </div>
         <% } %>
@@ -288,7 +289,7 @@
               <details><summary class="small" style="cursor:pointer">Thu hồi</summary>
                 <form method="post" action="/admin/orders/<%= order.id %>/assignments/<%= a.id %>/revoke" style="margin-top:6px"><%- C %>
                   <input class="input" name="reason" placeholder="Lý do" aria-label="Lý do thu hồi" required style="min-height:36px">
-                  <button class="btn btn-danger btn-sm" style="margin-top:4px">Thu hồi</button></form></details>
+                  <button class="btn btn-danger btn-sm" style="margin-top:4px" data-confirm="Thu hồi phân công này?">Thu hồi</button></form></details>
             <% } %></td>
           </tr>
         <% } %>

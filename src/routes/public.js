@@ -56,11 +56,12 @@ router.post('/login', (req, res, next) => {
     });
   }
   const user = accounts.login(req.body.identifier, req.body.password);
-  if (!user) {
-    keys.forEach((k) => throttle.fail(k));
+  if (!user || user.locked) {
+    // Tài khoản đã khóa không tính vào bộ đếm theo tài khoản, để mở khóa xong là vào được ngay
+    (user ? keys.slice(0, 1) : keys).forEach((k) => throttle.fail(k));
     return res.status(401).render('public/login', {
-      title: 'Đăng nhập · mtgeco', next: safeNext(req.body.next), identifier: req.body.identifier || '',
-      error: 'Thông tin đăng nhập không đúng', remember: req.body.remember === '1',
+      title: 'Đăng nhập · mtgeco', next: safeNext(req.body.next), identifier: req.body.identifier || '', locked: !!user,
+      error: user ? 'Tài khoản đã bị khóa vì nhập sai mật khẩu quá 5 lần. Vui lòng chờ M&T mở khóa hoặc gọi 0338 725 103' : 'Thông tin đăng nhập không đúng', remember: req.body.remember === '1',
     });
   }
   throttle.clear(keys[1]); // chỉ xóa bộ đếm của tài khoản; bộ đếm IP vẫn giữ để không thể tự reset bằng tài khoản của chính mình

@@ -34,7 +34,8 @@ function readForm(body) {
     goals: body.goals,
     deliverables: body.deliverables,
     budget: fmt.parseMoney(body.budget),
-    deadline: body.deadline || null,
+    billing: body.billing === 'monthly' ? 'monthly' : 'once',
+    deadline: body.billing === 'monthly' ? null : body.deadline || null, // theo tháng thì không có hạn
     contact_info: body.contact_info,
     invoice_info: body.invoice_info,
     preferred_id: members.pick(body.preferred),
@@ -77,7 +78,18 @@ router.get('/staff', (req, res) => {
 });
 
 router.use('/orders', (req, res, next) => { res.locals.members = members.list(); next(); });
-router.get('/orders/new', (req, res) => res.render('customer/order-form', { title: 'Đăng Order', v: { preferred: req.query.tv }, errors: {}, order: null }));
+/** Thông tin khách đã nhập ở Order trước (hoặc trong hồ sơ doanh nghiệp) để khỏi gõ lại */
+function known(userId) {
+  const last = (col) => db.get(`SELECT ${col} AS v FROM orders WHERE customer_id = ? AND ${col} <> '' ORDER BY id DESC LIMIT 1`, userId)?.v;
+  const p = db.get('SELECT company, tax_code, address FROM customer_profiles WHERE user_id = ?', userId) || {};
+  const company = p.company || p.tax_code ? [p.company, p.tax_code && `MST ${p.tax_code}`, p.address].filter(Boolean).join('\n') : '';
+  return { contact_info: last('contact_info'), invoice_info: last('invoice_info') || company };
+}
+
+router.get('/orders/new', (req, res) => {
+  const filled = known(req.user.id);
+  res.render('customer/order-form', { title: 'Đăng Order', v: { preferred: req.query.tv, ...filled }, errors: {}, order: null, prefilled: !!(filled.contact_info || filled.invoice_info) });
+});
 
 router.post('/orders', refs, (req, res, next) => {
   const data = readForm(req.body);

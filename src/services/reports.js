@@ -117,7 +117,8 @@ const SQL_QUEUE = `
 SELECT
   (SELECT COUNT(*) FROM users WHERE kind <> 'admin' AND status = 'PENDING')
     + (SELECT COUNT(DISTINCT user_id) FROM user_roles r JOIN users u ON u.id = r.user_id
-        WHERE r.status = 'PENDING' AND u.status = 'ACTIVE')                                  AS accounts,
+        WHERE r.status = 'PENDING' AND u.status = 'ACTIVE')
+    + (SELECT COUNT(*) FROM users WHERE locked_at IS NOT NULL AND status <> 'PENDING')     AS accounts,
   (SELECT COUNT(*) FROM payments WHERE status = 'DECLARED')                                AS payments,
   (SELECT COUNT(*) FROM orders WHERE status = 'PENDING_MATCH_APPROVAL')                     AS match_approvals,
   (SELECT COUNT(*) FROM orders WHERE status = 'RECONCILIATION')                             AS reconciliation,
