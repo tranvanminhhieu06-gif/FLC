@@ -1,5 +1,5 @@
 <%- include('../partials/app-start') %>
-<div class="page-head"><div><h1>Bảo mật tài khoản</h1><p class="muted">Xác thực 2 bước: ngoài mật khẩu, đăng nhập admin cần thêm mã 6 số đổi mỗi 30 giây từ điện thoại.</p></div></div>
+<div class="page-head"><div><h1>Mật khẩu và xác thực 2 bước</h1><p class="muted">Xác thực 2 bước: ngoài mật khẩu, đăng nhập admin cần thêm mã 6 số đổi mỗi 30 giây từ điện thoại.</p></div></div>
 <% if (codes) { %>
 <div class="card" role="alert">
   <h2>Mã dự phòng — lưu ngay</h2>
@@ -42,4 +42,5 @@
   <form method="post" action="/admin/security/begin"><input type="hidden" name="_csrf" value="<%= csrf() %>"><button class="btn btn-primary">Bắt đầu cài đặt</button></form>
 </div>
 <% } %>
+<div style="margin-top: var(--sp-6); max-width: 28rem"><%- include('../partials/password-form') %></div>
 <%- include('../partials/app-end') %>

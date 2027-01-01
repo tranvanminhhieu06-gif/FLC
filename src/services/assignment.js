@@ -250,7 +250,7 @@ function suggest(orderId, role) {
         AND u.id NOT IN (SELECT user_id FROM order_assignments WHERE order_id = ? AND role = ? AND status IN ('INVITED','ACCEPTED','LOCKED'))`,
     role, orderId, role,
   );
-  const words = `${order.service_type} ${order.title}`.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  const words = `${order.service_type} ${order.match_crafts || ''} ${order.title}`.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
   return rows
     .map((r) => {
       const hay = `${r.skills || ''} ${r.service_types || ''}`.toLowerCase();

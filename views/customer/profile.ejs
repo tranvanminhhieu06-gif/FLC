@@ -1,6 +1,7 @@
 <%- include('../partials/app-start') %>
 <div class="page-head"><div><h1>Hồ sơ khách hàng</h1><p class="muted">Mã khách hàng: <span class="mono"><%= user.code %></span> · <%- badge(L.ACCOUNT_STATUS, user.status) %></p></div></div>
 <div class="split">
+  <div class="stack">
   <form class="card" method="post" action="/customer/profile">
     <input type="hidden" name="_csrf" value="<%= csrf() %>">
     <%- include('../partials/field', { name: 'full_name', label: 'Họ tên / người liên hệ', value: user.full_name }) %>
@@ -9,6 +10,8 @@
     <%- include('../partials/field', { name: 'address', label: 'Địa chỉ', value: profile.address }) %>
     <button class="btn btn-primary">Lưu</button>
   </form>
+  <%- include('../partials/password-form') %>
+  </div>
   <div class="card">
     <h3>Đăng nhập</h3>
     <dl class="kv">

@@ -6,6 +6,7 @@ const flow = require('./orderFlow');
 const assignment = require('./assignment');
 const finance = require('./finance');
 const fmt = require('../lib/fmt');
+const routing = require('./routing');
 
 function create(customerId, data, submit) {
   return db.tx(() => {
@@ -39,6 +40,7 @@ function update(orderId, customerId, data) {
     data.contact_info, data.invoice_info, data.preferred_id, data.billing || o.billing, orderId,
   );
   if (o.status === 'DRAFT') return;
+  routing.later(orderId);
   const pick = ({ title, service_type, billing, description, goals, deliverables, budget, deadline, preferred_id }) => ({ title, service_type, billing, description, goals, deliverables, budget, deadline, preferred_id });
   audit(customerId, 'order.update', 'order', orderId, { before: pick(o), after: pick(data) });
   for (const a of db.all("SELECT DISTINCT user_id FROM order_assignments WHERE order_id = ? AND role IN ('SALES', 'ACCOUNT') AND status = 'ACCEPTED'", orderId)) {
@@ -62,6 +64,7 @@ function submitOrder(orderId, customerId) {
     notifyRole('SALES', `Order mới chờ tiếp nhận: ${o.code} — ${o.title}`, '/fl/opportunities');
     notifyAdmins(`Order mới: ${o.code} — ${o.title}`, `/orders/${orderId}`);
   });
+  routing.later(orderId);
 }
 
 function addAttachment(orderId, userId, file) {

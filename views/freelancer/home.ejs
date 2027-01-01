@@ -1,13 +1,13 @@
 <%- include('../partials/app-start') %>
 <% const R = ranking; const q = (g) => `/fl/home?group=${g}${service ? '&service=' + encodeURIComponent(service) : ''}`; %>
 <div class="page-head">
-  <div><h1>Trang chủ mtgeco</h1><p class="muted">Các dự án khách hàng đã đăng và bảng xếp hạng thành viên theo số dự án hoàn thành.</p></div>
+  <div><h1>Trang chủ</h1><p class="muted">Khách hàng đang có yêu cầu hợp với vai trò và chức vụ của bạn.</p></div>
   <% if (user.roles.includes('SALES') || user.roles.includes('ACCOUNT')) { %><a class="btn btn-accent" href="/fl/opportunities"><%- icon('target') %>Cơ hội đang chờ nhận</a><% } %>
 </div>
 
 <div class="split">
   <section class="card flush" aria-labelledby="feed-title">
-    <div class="card-head"><h2 id="feed-title">Dự án khách hàng đăng</h2>
+    <div class="card-head"><h2 id="feed-title">Khách hàng đang có yêu cầu</h2>
       <form method="get" action="/fl/home" class="row" style="gap:6px">
         <input type="hidden" name="group" value="<%= group %>">
         <label class="sr-only" for="f_service">Lọc theo dịch vụ</label>
@@ -24,27 +24,30 @@
       <% } %>
     </nav>
     <% if (!orders.length) { %>
-      <div class="empty"><%- icon('briefcase') %><p>Chưa có dự án nào trong nhóm này<%= service ? ' cho dịch vụ đã chọn' : '' %>.</p></div>
+      <div class="empty"><%- icon('briefcase') %><p>Chưa có yêu cầu nào được sắp xếp cho bạn trong nhóm này.</p><% if (user.roles.includes('PROJECT') && !user.crafts.length) { %><a class="btn btn-primary" href="/fl/profile#chuc-vu">Chọn chức vụ để nhận yêu cầu</a><% } %></div>
     <% } else { %>
       <ul class="feed">
         <% for (const o of orders) { %>
           <li class="feed-item<%= o.mine ? ' mine' : '' %>">
             <div class="feed-main">
-              <div class="row small muted" style="gap:6px"><span class="mono"><%= o.code %></span><span class="tag"><%= o.service_type %></span><% if (o.mine) { %><span class="badge brand">Bạn tham gia</span><% } %></div>
-              <h3 class="feed-title"><% if (o.canOpen) { %><a href="/orders/<%= o.id %>"><%= o.title %></a><% } else { %><%= o.title %><% } %></h3>
+              <div class="row small muted" style="gap:6px"><span class="mono"><%= o.code %></span><% for (const c of o.crafts.length ? o.crafts : [o.service_type]) { %><span class="tag"><%= c %></span><% } %><% if (o.match_pm) { %><span class="tag">PM</span><% } %><% if (o.mine) { %><span class="badge brand">Bạn tham gia</span><% } %></div>
+              <h3 class="feed-title"><%= o.customer %>: <% if (o.canOpen) { %><a href="/orders/<%= o.id %>"><%= o.title %></a><% } else { %><%= o.title %><% } %></h3>
               <dl class="feed-meta">
                 <div><dt>Ngân sách</dt><dd><%= o.budget ? fmt.vnd(o.budget) : 'Chưa nêu' %></dd></div>
-                <div><dt>Hạn mong muốn</dt><dd><%= fmt.date(o.deadline) %></dd></div>
+                <div><dt><%= o.billing === 'monthly' ? 'Hình thức' : 'Hạn mong muốn' %></dt><dd><%= o.billing === 'monthly' ? 'Theo tháng' : fmt.date(o.deadline) %></dd></div>
                 <div><dt>Đăng ngày</dt><dd><%= fmt.date(o.submitted_at) %></dd></div>
                 <div><dt>Nhân sự</dt><dd><%= o.members ? o.members + ' người' : 'Chưa có' %></dd></div>
               </dl>
+              <details class="need"><summary>Xem chi tiết yêu cầu</summary>
+                <dl><% for (const [t, v] of [['Mô tả', o.description], ['Mục tiêu', o.goals], ['Sản phẩm cần có', o.deliverables], ['Vì sao bạn thấy yêu cầu này', o.match_note]]) { if (v) { %><dt><%= t %></dt><dd><%= v %></dd><% } } %></dl>
+              </details>
             </div>
             <div><%- badge(L.ORDER_STATUS, o.status) %></div>
           </li>
         <% } %>
       </ul>
     <% } %>
-    <p class="small muted" style="padding: var(--sp-3) var(--sp-5) var(--sp-4); margin:0">Thông tin khách hàng và chi tiết yêu cầu chỉ hiện khi bạn tham gia Order.</p>
+    <p class="small muted" style="padding: var(--sp-3) var(--sp-5) var(--sp-4); margin:0">Số điện thoại và email của khách chỉ hiện với Sales, Account đã nhận Order.</p>
   </section>
 
   <aside class="card" aria-labelledby="rank-title">

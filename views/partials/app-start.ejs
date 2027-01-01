@@ -9,6 +9,7 @@
         { href: '/admin', icon: 'chart', text: 'Bảng điều khiển', exact: true },
         { href: '/admin/accounts', icon: 'users', text: 'Duyệt tài khoản' },
         { href: '/admin/orders', icon: 'briefcase', text: 'Quản lý Order' },
+        { href: '/chat', icon: 'message', text: 'Tin nhắn khách' },
         { href: '/admin/disputes', icon: 'alert', text: 'Khiếu nại' },
       ]},
       { label: 'Tài chính', items: [
@@ -19,12 +20,16 @@
       ]},
       { label: 'Hệ thống', items: [
         { href: '/admin/audit', icon: 'history', text: 'Nhật ký' },
-        { href: '/admin/security', icon: 'shield', text: 'Bảo mật (2FA)' },
+        { href: '/admin/security', icon: 'shield', text: 'Mật khẩu & 2FA' },
       ]},
     ];
   } else if (user.kind === 'freelancer') {
-    // Cơ hội, Lời mời, bảng dự án đều đi từ "Việc của tôi"; doanh thu dự kiến đi từ "Thu nhập"
-    const items = [{ href: '/fl', icon: 'home', text: 'Việc của tôi', exact: true, also: ['/fl/opportunities', '/fl/invitations', '/fl/home'] }];
+    // Cơ hội, Lời mời đi từ "Việc của tôi"; doanh thu dự kiến đi từ "Thu nhập"
+    const items = [{ href: '/fl', icon: 'list', text: 'Việc của tôi', exact: true, also: ['/fl/opportunities', '/fl/invitations'] }];
+    if (user.status === 'ACTIVE') {
+      items.unshift({ href: '/fl/home', icon: 'home', text: 'Trang chủ' });
+      items.push({ href: '/chat', icon: 'message', text: 'Tin nhắn khách' });
+    }
     if (r.has('REFERRER')) items.push({ href: '/fl/referrals', icon: 'link', text: 'Giới thiệu khách' });
     items.push({ href: '/fl/earnings', icon: 'wallet', text: 'Thu nhập', also: ['/fl/revenue'] });
     if (user.isDev) items.push({ href: '/fl/coder', icon: 'chart', text: 'Coder web' });
@@ -37,6 +42,7 @@
     groups = [{ label: 'Customer Portal', items: [
       { href: '/customer', icon: 'home', text: 'Order của tôi', exact: true },
       { href: '/customer/orders/new', icon: 'plus', text: 'Đăng Order' },
+      { href: '/chat', icon: 'message', text: 'Tư vấn cùng Ti' },
       { href: '/customer/staff', icon: 'users', text: 'Nhân sự phụ trách' },
       { href: '/customer/profile', icon: 'user', text: 'Hồ sơ' },
     ]}];
@@ -62,7 +68,6 @@
       <nav class="nav">
         <% if (user.kind !== 'freelancer') { %><a href="/statuses" <%- path === '/statuses' ? 'aria-current="page"' : '' %>><%- icon('list') %><span>Bảng trạng thái</span></a><% } %>
         <a href="/notifications" <%- path === '/notifications' ? 'aria-current="page"' : '' %>><%- icon('bell') %><span>Thông báo</span><% if (user.unread) { %><span class="count"><%= user.unread %><span class="sr-only"> chưa đọc</span></span><% } %></a>
-        <a href="/account/password" <%- path === '/account/password' ? 'aria-current="page"' : '' %>><%- icon('lock') %><span>Đổi mật khẩu</span></a>
       </nav>
     </div>
   </aside>

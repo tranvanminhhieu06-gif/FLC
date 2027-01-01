@@ -1,0 +1,54 @@
+<%- include('../partials/app-start') %>
+<%# c: cuộc trò chuyện, null khi khách chưa nhắn gì %>
+<% const mine = user.kind === 'customer', status = c ? c.status : 'BOT', live = status !== 'CLOSED'; const C = `<input type="hidden" name="_csrf" value="${csrf()}">`; const to = c ? `/chat/${c.id}/messages` : '/chat'; %>
+<div class="page-head">
+  <div><h1><%= mine ? 'Tư vấn cùng Ti' : c.customer %></h1>
+    <p class="muted"><% if (c) { %><%- badge(L.CHAT_STATUS, status) %> <% } %><%= c && c.staff ? `${mine ? 'Người tư vấn' : 'Nhân viên'}: ${c.staff}` : mine ? 'Ti hỏi vài câu rồi tìm đúng nhân viên cho bạn.' : 'Chưa có nhân viên' %><%= c && c.topic ? ` · ${c.topic}` : '' %></p></div>
+  <% if (c && live && user.kind !== 'admin') { %><form method="post" action="/chat/<%= c.id %>/close"><%- C %><button class="btn btn-secondary btn-sm" data-confirm="Kết thúc cuộc trò chuyện này?">Kết thúc</button></form><% } else if (!mine) { %><a class="btn btn-secondary btn-sm" href="/chat">Tất cả cuộc trò chuyện</a><% } %>
+</div>
+<div class="<%= user.kind === 'admin' ? 'split' : 'chat-only' %>">
+  <section class="card chat">
+    <div class="chat-log" role="log" aria-label="Tin nhắn" tabindex="0" <%- c && live ? 'data-chat' : '' %> data-state="<%= status %>-<%= c?.staff_id || '' %>-<%= c?.contact ? 1 : '' %>">
+      <% for (const m of messages) { %>
+        <div class="msg <%= m.user_id === user.id ? 'mine' : '' %>">
+          <header><% if (!m.user_id) { %><img src="/static/img/mascot/ti-06.webp" width="22" height="22" alt=""><% } %><strong><%= !m.user_id ? 'Ti' : m.user_id === user.id ? 'Bạn' : m.full_name || m.code %></strong><% if (m.created_at) { %><span><%= fmt.dateTime(m.created_at) %></span><% } %></header>
+          <div class="chat-body"><%= m.body %></div>
+        </div>
+      <% } %>
+      <% if (status === 'BOT' && messages.at(-1).user_id) { %><p class="small muted">Ti đang trả lời…</p><% } %>
+      <% if (mine && status === 'BOT' && messages.at(-1).body === askTopic) { %><form method="post" action="<%= to %>" class="row"><%- C %><% for (const s of L.SERVICE_TYPES) { %><button class="btn btn-secondary btn-sm" name="body" value="<%= s %>"><%= s %></button><% } %></form><% } %>
+    </div>
+    <% if (mine && status === 'WAITING' && !c.contact) { %>
+    <form method="post" action="/chat/<%= c.id %>/contact" class="chat-form"><%- C %>
+      <%- include('../partials/field', { name: 'contact', label: 'Số điện thoại hoặc email để gọi lại', value: user.phone || user.email, required: true, attrs: 'maxlength="120"' }) %>
+      <button class="btn btn-accent">Để lại liên hệ</button>
+    </form>
+    <% } else if (live && user.kind !== 'admin') { %>
+    <form method="post" action="<%= to %>" class="chat-form"><%- C %>
+      <label class="sr-only" for="f_body">Tin nhắn</label>
+      <textarea class="textarea" id="f_body" name="body" rows="2" maxlength="2000" required placeholder="Nhập tin nhắn…"></textarea>
+      <button class="btn btn-primary"><%- icon('message') %>Gửi</button>
+    </form>
+    <% } %>
+    <% if (mine) { %><p class="small muted" style="margin:0">Ti là trợ lý tự động. Nhân viên được giao và quản trị viên M&amp;T xem được cuộc trò chuyện này. <a href="/chinh-sach-bao-mat">Chính sách bảo mật</a></p><% } %>
+  </section>
+  <% if (user.kind === 'admin') { %>
+  <aside class="card">
+    <h2>Người phụ trách</h2>
+    <p><%= c.staff ? `${c.staff} (${c.staff_code})` : 'Chưa có nhân viên' %></p>
+    <% if (live) { %>
+    <form method="post" action="/chat/<%= c.id %>/staff"><%- C %>
+      <div class="field"><label for="f_staff"><%= c.staff ? 'Thay bằng' : 'Giao cho' %></label>
+        <select class="select" id="f_staff" name="staff">
+          <% for (const s of staffList) { if (s.id !== c.staff_id) { %><option value="<%= s.id %>"><%= s.full_name %><%= s.fit ? ' · đúng mảng' : '' %><%= s.availability === 'BUSY' ? ' · đang bận' : '' %> · <%= s.load %> khách</option><% } } %>
+          <% if (c.staff_id) { %><option value="">Chưa có người thay, xin liên hệ khách</option><% } %>
+        </select></div>
+      <%- include('../partials/field', { name: 'reason', label: 'Lý do', required: true, hint: 'Nhân viên bị đưa ra sẽ thấy lý do này, khách thì không.' }) %>
+      <button class="btn <%= c.staff ? 'btn-danger' : 'btn-primary' %> btn-block" <%- c.staff ? 'data-confirm="Đưa nhân viên này ra khỏi cuộc trò chuyện?"' : '' %>><%= c.staff ? 'Đưa ra và thay người' : 'Giao khách' %></button>
+    </form>
+    <% } %>
+  </aside>
+  <% } %>
+</div>
+<% if (older.length) { %><details class="disclose" style="margin-top: var(--sp-4)"><summary>Cuộc trò chuyện trước (<%= older.length %>)</summary><ul class="timeline"><% for (const o of older) { %><li><a href="/chat/<%= o.id %>"><%= o.topic || 'Trò chuyện với Ti' %></a><time><%= fmt.dateTime(o.updated_at) %></time></li><% } %></ul></details><% } %>
+<%- include('../partials/app-end') %>

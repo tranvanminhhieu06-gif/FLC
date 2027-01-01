@@ -141,7 +141,7 @@ Giới hạn gói free: dịch vụ ngủ sau 15 phút không có truy cập (l�
 
 1. Tạo gói: `git archive --format=zip -o mtgeco-cpanel.zip HEAD cpanel.js package.json package-lock.json src views public scripts/bootstrap-admin.js scripts/create-user.js`, rồi giải nén vào thư mục `mtgeco-app` trong thư mục home (không đặt trong `public_html`).
 2. Tạo ứng dụng: Node.js 24, mode Production, application root `mtgeco-app`, startup file `cpanel.js`.
-3. Biến môi trường: `SESSION_SECRET`, `MTGECO_ADMIN_EMAIL`, `MTGECO_ADMIN_PASSWORD`, `MTGECO_DB=/home/<user>/mtgeco-data/mtgeco.db`, `MTGECO_STORAGE=/home/<user>/mtgeco-data/storage`. Tài khoản nhận tiền hiện cho khách: `MTGECO_BANK` (mã ngân hàng, ví dụ `VCB`, danh sách trong `src/lib/bank.js`), `MTGECO_BANK_ACCOUNT`, `MTGECO_BANK_HOLDER`. Nút đăng nhập Google cho khách (thiếu thì nút không hiện): `MTGECO_GOOGLE_ID`, `MTGECO_GOOGLE_SECRET`. Để dữ liệu ngoài `mtgeco-app` thì cập nhật code không ghi đè.
+3. Biến môi trường: `SESSION_SECRET`, `MTGECO_ADMIN_EMAIL`, `MTGECO_ADMIN_PASSWORD`, `MTGECO_DB=/home/<user>/mtgeco-data/mtgeco.db`, `MTGECO_STORAGE=/home/<user>/mtgeco-data/storage`. Tài khoản nhận tiền hiện cho khách: `MTGECO_BANK` (mã ngân hàng, ví dụ `VCB`, danh sách trong `src/lib/bank.js`), `MTGECO_BANK_ACCOUNT`, `MTGECO_BANK_HOLDER`. Nút đăng nhập Google cho khách (thiếu thì nút không hiện): `MTGECO_GOOGLE_ID`, `MTGECO_GOOGLE_SECRET`. Để dữ liệu ngoài `mtgeco-app` thì cập nhật code không ghi đè. AI phân việc và Ti (tùy chọn): `MTGECO_AI_KEY` lấy ở platform.claude.com; không có thì web dùng quy tắc từ khóa.
 4. Bấm **Run NPM Install**, rồi **Restart**. Tên miền phải có HTTPS, nếu không sẽ không đăng nhập được (cookie `secure`).
 
 ### Sao lưu và mật khẩu

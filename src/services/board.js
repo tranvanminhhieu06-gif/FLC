@@ -1,12 +1,14 @@
 'use strict';
 // Trang chủ Freelancer: bảng tin Order khách đã đăng + bảng xếp hạng thành viên theo số dự án hoàn thành
 const db = require('../db');
+const routing = require('./routing');
 const { parse } = require('../lib/crafts');
 const { ROLES } = require('../lib/labels');
 
 /*
  * Nhóm trạng thái hiển thị trên bảng tin. Bản nháp, Order bị từ chối hoặc hủy không hiện.
- * Chỉ hiện thông tin chung của yêu cầu — không có khách hàng, liên hệ, hóa đơn hay mô tả chi tiết.
+ * Yêu cầu mới: người được sắp xếp (services/routing.js) thấy tên khách và nội dung yêu cầu. Đã triển khai: chỉ người tham gia.
+ * Không bao giờ có số điện thoại, email hay hóa đơn.
  */
 const GROUPS = {
   open:    { label: 'Mới đăng & chuẩn bị', statuses: ['PENDING_INTAKE', 'CONSULTING', 'QUOTED', 'CONTRACT_SIGNED', 'AWAITING_DEPOSIT', 'DEPOSITED', 'MATCHING', 'PENDING_MATCH_APPROVAL'] },
@@ -16,29 +18,32 @@ const GROUPS = {
 const DONE = GROUPS.done.statuses;
 const inList = (list) => `(${list.map((s) => `'${s}'`).join(',')})`; // hằng số nội bộ, không phải dữ liệu người dùng
 
-/** Số Order trong từng nhóm */
-function groupCounts() {
-  const rows = db.all(`SELECT status, COUNT(*) AS n FROM orders WHERE status IN ${inList(Object.values(GROUPS).flatMap((g) => g.statuses))} GROUP BY status`);
-  return Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, rows.filter((r) => g.statuses.includes(r.status)).reduce((s, r) => s + r.n, 0)]));
-}
-
-/** Order khách đã đăng trong một nhóm, mới nhất trước. `mine` = người xem đang tham gia / được mời. */
-function postedOrders({ group = 'open', service = null, viewerId, limit = 30 }) {
+/**
+ * Order người xem được thấy trong một nhóm, mới nhất trước. `mine` = đang tham gia / được mời.
+ * shortcut: lọc quyền xem trong bộ nhớ, chuyển vào SQL khi có vài nghìn Order đang mở.
+ */
+function postedOrders({ group = 'open', service = null, viewer, limit = 30 }) {
   const g = GROUPS[group] || GROUPS.open;
   return db.all(
-    `SELECT o.id, o.code, o.title, o.service_type, o.budget, o.deadline, o.status, o.submitted_at,
+    `SELECT o.id, o.code, o.title, o.service_type, o.budget, o.billing, o.deadline, o.status, o.submitted_at, o.description, o.goals, o.deliverables,
+            o.match_crafts, o.match_pm, o.match_note, COALESCE(NULLIF(c.company, ''), NULLIF(u.full_name, ''), u.code) AS customer,
             (SELECT COUNT(DISTINCT a.user_id) FROM order_assignments a
               WHERE a.order_id = o.id AND a.status IN ('ACCEPTED', 'LOCKED'))                         AS members,
             EXISTS (SELECT 1 FROM order_assignments a
                      WHERE a.order_id = o.id AND a.user_id = ? AND a.status IN ('INVITED', 'ACCEPTED', 'LOCKED')) AS mine
-       FROM orders o
+       FROM orders o JOIN users u ON u.id = o.customer_id LEFT JOIN customer_profiles c ON c.user_id = u.id
       WHERE o.status IN ${inList(g.statuses)}
-        AND (? IS NULL OR o.service_type = ?)
-      ORDER BY o.submitted_at DESC, o.id DESC
-      LIMIT ?`,
-    viewerId, service, service, limit,
-  );
+      ORDER BY o.submitted_at DESC, o.id DESC`,
+    viewer.id,
+  )
+    .filter((o) => o.mine || (g === GROUPS.open && routing.sees(viewer, o)))
+    .map((o) => ({ ...o, crafts: routing.craftsOf(o) }))
+    .filter((o) => !service || o.service_type === service || o.crafts.includes(service))
+    .slice(0, limit);
 }
+
+/** Số Order người xem được thấy trong từng nhóm */
+const groupCounts = (viewer) => Object.fromEntries(Object.keys(GROUPS).map((group) => [group, postedOrders({ group, viewer, limit: Infinity }).length]));
 
 /*
  * Xếp hạng: số Order đã hoàn tất/đóng mà thành viên có phân công đã khóa (mọi vai trò, mỗi Order đếm một lần).

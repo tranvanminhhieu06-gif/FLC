@@ -26,10 +26,16 @@ function create(input, ip) {
   const recent = (hits.get(ip) || []).filter((t) => now - t < WINDOW);
   if (recent.length >= LIMIT) fail('Bạn đã gửi nhiều yêu cầu. Vui lòng thử lại sau hoặc gọi hotline.');
   hits.set(ip, [...recent, now]);
-  const { lastInsertRowid } = db.run('INSERT INTO briefs (service, budget, contact, name, note) VALUES (?, ?, ?, ?, ?)', input.service, input.budget, contact, name, note);
-  audit(null, 'brief.consent', 'brief', Number(lastInsertRowid), { after: { privacy: LEGAL_DATE } });
-  notifyRole('SALES', `Yêu cầu tư vấn mới: ${input.service}`, '/fl/opportunities');
-  notifyAdmins(`Yêu cầu tư vấn mới: ${input.service}`, '/admin');
+  const id = add({ service: input.service, budget: input.budget, contact, name, note });
+  audit(null, 'brief.consent', 'brief', id, { after: { privacy: LEGAL_DATE } });
+}
+
+/** Thêm một khách cần gọi lại vào danh sách của Sales (dữ liệu đã kiểm tra) */
+function add({ service, budget, contact, name, note }) {
+  const { lastInsertRowid } = db.run('INSERT INTO briefs (service, budget, contact, name, note) VALUES (?, ?, ?, ?, ?)', service, budget, contact, name, note);
+  notifyRole('SALES', `Yêu cầu tư vấn mới: ${service}`, '/fl/opportunities');
+  notifyAdmins(`Yêu cầu tư vấn mới: ${service}`, '/admin');
+  return Number(lastInsertRowid);
 }
 
 // Cũ nhất lên đầu: yêu cầu chờ lâu nhất phải được gọi trước
@@ -79,4 +85,4 @@ function schedule() {
   setInterval(tick, 5 * 60 * 1000).unref();
 }
 
-module.exports = { SERVICES, BUDGETS, CONTACT, create, open, forSales, take, done, warnLate, schedule };
+module.exports = { SERVICES, BUDGETS, CONTACT, create, add, open, forSales, take, done, warnLate, schedule };

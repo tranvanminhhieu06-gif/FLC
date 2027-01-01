@@ -115,10 +115,12 @@ router.post('/forgot', (req, res) => {
   res.render('public/forgot', { title: 'Quên mật khẩu · mtgeco', sent: true });
 });
 
-router.get('/account/password', requireLogin, (req, res) => res.render('account-password', { title: 'Đổi mật khẩu' }));
+const PASSWORD_AT = { admin: '/admin/security', freelancer: '/fl/profile', customer: '/customer/profile' };
+router.get('/account/password', requireLogin, (req, res) => (req.user.must_change_password
+  ? res.render('account-password', { title: 'Đặt mật khẩu mới' }) : res.redirect(`${PASSWORD_AT[req.user.kind]}#mat-khau`)));
 router.post('/account/password', requireLogin, act((req) => {
   accounts.changePassword(req.user.id, req.body.current, req.body.password, req.body.password2);
-  return home(db.get('SELECT * FROM users WHERE id = ?', req.user.id));
+  return req.user.must_change_password ? home(db.get('SELECT * FROM users WHERE id = ?', req.user.id)) : PASSWORD_AT[req.user.kind];
 }, 'Đã đổi mật khẩu'));
 
 router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/')));

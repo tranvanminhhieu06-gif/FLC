@@ -105,6 +105,9 @@ CREATE TABLE IF NOT EXISTS orders (
   deadline                 TEXT,
   billing                  TEXT NOT NULL DEFAULT 'once' CHECK (billing IN ('once', 'monthly')), -- dịch vụ một lần hay theo tháng
   preferred_id             INTEGER REFERENCES users(id), -- thành viên khách muốn chọn riêng
+  match_crafts             TEXT,                -- chức vụ được sắp xếp (services/routing.js); NULL = Order cũ, chưa xếp
+  match_pm                 INTEGER,             -- 1: PM cũng được thấy yêu cầu
+  match_note               TEXT,                -- vì sao xếp như vậy
   contact_info             TEXT,
   invoice_info             TEXT,               -- chỉ Admin xem
   status                   TEXT NOT NULL DEFAULT 'DRAFT',
@@ -229,6 +232,29 @@ CREATE TABLE IF NOT EXISTS deliverables (
   reviewed_at      TEXT,
   created_at       TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Chat tư vấn: Ti hỏi khách (BOT) → có nhân viên (OPEN) hoặc chưa tìm được, chờ gọi lại (WAITING) → CLOSED
+CREATE TABLE IF NOT EXISTS chats (
+  id          INTEGER PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES users(id),
+  staff_id    INTEGER REFERENCES users(id),
+  topic       TEXT,                          -- loại dịch vụ
+  status      TEXT NOT NULL DEFAULT 'BOT' CHECK (status IN ('BOT', 'WAITING', 'OPEN', 'CLOSED')),
+  contact     TEXT,                          -- liên hệ khách để lại khi chưa có nhân viên
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_chats_customer ON chats(customer_id);
+CREATE INDEX IF NOT EXISTS idx_chats_staff ON chats(staff_id, status);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id         INTEGER PRIMARY KEY,
+  chat_id    INTEGER NOT NULL REFERENCES chats(id),
+  user_id    INTEGER REFERENCES users(id),   -- NULL = Ti
+  body       TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_chat_messages ON chat_messages(chat_id, id);
 
 -- Khách chấm sao từng người trong đội sau khi nghiệm thu
 CREATE TABLE IF NOT EXISTS member_ratings (

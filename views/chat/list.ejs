@@ -1,0 +1,17 @@
+<%- include('../partials/app-start') %>
+<div class="page-head"><div><h1>Tin nhắn khách hàng</h1><p class="muted"><%= user.kind === 'admin' ? 'Mọi cuộc trò chuyện giữa khách và nhân viên. Mở ra để xem hoặc thay người.' : 'Những khách bạn đang được giao tư vấn.' %></p></div></div>
+<section class="card flush">
+  <% if (!list.length) { %><div class="empty"><%- icon('message') %><p>Chưa có cuộc trò chuyện nào.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Khách</th><th>Mảng</th><th>Nhân viên</th><th>Trạng thái</th><th>Tin mới nhất</th><th>Cập nhật</th></tr></thead>
+    <tbody><% for (const c of list) { %><tr>
+      <td><a href="/chat/<%= c.id %>"><strong><%= c.customer %></strong></a></td>
+      <td><%= c.topic || 'Ti đang hỏi' %></td>
+      <td><%= c.staff || '—' %></td>
+      <td><%- badge(L.CHAT_STATUS, c.status) %></td>
+      <td class="wrap small muted"><%= c.last.length > 90 ? c.last.slice(0, 90) + '…' : c.last %></td>
+      <td class="nowrap muted"><%= fmt.dateTime(c.updated_at) %></td>
+    </tr><% } %></tbody>
+  </table></div><% } %>
+</section>
+<%- include('../partials/app-end') %>

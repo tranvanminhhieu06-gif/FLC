@@ -37,19 +37,19 @@ router.get('/chuc-vu/:slug', requireActive, (req, res) => {
   res.render('freelancer/craft', {
     title: craft.name, craft, crafts: req.user.crafts.map((name) => ({ name, ...crafts.CRAFTS[name] })),
     todo: mine.todo.filter((t) => t.service === craft.name), waiting: mine.waiting.filter((o) => o.service_type === craft.name),
-    open: board.postedOrders({ group: 'open', service: craft.name, viewerId: req.user.id }), board: board.achievements(req.user.id, craft.name),
+    open: board.postedOrders({ group: 'open', service: craft.name, viewer: req.user }), board: board.achievements(req.user.id, craft.name),
   });
 });
 
-/** Trang chủ: Order khách đã đăng + bảng xếp hạng thành viên theo số dự án hoàn thành */
+/** Trang chủ: khách đang có yêu cầu hợp với người xem + bảng xếp hạng thành viên theo số dự án hoàn thành */
 router.get('/home', requireActive, (req, res) => {
   const group = board.GROUPS[req.query.group] ? req.query.group : 'open';
   const service = SERVICE_TYPES.includes(req.query.service) ? req.query.service : null;
   // Chỉ gắn liên kết tới trang Order khi người xem có quyền mở (tham gia, được mời hoặc nhận được)
-  const orders = board.postedOrders({ group, service, viewerId: req.user.id })
+  const orders = board.postedOrders({ group, service, viewer: req.user })
     .map((o) => ({ ...o, canOpen: access.forOrder(req.user, o.id).any }));
   res.render('freelancer/home', {
-    title: 'Trang chủ', group, service, orders, counts: board.groupCounts(), groups: board.GROUPS,
+    title: 'Trang chủ', group, service, orders, counts: board.groupCounts(req.user), groups: board.GROUPS,
     services: SERVICE_TYPES, ranking: board.leaderboard(req.user.id),
   });
 });

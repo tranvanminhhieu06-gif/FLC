@@ -531,9 +531,6 @@ details.disclose[open] summary { margin-bottom: var(--sp-3); }
   background: linear-gradient(180deg, rgb(255 255 255 / .22), rgb(255 255 255 / 0) 60%), var(--c-brand-700);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 3px 8px -3px rgb(4 120 87 / .6);
   display: grid; place-items: center; font-size: 15px; font-weight: 800; flex: none; }
-.hero { padding: var(--sp-16) 0 var(--sp-12); }
-.hero h1 { font-size: clamp(2.25rem, 5vw, var(--fs-3xl)); font-weight: 800; letter-spacing: -.035em; max-width: 16ch; line-height: 1.06; }
-.hero .lead { font-size: var(--fs-lg); color: var(--c-text-muted); max-width: 54ch; margin-bottom: var(--sp-6); }
 .section { padding-block: var(--sp-12); } /* không đụng lề ngang của .container dùng chung thẻ */
 .legal { max-width: 46rem; }
 .legal h2 { margin-top: var(--sp-6); font-size: var(--fs-lg); }
@@ -771,7 +768,6 @@ body:has(.app.nav-open) .ti { display: none; }
 }
 
 /* Hero trang chủ: Ti cỡ lớn + lấp lánh */
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-8); align-items: center; }
 .hero-mascot { position: relative; width: clamp(200px, 26vw, 300px); aspect-ratio: 1; padding: 0; border: 0;
   background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .hero-mascot::before { content: ""; position: absolute; inset: 8% 6% 14%; border-radius: 50%;
@@ -799,10 +795,6 @@ body:has(.app.nav-open) .ti { display: none; }
   60% { opacity: 1; }
   100% { opacity: 1; transform: none; }
 }
-@media (max-width: 760px) {
-  .hero-grid { grid-template-columns: 1fr; gap: var(--sp-4); }
-  .hero-mascot { order: -1; width: 180px; justify-self: center; }
-}
 @media (max-width: 600px) {
   :root { --ti-size: 84px; }
   .ti { right: var(--sp-3); bottom: var(--sp-3); }
@@ -822,18 +814,6 @@ body:has(.app.nav-open) .ti { display: none; }
 
 /* ---------- Trang chủ: các khối mở rộng ---------- */
 #services, #guarantees, #workflow, #quick-order { scroll-margin-top: 96px; }
-.hero-side { width: clamp(270px, 30vw, 340px); display: flex; flex-direction: column; align-items: center; }
-.hero-side .hero-mascot { width: 110px; margin-bottom: -12px; }
-.hero-members { width: 100%; padding: var(--sp-4); position: relative; z-index: 1; }
-.hero-members h2 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
-.hero-members ol { list-style: none; margin: 0 0 var(--sp-2); padding: 0; font-size: var(--fs-sm); }
-.hero-members li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; padding: 7px 0; border-top: 1px solid var(--c-border); }
-.hero-members li:first-child { border-top: 0; }
-@media (max-width: 760px) { .hero-side { width: 100%; max-width: 420px; justify-self: center; } }
-.hero-sla { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); list-style: none; margin: var(--sp-4) 0 0;
-  padding: var(--sp-4) 0 0; border-top: 1px solid var(--c-border); font-size: var(--fs-sm); color: var(--c-text-muted); }
-.hero-sla li { display: flex; align-items: center; gap: var(--sp-2); }
-.hero-sla strong { color: var(--c-text); }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 .section-head > * , .section-head p { margin: 0; }
 .tabs button { padding: 7px var(--sp-4); border: 0; background: transparent; color: var(--c-text-muted); font: inherit; font-weight: 600;
@@ -842,12 +822,6 @@ body:has(.app.nav-open) .ti { display: none; }
 .service-card { display: flex; flex-direction: column; gap: var(--sp-2); color: var(--c-text); text-decoration: none; }
 .service-card[hidden] { display: none; }
 .service-card h3, .service-card p { margin: 0; }
-.service-time { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--c-accent-700); }
-.service-pick { margin-top: auto; padding-top: var(--sp-3); border-top: 1px solid var(--c-border); text-align: right;
-  font-size: var(--fs-xs); font-weight: 600; color: var(--c-link); }
-.flow-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--sp-4); list-style: none; margin: 0; padding: 0; counter-reset: flow; }
-.flow-steps li::before { counter-increment: flow; content: counter(flow); display: grid; place-items: center; width: 28px; height: 28px;
-  margin-bottom: var(--sp-2); border-radius: 50%; background: var(--c-primary); color: var(--c-on-primary); font-size: var(--fs-sm); font-weight: 700; }
 .table td.wrap { overflow-wrap: anywhere; min-width: 140px; }
 .order-form { max-width: 720px; }
 .pay-grid { display: flex; flex-wrap: wrap; gap: var(--sp-5); align-items: center; margin-bottom: var(--sp-3); }
@@ -867,14 +841,131 @@ body:has(.app.nav-open) .ti { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   html { scroll-behavior: smooth; }
-  .winter .hero-grid > div:first-child > * { animation: rise .8s var(--ease) both; }
-  .winter .hero-grid > div:first-child > :nth-child(2) { animation-delay: 90ms; }
-  .winter .hero-grid > div:first-child > :nth-child(n+3) { animation-delay: 180ms; }
-  .winter .hero-grid > div:first-child > :nth-child(n+5) { animation-delay: 270ms; }
-  .winter .hero-side { animation: rise .9s var(--ease) 200ms both; }
   .service-card, .role-choice .card { transition: transform .3s cubic-bezier(0, 0, .5, 1), box-shadow .3s cubic-bezier(0, 0, .5, 1); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .service-card:hover, .role-choice .card:hover { transform: scale(1.025); }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+
+/* ---------- Trang chủ ---------- */
+.home { overflow: clip; }
+.home .section { padding-block: clamp(64px, 9vw, 128px); }
+.home h2 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.12; }
+.home .section-head { flex-direction: column; align-items: center; text-align: center; gap: var(--sp-4); margin-bottom: clamp(32px, 4vw, 56px); }
+.home .section-head p { font-size: var(--fs-lg); }
+
+/* Mở đầu: một ý chữ thật lớn, Ti đứng giữa sân khấu sáng */
+.hero { padding: clamp(48px, 8vw, 112px) 0 clamp(32px, 5vw, 64px); text-align: center; }
+.hero h1 { font-size: clamp(2.5rem, 7.4vw, 5.75rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.08; margin: 0 auto var(--sp-6); max-width: 15ch; }
+.hero h1 span { display: block; text-wrap: balance; }
+.hero-accent { padding-bottom: .08em; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(100deg, #047857 5%, #0d9488 45%, #b45309 100%); }
+.hero .lead { font-size: clamp(1.0625rem, 1.6vw, 1.375rem); color: var(--c-text-muted); max-width: 46ch; margin: 0 auto var(--sp-8); text-wrap: pretty; }
+.hero .row { justify-content: center; gap: var(--sp-3); }
+.hero .btn { min-height: 52px; padding-inline: var(--sp-8); font-size: 1.0625rem; }
+.hero-more { margin: var(--sp-5) 0 0; }
+.hero .hero-mascot { display: block; width: clamp(190px, 26vw, 300px); margin: var(--sp-8) auto 0; }
+.hero .hero-mascot::before { inset: -18% -70% 0; background: radial-gradient(closest-side, rgb(16 185 129 / .30), rgb(245 158 11 / .12) 55%, transparent); }
+.hero-sla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 920px; margin: var(--sp-10) auto 0; padding: 0; list-style: none;
+  border-radius: var(--r-xl); background: var(--glass-bg-strong); box-shadow: var(--sheet-shadow); color: var(--c-text-muted); }
+.hero-sla li { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-6) var(--sp-4); }
+.hero-sla li + li { border-left: 1px solid var(--c-border); }
+.hero-sla .icon { width: 28px; height: 28px; color: var(--c-link); }
+.hero-sla strong { color: var(--c-text); }
+
+.people { padding-bottom: 0 !important; }
+.people-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--sp-5); margin: 0; padding: 0; list-style: none; }
+.people-list li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--sp-4); align-items: center;
+  padding: var(--sp-5); border-radius: var(--r-xl); background: var(--c-surface); box-shadow: var(--sheet-shadow); }
+
+/* Gói dịch vụ: ba mảng màu, thời gian làm chính là hình */
+.bento { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+.bento > :first-child, .bento:has(> [hidden]) > a { grid-column: 1 / -1; }
+.bento .service-card { min-height: 340px; padding: clamp(28px, 4vw, 52px); gap: var(--sp-3); border-radius: 32px; color: #fff;
+  background: linear-gradient(150deg, #065f46, #022c22 75%); }
+.bento .service-card:nth-child(2) { background: linear-gradient(150deg, #2c2c31, #101012 75%); }
+.bento .service-card:nth-child(3) { color: #231603; background: linear-gradient(150deg, #fcd34d, #f59e0b 80%); }
+.bento .service-card:hover { color: #fff; }
+.bento .service-card:nth-child(3):hover { color: #231603; }
+.service-card[hidden] { display: none; }
+.service-card h3, .service-card p { margin: 0; }
+.service-card h3 { font-size: clamp(1.375rem, 2.4vw, 2rem); letter-spacing: -.025em; }
+.service-card p { max-width: 44ch; font-size: var(--fs-lg); color: inherit; opacity: .86; }
+.service-time { margin-bottom: auto; padding-bottom: var(--sp-8); font-size: clamp(3rem, 6.5vw, 5.5rem); font-weight: 800; letter-spacing: -.05em; line-height: 1; white-space: nowrap; }
+.service-pick { align-self: flex-start; margin-top: var(--sp-4); padding: var(--sp-2) var(--sp-5); border-radius: var(--r-pill); background: rgb(255 255 255 / .16); font-weight: 600; }
+.bento .service-card:nth-child(3) .service-pick { background: rgb(35 22 3 / .12); }
+
+/* Dải tối: ba cam kết */
+#guarantees { background: #0b0f0e; color: #f5f5f7; }
+#guarantees h2 { max-width: 20ch; margin: 0 auto clamp(40px, 5vw, 72px); text-align: center; }
+#guarantees .grouped-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--sp-10); max-width: none; padding: 0; }
+#guarantees .grouped-row { display: block; padding: 0; }
+#guarantees .grouped-row::before { content: none; }
+#guarantees .icon-box { display: grid; place-items: center; width: 60px; height: 60px; margin: 0 0 var(--sp-5); border-radius: 18px; color: #022c22; background: linear-gradient(150deg, #6ee7b7, #10b981); }
+#guarantees .icon-box .icon { width: 30px; height: 30px; }
+#guarantees h3 { font-size: 1.5rem; letter-spacing: -.02em; margin-bottom: var(--sp-3); }
+#guarantees p { font-size: 1.0625rem; color: #a1a1aa; }
+
+/* Quy trình: bốn mốc trên một đường */
+#workflow .section-head .small { font-size: var(--fs-md); }
+.flow-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-6); list-style: none; margin: 0; padding: 0; counter-reset: flow; text-align: center; }
+.flow-steps li { position: relative; }
+.flow-steps li + li::after { content: ""; position: absolute; top: 32px; right: calc(50% + 44px); width: calc(100% + var(--sp-6) - 88px); height: 2px; background: var(--c-border); }
+.flow-steps li::before { counter-increment: flow; content: counter(flow); display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto var(--sp-5);
+  border-radius: 50%; color: var(--c-on-primary); font-size: 1.5rem; font-weight: 800; background: linear-gradient(160deg, #059669, #065f46); box-shadow: 0 14px 28px -12px rgb(4 120 87 / .8); }
+
+.home #quick-order .card { max-width: 900px; margin: 0 auto; padding: clamp(24px, 5vw, 64px); border-radius: 36px; box-shadow: 0 40px 80px -40px rgb(0 0 0 / .25); }
+.home #quick-order h2 { font-size: clamp(1.625rem, 3vw, 2.5rem); }
+.home .brief-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+.home .brief-form .btn { grid-column: 1 / -1; min-height: 54px; font-size: 1.0625rem; }
+.home .login-remember { margin: var(--sp-2) 0; }
+
+.join { padding-top: 0 !important; }
+.join .card { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(28px, 4vw, 52px); border-radius: 32px; }
+.join h3 { font-size: clamp(1.5rem, 2.6vw, 2.25rem); letter-spacing: -.025em; }
+.join .btn { margin-top: auto; min-height: 50px; padding-inline: var(--sp-8); }
+.join .card:first-child { color: #fff; background: linear-gradient(150deg, #047857, #064e3b 80%); }
+.join .card:first-child .muted { color: #d1fae5; }
+.join .card:first-child .btn { color: #064e3b; background: #fff; }
+
+@media (prefers-color-scheme: dark) {
+  .hero-accent { background-image: linear-gradient(100deg, #34d399 5%, #5eead4 45%, #fbbf24 100%); }
+  #guarantees { background: #111113; }
+}
+@media (forced-colors: active) { .hero-accent { color: CanvasText; background: none; } }
+@media (max-width: 760px) {
+  .hero .row .btn { width: 100%; }
+  .hero-sla { grid-template-columns: 1fr; }
+  .hero-sla li { flex-direction: row; text-align: left; padding: var(--sp-4); }
+  .hero-sla li + li { border-left: 0; border-top: 1px solid var(--c-border); }
+  .bento, .home .brief-form { grid-template-columns: minmax(0, 1fr); }
+  .bento .service-card { min-height: 0; }
+  .flow-steps { grid-template-columns: 1fr; gap: var(--sp-8); }
+  .flow-steps li + li::after { content: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .winter .hero > .container > * { animation: rise .9s var(--ease) both; }
+  .winter .hero > .container > :nth-child(2) { animation-delay: 90ms; }
+  .winter .hero > .container > :nth-child(n+3) { animation-delay: 180ms; }
+  .winter .hero > .container > :nth-child(n+5) { animation-delay: 300ms; }
+}
+@media (max-width: 600px) { .home .tabs { flex-wrap: wrap; justify-content: center; width: auto; border-radius: var(--r-lg); } }
+@media (max-width: 360px) { .site-header .container { padding-inline: var(--sp-2); gap: var(--sp-2); } .site-header .btn { padding-inline: var(--sp-3); } .site-header .logo { font-size: 1rem; } }
+
+/* ---------- Chat tư vấn và chi tiết yêu cầu ---------- */
+.chat-only { max-width: 760px; }
+.chat { display: flex; flex-direction: column; gap: var(--sp-4); }
+.chat-log { max-height: 56vh; overflow-y: auto; overscroll-behavior: contain; }
+.chat-log .msg { max-width: 86%; width: fit-content; }
+.chat-log .msg.mine { margin-left: auto; }
+.chat-log .msg img { align-self: center; }
+.chat-body { white-space: pre-line; overflow-wrap: anywhere; }
+.chat-form { display: flex; gap: var(--sp-3); align-items: flex-end; }
+.chat-form .textarea { min-height: 52px; }
+.chat-form .field { flex: 1; margin: 0; }
+.chat-form .btn { flex: none; }
+.need { margin-top: var(--sp-3); font-size: var(--fs-sm); }
+.need summary { cursor: pointer; font-weight: 600; color: var(--c-link); padding: var(--sp-2) 0; }
+.need dt { font-weight: 600; margin-top: var(--sp-2); }
+.need dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; color: var(--c-text-muted); }

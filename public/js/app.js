@@ -195,6 +195,24 @@ if (orderTabs) {
   orderTabs.addEventListener('click', (e) => { if (e.target.dataset.tabBtn) show(e.target.dataset.tabBtn); });
 }
 
+// Chat: 4 giây hỏi lại máy chủ một lần khi trang đang mở. Đổi người phụ trách hoặc trạng thái thì tải lại cả trang
+const chatLog = document.querySelector('.chat-log');
+if (chatLog) chatLog.scrollTop = chatLog.scrollHeight;
+if (chatLog?.matches('[data-chat]')) {
+  setInterval(async () => {
+    if (document.hidden) return;
+    const res = await fetch(location.pathname).catch(() => null);
+    if (!res) return;
+    const next = new DOMParser().parseFromString(await res.text(), 'text/html').querySelector('.chat-log');
+    if (!next) { if (res.status < 500) location.reload(); return; } // hết phiên hoặc vừa bị đưa ra
+    const typing = document.querySelector('.chat-form textarea')?.value;
+    if (next.dataset.state !== chatLog.dataset.state && !typing) { location.reload(); return; }
+    if (next.innerHTML === chatLog.innerHTML) return;
+    chatLog.innerHTML = next.innerHTML;
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }, 4000);
+}
+
 // Khách vừa duyệt và đã trả đủ: tải file gốc luôn
 document.querySelector('[data-autodownload]')?.click();
 

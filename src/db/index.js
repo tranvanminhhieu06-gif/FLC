@@ -37,6 +37,9 @@ function migrate() {
   }
   if (!columns('orders').includes('billing')) steps.push(() => db.exec("ALTER TABLE orders ADD COLUMN billing TEXT NOT NULL DEFAULT 'once' CHECK (billing IN ('once', 'monthly'));"));
   if (!columns('orders').includes('preferred_id')) steps.push(() => db.exec('ALTER TABLE orders ADD COLUMN preferred_id INTEGER REFERENCES users(id);'));
+  if (!columns('orders').includes('match_crafts')) {
+    for (const c of ['match_crafts TEXT', 'match_pm INTEGER', 'match_note TEXT']) steps.push(() => db.exec(`ALTER TABLE orders ADD COLUMN ${c};`));
+  }
   if (!columns('freelancer_profiles').includes('hidden')) steps.push(() => db.exec('ALTER TABLE freelancer_profiles ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;'));
   if (!columns('deliverables').includes('link_url')) steps.push(() => db.exec('ALTER TABLE deliverables ADD COLUMN link_url TEXT;'));
   if (!columns('briefs').includes('taken_by')) {

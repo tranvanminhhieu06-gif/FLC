@@ -122,6 +122,12 @@ const DISPUTE_STATUS = {
   RESOLVED: { label: 'Đã giải quyết', tone: 'success' },
   REJECTED: { label: 'Bác bỏ', tone: 'neutral' },
 };
+const CHAT_STATUS = {
+  BOT: { label: 'Ti đang hỏi', tone: 'info' },
+  WAITING: { label: 'Chờ gọi lại', tone: 'warn' },
+  OPEN: { label: 'Đang tư vấn', tone: 'success' },
+  CLOSED: { label: 'Đã kết thúc', tone: 'neutral' },
+};
 const LEAD_STATUS = {
   NEW: { label: 'Mới', tone: 'info' },
   CONTACTED: { label: 'Đã liên hệ', tone: 'violet' },
@@ -153,7 +159,7 @@ const STANDARD_TERMS = `1. Phạm vi, giá trị và tiến độ theo báo giá
 6. Khiếu nại được gửi và xử lý trên trang Order.`;
 
 /** Ngày của bản Điều khoản sử dụng và Chính sách bảo mật; ghi vào nhật ký khi người dùng đồng ý. Đổi nội dung hai trang thì đổi ngày này. */
-const LEGAL_DATE = '31/12/2026';
+const LEGAL_DATE = '01/01/2027';
 
 const BILLING = { once: 'Một lần', monthly: 'Hàng tháng' };
 
@@ -161,6 +167,6 @@ module.exports = {
   STANDARD_TERMS, LEGAL_DATE, BILLING,
   ORDER_STATUS, STEPS, ROLES, FREELANCER_ROLES, ACCOUNT_STATUS, ASSIGNMENT_STATUS, COMMISSION_STATUS, PAYMENT_STATUS, PAYOUT_STATUS,
   ORDER_PAYMENT_STATE, HISTORY_ENTITY,
-  PAYMENT_KIND, DELIVERABLE_KIND, REVIEW_STATUS, TASK_STATUS, DISPUTE_KIND, DISPUTE_STATUS, LEAD_STATUS,
+  PAYMENT_KIND, DELIVERABLE_KIND, REVIEW_STATUS, TASK_STATUS, DISPUTE_KIND, DISPUTE_STATUS, LEAD_STATUS, CHAT_STATUS,
   SERVICE_TYPES, DEFAULT_RATES, DEFAULT_VAT_PCT, RATE_KEYS,
 };

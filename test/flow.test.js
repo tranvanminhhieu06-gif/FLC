@@ -348,10 +348,10 @@ test('lịch sử trạng thái: đánh dấu bước tự động, chỉ thêm 
 test('trang chủ: bảng tin không lộ Order nháp/hủy; xếp hạng đếm mỗi Order hoàn tất một lần', () => {
   const board = require('../src/services/board');
   const draft = newOrder();
-  const feed = Object.keys(board.GROUPS).flatMap((group) => board.postedOrders({ group, viewerId: prj.id, limit: 1000 }));
+  const feed = Object.keys(board.GROUPS).flatMap((group) => board.postedOrders({ group, viewer: { id: sales.id, roles: ['SALES'], crafts: [] }, limit: 1000 }));
   assert.ok(!feed.some((o) => o.id === draft), 'bản nháp không hiện');
   assert.ok(!feed.some((o) => ['CANCELLED', 'REJECTED', 'DRAFT'].includes(o.status)));
-  assert.ok(!feed.length || !('customer_id' in feed[0]) && !('description' in feed[0]), 'không trả thông tin khách / mô tả');
+  assert.ok(feed.length && !('contact_info' in feed[0]) && !('invoice_info' in feed[0]), 'không trả liên hệ, hóa đơn');
   const done = db.get(
     "SELECT COUNT(DISTINCT a.order_id) AS n FROM order_assignments a JOIN orders o ON o.id = a.order_id WHERE a.user_id = ? AND a.status = 'LOCKED' AND o.status IN ('COMPLETED','CLOSED')", prj.id,
   ).n;
@@ -999,4 +999,136 @@ test('gốc tên miền có robots.txt, sitemap.xml, favicon.ico; form liên h�
   const url = `http://127.0.0.1:${server.address().port}`;
   for (const p of ['/robots.txt', '/sitemap.xml', '/favicon.ico']) assert.equal((await fetch(url + p)).status, 200, p);
   assert.match(await (await fetch(url)).text(), /name="agree" value="1" required/);
+});
+
+/** Giả máy chủ AI: trả lần lượt các câu trả lời, giữ lại nội dung đã gửi đi */
+function fakeAI(t, answers) {
+  const real = globalThis.fetch, sent = [];
+  process.env.MTGECO_AI_KEY = 'khoa-thu';
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).includes('api.anthropic.com')) return real(url, init);
+    sent.push(JSON.parse(init.body));
+    const a = answers.shift();
+    return a ? Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(a) }] }) : Response.json({ error: { type: 'overloaded_error' } }, { status: 529 });
+  };
+  t.after(() => { globalThis.fetch = real; delete process.env.MTGECO_AI_KEY; });
+  return sent;
+}
+const WEB = 'Thiết kế website', ART = 'Thiết kế đồ họa & nhận diện', VIDEO = 'Sản xuất nội dung / video';
+const withCraft = (key, roles, craft) => { const u = fl(key, roles); db.run('UPDATE freelancer_profiles SET service_types = ? WHERE user_id = ?', craft, u.id); return { ...u, status: 'ACTIVE', roles, crafts: craft ? [craft] : [] }; };
+
+test('sắp xếp yêu cầu: đúng chức vụ mới thấy, AI bổ sung chức vụ, AI lỗi thì dùng từ khóa, không gửi liên hệ cho AI', async (t) => {
+  const board = require('../src/services/board'), routing = require('../src/services/routing');
+  const web = withCraft('rweb', ['PROJECT'], WEB), art = withCraft('rart', ['PROJECT'], ART), video = withCraft('rvideo', ['PROJECT'], VIDEO), pm = withCraft('rpm', ['PM'], '');
+  const seen = (viewer, id) => board.postedOrders({ viewer, limit: Infinity }).some((o) => o.id === id);
+  const make = (description) => orders.create(cus, { title: 'Yêu cầu', service_type: WEB, description }, false);
+  const order = (id) => db.get('SELECT * FROM orders WHERE id = ?', id);
+
+  const one = make('Làm trang giới thiệu'), two = make('Website và LOGO mới'); // chưa có khóa AI: theo từ khóa
+  for (const id of [one, two]) { db.run("UPDATE orders SET status = 'PENDING_INTAKE' WHERE id = ?", id); await routing.route(id); }
+  assert.deepEqual([web, art, video, pm].map((u) => seen(u, one)), [true, false, false, false]);
+  assert.deepEqual([web, art, video, pm].map((u) => seen(u, two)), [true, true, false, true]);
+  assert.ok(seen({ id: sales.id, roles: ['SALES'], crafts: [] }, one), 'Sales luôn thấy để tiếp nhận');
+  assert.ok(db.get("SELECT 1 FROM notifications WHERE user_id = ? AND title LIKE '%' || ?", art.id, order(two).code));
+  assert.ok(!db.get("SELECT 1 FROM notifications WHERE user_id = ? AND title LIKE '%' || ?", video.id, order(two).code));
+  db.run("UPDATE orders SET status = 'IN_PROGRESS' WHERE id = ?", two);
+  assert.equal(board.postedOrders({ group: 'running', viewer: art, limit: Infinity }).some((o) => o.id === two), false, 'đã triển khai thì chỉ người tham gia thấy');
+
+  const sent = fakeAI(t, [{ crafts: [VIDEO, 'bịa'], needs_pm: false, note: 'Cần phim giới thiệu' }]);
+  const three = make('Giới thiệu sinh động, gọi 0901 234 567 hoặc a@b.vn');
+  db.run("UPDATE orders SET status = 'PENDING_INTAKE' WHERE id = ?", three);
+  await routing.route(three);
+  assert.equal(order(three).match_crafts, `${WEB}, ${VIDEO}`);
+  assert.ok(seen(video, three) && !seen(art, three));
+  assert.doesNotMatch(JSON.stringify(sent[0].messages), /0901|a@b/);
+  await routing.route(three); // lượt này AI báo lỗi
+  assert.equal(order(three).match_crafts, WEB);
+});
+
+test('chat: Ti hỏi, tìm đúng người, không có ai thì xin liên hệ; Admin thay người thì người cũ mất quyền xem', async (t) => {
+  const chat = require('../src/services/chat');
+  const c = { id: accounts.registerCustomer({ email: 'chat@t.local', full_name: 'Khách Chat', password: PASS, password2: PASS }).id, kind: 'customer' };
+  const last = (id) => chat.messages(id).at(-1).body, chatOf = (id) => chat.forUser(admin, id);
+  db.run("UPDATE freelancer_profiles SET availability = 'AWAY'"); // các bài trước để lại nhiều người
+  const a = withCraft('chata', ['PROJECT'], WEB), b = withCraft('chatb', ['PROJECT'], WEB);
+
+  const id = chat.send(c, null, 'Chào bạn');
+  await chat.turn(id);
+  assert.equal(last(id), chat.ASK_TOPIC);
+  assert.equal(chat.send(c, null, WEB), id, 'vẫn là cuộc đang mở');
+  await chat.turn(id);
+  assert.deepEqual([chatOf(id).status, chatOf(id).staff_id, chatOf(id).topic], ['OPEN', a.id, WEB]);
+  assert.ok(chat.forUser(a, id) && !chat.forUser(b, id) && !chat.forUser({ id: cus, kind: 'customer' }, id));
+  chat.send(a, id, 'Chào anh/chị');
+  assert.throws(() => chat.send(admin, id, 'x'), /chỉ xem/);
+  assert.throws(() => chat.replace(adminId, id, b.id, ''), /lý do/);
+  assert.throws(() => chat.replace(adminId, id, a.id, 'x'), /đang phụ trách/);
+  chat.replace(adminId, id, b.id, 'Giải thích chưa rõ');
+  assert.ok(!chat.forUser(a, id) && chat.forUser(b, id));
+  assert.throws(() => chat.send(a, id, 'x'), /không còn ở trong/);
+  assert.ok(!chat.messages(id).some((m) => m.body.includes('chưa rõ')), 'khách không thấy lý do');
+  chat.replace(adminId, id, null, 'Chưa có người hợp');
+  assert.equal(chatOf(id).status, 'WAITING');
+  assert.throws(() => chat.leaveContact(c, id, 'abc'), /hợp lệ/);
+  chat.leaveContact(c, id, '0901 234 567');
+  assert.throws(() => chat.leaveContact(c, id, '0901 234 567'), /không cần/);
+  const brief = db.get('SELECT * FROM briefs ORDER BY id DESC LIMIT 1');
+  assert.deepEqual([brief.service, brief.contact, brief.name], [WEB, '0901 234 567', 'Khách Chat']);
+  chat.close(c, id);
+  assert.throws(() => chat.send(c, id, 'x'), /đã kết thúc/);
+
+  const sent = fakeAI(t, [{ ready: false, topic: 'Khác', reply: 'Video dài bao lâu?' }, { ready: true, topic: VIDEO, reply: '' }]);
+  const two = chat.send(c, null, 'Cần làm clip');
+  assert.notEqual(two, id);
+  await chat.turn(two);
+  assert.equal(last(two), 'Video dài bao lâu?');
+  chat.send(c, two, '30 giây');
+  const slow = chat.turn(two);
+  await slow;
+  assert.equal(chatOf(two).status, 'WAITING', 'không có ai làm video');
+  assert.match(last(two), /để lại số điện thoại/);
+  assert.equal(sent.length, 2);
+});
+
+test('trang chat, trang chủ nhân viên và hồ sơ mở được; đổi mật khẩu nằm trong hồ sơ', async (t) => {
+  const throttle = require('../src/lib/throttle');
+  for (const ip of ['127.0.0.1', '::ffff:127.0.0.1', '::1']) throttle.clear(`ip:${ip}`);
+  const server = require('../src/server').listen(0);
+  t.after(() => server.close());
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const csrfIn = (html) => html.match(/name="_csrf" value="([^"]+)"/)[1];
+  const login = async (identifier) => {
+    const page = await fetch(`${url}/login`), cookie = page.headers.get('set-cookie').split(';')[0];
+    const res = await fetch(`${url}/login`, { method: 'POST', redirect: 'manual', headers: { cookie }, body: new URLSearchParams({ _csrf: csrfIn(await page.text()), identifier, password: PASS }) });
+    const headers = { cookie: res.headers.get('set-cookie').split(';')[0] };
+    return {
+      get: (p) => fetch(url + p, { headers, redirect: 'manual' }),
+      post: async (p, from, body) => fetch(url + p, { method: 'POST', headers, redirect: 'manual', body: new URLSearchParams({ _csrf: csrfIn(await (await fetch(url + from, { headers })).text()), ...body }) }),
+    };
+  };
+  const c = await login('chat@t.local'), staff = await login('chatb@t.local'), boss = await login('a@t.local');
+  db.run("UPDATE chats SET status = 'CLOSED'");
+  assert.equal((await c.post('/chat', '/chat', { body: '<b>Cần làm website</b>' })).headers.get('location'), '/chat');
+  const { id, staff_id } = db.get('SELECT * FROM chats ORDER BY id DESC LIMIT 1');
+  const html = await (await c.get('/chat')).text();
+  assert.match(html, /&lt;b&gt;Cần làm website/);
+  assert.match(html, /data-state="OPEN-/);
+  const mine = db.get("SELECT id FROM users WHERE email = 'chatb@t.local'").id;
+  const other = staff_id === mine ? db.get("SELECT id FROM users WHERE email = 'chata@t.local'").id : mine;
+  assert.equal((await staff.get(`/chat/${id}`)).status, staff_id === mine ? 200 : 404);
+  assert.equal((await staff.post(`/chat/${id}/staff`, '/fl/profile', { staff: '', reason: 'x' })).status, 403, 'nhân viên không tự đổi người');
+  assert.match(await (await boss.get(`/chat/${id}`)).text(), /Đưa ra và thay người/);
+  await boss.post(`/chat/${id}/staff`, `/chat/${id}`, { staff: other, reason: 'Thử' });
+  assert.equal((await staff.get(`/chat/${id}`)).status, other === mine ? 200 : 404);
+  assert.equal((await staff.get('/fl/home')).status, 200);
+  assert.equal((await staff.get('/chat')).status, 200);
+  assert.equal((await boss.get('/chat')).status, 200);
+
+  for (const [who, page] of [[c, '/customer/profile'], [staff, '/fl/profile'], [boss, '/admin/security']]) {
+    assert.match(await (await who.get(page)).text(), /action="\/account\/password"/);
+    assert.equal((await who.get('/account/password')).headers.get('location'), `${page}#mat-khau`);
+  }
+  const moi = 'Moi@12345';
+  assert.equal((await c.post('/account/password', '/customer/profile', { current: PASS, password: moi, password2: moi })).headers.get('location'), '/customer/profile');
 });

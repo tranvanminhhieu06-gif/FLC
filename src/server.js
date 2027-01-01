@@ -56,6 +56,7 @@ app.use(require('./routes/files'));
 app.use('/customer', require('./routes/customer'));
 app.use('/fl', require('./routes/freelancer'));
 app.use('/orders', require('./routes/orders'));
+app.use('/chat', require('./routes/chat'));
 app.use('/admin', require('./routes/admin'));
 
 app.use((req, res) => res.status(404).render('error', { title: 'Không tìm thấy', message: 'Trang bạn tìm không tồn tại hoặc bạn không có quyền xem.' }));

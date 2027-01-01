@@ -1,22 +1,14 @@
 <%- include('../partials/public-start') %>
-<main id="main">
+<main id="main" class="home">
   <section class="hero">
-    <div class="container hero-grid">
-      <div>
-      <h1>Đăng một yêu cầu. Có cả một đội ngũ chịu trách nhiệm.</h1>
+    <div class="container">
+      <h1><span>Đăng một yêu cầu.</span> <span class="hero-accent">Có cả một đội ngũ chịu trách nhiệm.</span></h1>
       <p class="lead">mtgeco kết nối doanh nghiệp với freelancer đã được M&amp;T kiểm định hồ sơ. Mỗi Order có Sales tư vấn, Account theo sát, và sản phẩm được kiểm duyệt trước khi gửi đến bạn.</p>
       <div class="row">
         <a class="btn btn-accent" href="#quick-order"><%- icon('message') %>Gửi yêu cầu tư vấn</a>
         <a class="btn btn-secondary" href="/register/freelancer"><%- icon('briefcase') %>Tham gia làm Freelancer</a>
       </div>
-      <p class="small" style="margin: var(--sp-4) 0 0"><a href="#workflow">Xem quy trình 4 bước</a></p>
-      <ul class="hero-sla">
-        <li><%- icon('message') %><span>Phản hồi trong <strong>2 giờ làm việc</strong></span></li>
-        <li><%- icon('shield') %><span>Mọi khoản cọc đều được <strong>M&amp;T xác nhận</strong></span></li>
-        <li><%- icon('eye') %><span>Duyệt <strong>Demo</strong> trước khi trả đủ</span></li>
-      </ul>
-      </div>
-      <div class="hero-side">
+      <p class="hero-more"><a href="#workflow">Xem quy trình 4 bước</a></p>
       <button class="hero-mascot" type="button" data-mascot-hero aria-label="Ti — linh vật của mtgeco. Bấm để Ti nhảy">
         <span class="ti-spark s1" aria-hidden="true"></span>
         <span class="ti-spark s2" aria-hidden="true"></span>
@@ -25,19 +17,29 @@
         <span class="hero-mascot-motion"><img src="/static/img/mascot/ti-06-lg.webp" width="560" height="554" alt=""></span>
         <span class="ti-floor" aria-hidden="true"></span>
       </button>
-      <section class="card hero-members" aria-labelledby="hm-title">
-        <h2 id="hm-title"><%= members.some((m) => m.votes) ? 'Khách hàng đánh giá' : 'Thành viên của chúng tôi' %></h2>
-        <% if (!members.length) { %><p class="small muted">Danh sách thành viên sẽ sớm có mặt.</p><% } %>
-        <ol><% for (const m of members.slice(0, 3)) { %>
-          <li><%- include('../partials/avatar', { person: { full_name: m.name }, size: 34 }) %>
-            <span class="ach-name"><strong><%= m.name %></strong><span class="muted" title="<%= m.titles.join(', ') %>"><%= m.titles.join(', ') %></span><%- include('../partials/stars', { m }) %></span>
-            <% if (!user || user.kind === 'customer') { %><a class="btn btn-secondary btn-sm" href="/customer/orders/new?tv=<%= m.code %>" aria-label="Chọn <%= m.name %>">Chọn</a><% } %></li>
-        <% } %></ol>
-        <a class="small" href="/thanh-vien">Xem tất cả <%= members.length || '' %> thành viên</a>
-      </section>
-      </div>
+      <ul class="hero-sla">
+        <li><%- icon('message') %><span>Phản hồi trong <strong>2 giờ làm việc</strong></span></li>
+        <li><%- icon('shield') %><span>Mọi khoản cọc đều được <strong>M&amp;T xác nhận</strong></span></li>
+        <li><%- icon('eye') %><span>Duyệt <strong>Demo</strong> trước khi trả đủ</span></li>
+      </ul>
     </div>
   </section>
+
+  <% if (members.length) { %>
+  <section class="section people" aria-labelledby="hm-title">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="hm-title"><%= members.some((m) => m.votes) ? 'Khách hàng đánh giá' : 'Thành viên của chúng tôi' %></h2>
+        <a href="/thanh-vien">Xem tất cả <%= members.length %> thành viên</a>
+      </div>
+      <ol class="people-list"><% for (const m of members.slice(0, 3)) { %>
+        <li><%- include('../partials/avatar', { person: { full_name: m.name }, size: 56 }) %>
+          <span class="ach-name"><strong><%= m.name %></strong><span class="muted" title="<%= m.titles.join(', ') %>"><%= m.titles.join(', ') %></span><%- include('../partials/stars', { m }) %></span>
+          <% if (!user || user.kind === 'customer') { %><a class="btn btn-secondary btn-sm" href="/customer/orders/new?tv=<%= m.code %>" aria-label="Chọn <%= m.name %>">Chọn</a><% } %></li>
+      <% } %></ol>
+    </div>
+  </section>
+  <% } %>
 
   <section class="section" id="services">
     <div class="container">
@@ -53,7 +55,7 @@
           <button type="button" data-filter="media" aria-pressed="false">Content &amp; Video</button>
         </div>
       </div>
-      <div class="grid grid-3">
+      <div class="grid bento">
 <% for (const c of [
   ['dev', 0, '5–10 ngày', 'Landing Page & Website', 'Thiết kế chuẩn chuyển đổi, tối ưu SEO, có bản preview kiểm duyệt trước khi bàn giao.'],
   ['design', 1, '3–7 ngày', 'Bộ nhận diện & UI/UX App', 'Figma Design System hoàn chỉnh, prototype tương tác và bàn giao file thiết kế gốc.'],
@@ -73,7 +75,7 @@
   <section class="section" id="guarantees">
     <div class="container">
       <h2>Vì sao chọn mtgeco thay vì thuê tự do?</h2>
-      <ul class="card grouped-list">
+      <ul class="grouped-list">
         <li class="grouped-row">
           <div class="icon-box" aria-hidden="true"><%- icon('shield') %></div>
           <div>
@@ -101,7 +103,7 @@
 
   <section class="section" id="workflow">
     <div class="container">
-      <div class="card">
+      <div>
         <div class="section-head"><h2>Quy trình 4 bước từ yêu cầu đến nghiệm thu</h2><span class="small muted">Mỗi lần chuyển bước đều được lưu lịch sử</span></div>
         <ol class="flow-steps">
           <li><h3>Gửi yêu cầu</h3><p class="muted">Sales liên hệ trong 2 giờ làm việc để làm rõ phạm vi và báo giá.</p></li>
@@ -138,7 +140,7 @@
     </div>
   </section>
 
-  <section class="section">
+  <section class="section join">
     <div class="container grid grid-2">
       <div class="card">
         <h3>Dành cho khách hàng</h3>
