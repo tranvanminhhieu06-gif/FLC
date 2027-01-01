@@ -5,6 +5,7 @@ const ai = require('../lib/ai');
 const briefs = require('./briefs');
 const { clean, parse, guess } = require('../lib/crafts');
 const { SERVICE_TYPES } = require('../lib/labels');
+const { isOpen } = require('../lib/sla');
 const { fail, audit, notify } = require('./core');
 
 const HELLO = 'Chào bạn, mình là Ti, trợ lý tự động của mtgeco. Bạn đang cần làm gì hoặc đang vướng ở đâu?';
@@ -86,6 +87,8 @@ function connect(chatId, topic, staff, text) {
     ping(c.customer_id, `${c.staff} sẽ tư vấn cho bạn`, '/chat');
   });
 }
+/** Không hứa "ngay": nhân viên có giờ làm việc */
+const when = (name) => (isOpen() ? `${name} sẽ trả lời bạn tại đây. Nếu quá 30 phút, quản lý sẽ được báo.` : `Hiện đã ngoài giờ làm việc (08:30 – 21:00), ${name} sẽ trả lời bạn tại đây từ 08:30.`);
 const LEAVE = 'Bạn để lại số điện thoại hoặc email bên dưới, mtgeco sẽ sớm gọi lại cho bạn.';
 
 /** Lượt của Ti: hỏi tiếp hoặc tìm nhân viên */
@@ -102,7 +105,7 @@ async function turn(chatId) {
   const t = topic || 'Khác';
   const staff = candidates(t).find((u) => u.fit);
   connect(chatId, t, staff, staff
-    ? `Mình đã tìm được ${staff.full_name}, phụ trách ${t === 'Khác' ? 'tư vấn khách hàng' : t}. ${staff.full_name} sẽ trả lời bạn ngay tại đây.`
+    ? `Mình đã tìm được ${staff.full_name}, phụ trách ${t === 'Khác' ? 'tư vấn khách hàng' : t}. ${when(staff.full_name)}`
     : `Hiện mình chưa tìm thấy nhân viên phụ trách mảng ${t}. ${LEAVE}`);
 }
 const reply = (chatId) => { turn(chatId).catch((e) => console.error('Ti trả lời lỗi:', e)); };
@@ -129,7 +132,7 @@ function replace(adminId, id, staffId, reason) {
   if ((staff?.id || null) === c.staff_id) fail(staff ? 'Nhân viên này đang phụ trách cuộc trò chuyện' : 'Cuộc trò chuyện chưa có nhân viên');
   db.tx(() => {
     audit(adminId, 'chat.replace', 'chat', id, { before: { staff: c.staff_code }, after: { staff: staff?.code || null }, reason });
-    connect(id, c.topic || 'Khác', staff, staff ? `M&T đã mời ${staff.full_name} tiếp tục tư vấn cho bạn.` : `M&T đang tìm nhân viên phù hợp hơn cho bạn. ${LEAVE}`);
+    connect(id, c.topic || 'Khác', staff, staff ? `M&T đã mời ${staff.full_name} tiếp tục tư vấn cho bạn. ${when(staff.full_name)}` : `M&T đang tìm nhân viên phù hợp hơn cho bạn. ${LEAVE}`);
     if (c.staff_id) notify(c.staff_id, `M&T đã đưa bạn ra khỏi cuộc trò chuyện với ${c.customer}: ${reason}`, '/chat');
   });
 }

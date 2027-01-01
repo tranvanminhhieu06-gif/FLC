@@ -159,6 +159,8 @@
 </main>
 <footer class="site-footer">
   <div class="container">
+    <%# Google không có số nhà này; ghim ở đầu ngõ. Tìm theo địa chỉ đầy đủ thì Google chỉ sai sang Trung Văn %>
+    <iframe class="footer-map" src="https://www.google.com/maps?q=Ng%C3%B5+97+Kh%C6%B0%C6%A1ng+Trung%2C+Thanh+Xu%C3%A2n%2C+H%C3%A0+N%E1%BB%99i&amp;hl=vi&amp;z=17&amp;output=embed" title="Bản đồ: Số 4, ngách 25 ngõ 97 Khương Trung, Thanh Xuân, Hà Nội" loading="lazy"></iframe>
     <div class="footer-cols">
       <div>
         <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">M</span>mtgeco</a>
@@ -170,18 +172,18 @@
         <a href="#workflow">Quy trình 4 bước</a>
         <a href="#guarantees">Đặt cọc &amp; thanh toán</a>
         <a href="/register/freelancer">Hợp tác Referrer</a>
-        <a href="/dieu-khoan">Điều khoản sử dụng</a>
-        <a href="/chinh-sach-bao-mat">Chính sách bảo mật</a>
       </nav>
       <address><h3>Liên hệ</h3>
         <strong>Công ty TNHH Martech M&amp;T Group</strong>
-        <span>Lô 12 DV09 KĐT Tây Nam Linh Đàm, phường Hoàng Liệt, Hà Nội</span>
+        <span>Số 4, ngách 25 ngõ 97 Khương Trung, Thanh Xuân, Hà Nội</span>
         <span>Hotline: <a href="tel:0338725103">0338 725 103</a></span>
-        <a href="mailto:marketing@themeal.vn">marketing@themeal.vn</a>
         <span>Hỗ trợ: 08:30 – 21:00 hàng ngày</span>
       </address>
     </div>
-    <p class="small muted">© <%= new Date().getFullYear() %> Công ty TNHH Martech M&amp;T Group. Mọi quyền được bảo lưu.</p>
+    <div class="footer-end">
+      <p>© <%= new Date().getFullYear() %> Công ty TNHH Martech M&amp;T Group. Mọi quyền được bảo lưu.</p>
+      <nav aria-label="Pháp lý"><a href="/dieu-khoan">Điều khoản sử dụng</a><a href="/chinh-sach-bao-mat">Chính sách bảo mật</a></nav>
+    </div>
   </div>
 </footer>
 <%- include('../partials/public-end') %>

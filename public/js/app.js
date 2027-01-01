@@ -213,6 +213,54 @@ if (chatLog?.matches('[data-chat]')) {
   }, 4000);
 }
 
+// Thông báo đẩy: mời bật ở mọi trang (bấm "Để sau" thì 7 ngày nữa mới hỏi lại), trang Thông báo luôn có nút bật và tắt
+const pushBox = document.querySelector('[data-push]');
+if (pushBox) (async () => {
+  const LATER = 'mtgeco.push.later', SYNCED = 'mtgeco.push.user', page = location.pathname === '/notifications';
+  const [on, off, later] = ['on', 'off', 'later'].map((k) => pushBox.querySelector(`[data-push-${k}]`));
+  const show = (text, ...buttons) => {
+    pushBox.querySelector('[data-push-text]').textContent = text;
+    [on, off, later].forEach((b) => { b.hidden = !buttons.includes(b); });
+    pushBox.hidden = false;
+  };
+  const post = (path, endpoint) => fetch(path, { method: 'POST', body: new URLSearchParams({ _csrf: document.querySelector('[name=_csrf]').value, endpoint }) });
+  const asked = Date.now() - Number(localStorage.getItem(LATER) || 0) < 7 * 24 * 3600 * 1000;
+  later.addEventListener('click', () => { localStorage.setItem(LATER, Date.now()); pushBox.hidden = true; });
+
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) {
+    // iPhone chỉ cho đẩy khi đã thêm web ra màn hình chính
+    if (navigator.standalone === false && (page || !asked)) show('Để nhận thông báo trên iPhone: bấm nút Chia sẻ, chọn "Thêm vào MH chính", rồi mở mtgeco từ màn hình chính.', page ? null : later);
+    else if (page) show('Trình duyệt này không hỗ trợ thông báo đẩy.');
+    return;
+  }
+  const reg = await navigator.serviceWorker.register('/sw.js');
+  let sub = await reg.pushManager.getSubscription();
+  const isOn = () => (page ? show('Thông báo đẩy đang bật trên máy này.', off) : pushBox.hidden = true);
+  const isOff = () => show('Bật thông báo để biết ngay khi có tin mới, kể cả khi không mở mtgeco.', on, page ? null : later);
+
+  on.addEventListener('click', async () => {
+    try {
+      if (await Notification.requestPermission() !== 'granted') { show('Bạn chưa cho phép thông báo. Muốn bật lại, mở phần cài đặt của trang này trong trình duyệt.'); return; }
+      show('Đang bật thông báo…');
+      await navigator.serviceWorker.ready;
+      const key = Uint8Array.from(atob(pushBox.dataset.key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      if (!(await post('/push', sub.endpoint)).ok) throw new Error('máy chủ từ chối');
+      sessionStorage.setItem(SYNCED, pushBox.dataset.user);
+      isOn();
+    } catch (e) { console.warn('Không bật được thông báo:', e); show('Chưa bật được thông báo trên máy này. Bạn thử lại sau nhé.', on); }
+  });
+  off.addEventListener('click', async () => {
+    await post('/push/off', sub.endpoint); await sub.unsubscribe(); sub = null; isOff();
+  });
+
+  if (sub) {
+    // Người khác vừa đăng nhập trên máy này, hoặc phiên mới: gắn lại máy với tài khoản đang dùng
+    if (sessionStorage.getItem(SYNCED) !== pushBox.dataset.user && (await post('/push', sub.endpoint)).ok) sessionStorage.setItem(SYNCED, pushBox.dataset.user);
+    isOn();
+  } else if (Notification.permission === 'denied') { if (page) show('Bạn đang chặn thông báo của mtgeco. Muốn bật, mở phần cài đặt của trang này trong trình duyệt.'); } else if (page || !asked) isOff();
+})().catch((e) => console.warn('Thông báo đẩy:', e));
+
 // Khách vừa duyệt và đã trả đủ: tải file gốc luôn
 document.querySelector('[data-autodownload]')?.click();
 

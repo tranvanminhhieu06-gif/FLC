@@ -1,6 +1,7 @@
 'use strict';
 // Tiện ích dùng chung cho các service: lỗi nghiệp vụ, sinh mã, nhật ký, thông báo
 const db = require('../db');
+const push = require('./push');
 
 /** Lỗi do vi phạm quy tắc nghiệp vụ — thông điệp hiển thị thẳng cho người dùng */
 class FlowError extends Error {
@@ -33,7 +34,9 @@ function history(entity, entityId, { orderId = null, from = null, to, actorId = 
 }
 
 function notify(userId, title, link) {
-  if (userId) db.run('INSERT INTO notifications (user_id, title, link) VALUES (?, ?, ?)', userId, title, link || null);
+  if (!userId) return;
+  db.run('INSERT INTO notifications (user_id, title, link) VALUES (?, ?, ?)', userId, title, link || null);
+  push.wake(userId);
 }
 function notifyRole(role, title, link) {
   for (const u of db.all(

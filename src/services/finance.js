@@ -80,7 +80,7 @@ function confirmPayment({ paymentId, adminId, tax = 0, deductions = 0, amount })
     audit(adminId, 'payment.confirm', 'payment', paymentId, { before: { amount: p.amount }, after: { amount: finalAmount, tax, deductions } });
     history('payment', paymentId, { orderId: p.order_id, from: p.status, to: 'CONFIRMED', actorId: adminId, data: { declared: p.amount, amount: finalAmount, tax, deductions } });
     const order = db.get('SELECT * FROM orders WHERE id = ?', p.order_id);
-    notify(order.customer_id, `${order.code}: M&T đã xác nhận khoản thu ${fmt.vnd(finalAmount)}`, `/orders/${order.id}`);
+    notify(order.customer_id, `M&T đã nhận được ${fmt.vnd(finalAmount)} của bạn (${order.code})`, `/orders/${order.id}`);
     advanceAfterPayment(order, adminId);
     return p.order_id;
   });
@@ -96,7 +96,7 @@ function rejectPayment({ paymentId, adminId, reason }) {
     history('payment', paymentId, { orderId: p.order_id, from: p.status, to: 'REJECTED', actorId: adminId, reason });
   });
   const order = db.get('SELECT * FROM orders WHERE id = ?', p.order_id);
-  notify(order.customer_id, `${order.code}: khoản báo chuyển ${fmt.vnd(p.amount)} chưa được xác nhận — ${reason}`, `/orders/${order.id}`);
+  notify(order.customer_id, `M&T chưa xác nhận được khoản ${fmt.vnd(p.amount)} bạn báo chuyển: ${reason} (${order.code})`, `/orders/${order.id}`);
 }
 
 /** Hoàn tiền: luôn là dòng âm mới, không sửa dòng cũ */

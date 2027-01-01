@@ -657,14 +657,14 @@ test('thông báo: khách nhắn tin/khiếu nại tới nhân viên, nhân viê
   const code = db.get('SELECT code c FROM orders WHERE id = ?', o).c;
   const n = (uid, like) => db.get('SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND title LIKE ?', uid, like).n;
   orders.postMessage(o, c.id, 'chưa ai nhận');
-  assert.ok(n(adminId, `%${code}: có tin nhắn mới%`) >= 1, 'chưa có nhân viên → báo M&T');
+  assert.ok(n(adminId, `Có tin nhắn mới%(${code})`) >= 1, 'chưa có nhân viên → báo M&T');
   assignment.claimIntake(o, sales.id); assignment.claimAccount(o, acc.id);
   orders.postMessage(o, c.id, 'xin chào');
-  assert.equal(n(sales.id, `%${code}: có tin nhắn mới%`), 1);
-  assert.equal(n(acc.id, `%${code}: có tin nhắn mới%`), 1);
+  assert.equal(n(sales.id, `Có tin nhắn mới%(${code})`), 1);
+  assert.equal(n(acc.id, `Có tin nhắn mới%(${code})`), 1);
   orders.postMessage(o, sales.id, 'dạ chào bạn');
-  assert.equal(n(c.id, `%${code}: có tin nhắn mới%`), 1, 'nhân viên nhắn → khách được báo');
-  assert.equal(n(sales.id, `%${code}: có tin nhắn mới%`), 1, 'người gửi không tự nhận thông báo');
+  assert.equal(n(c.id, `Có tin nhắn mới%(${code})`), 1, 'nhân viên nhắn → khách được báo');
+  assert.equal(n(sales.id, `Có tin nhắn mới%(${code})`), 1, 'người gửi không tự nhận thông báo');
   orders.raiseDispute(o, c.id, { kind: 'complaint', title: 'Chậm', body: 'b' });
   assert.equal(n(acc.id, `%${code}: khiếu nại%`), 1, 'Account được báo khiếu nại');
   assert.equal(n(sales.id, `%${code}: khiếu nại%`), 0, 'Sales không phải người điều phối');
@@ -1025,7 +1025,7 @@ test('sắp xếp yêu cầu: đúng chức vụ mới thấy, AI bổ sung ch�
   const order = (id) => db.get('SELECT * FROM orders WHERE id = ?', id);
 
   const one = make('Làm trang giới thiệu'), two = make('Website và LOGO mới'); // chưa có khóa AI: theo từ khóa
-  for (const id of [one, two]) { db.run("UPDATE orders SET status = 'PENDING_INTAKE' WHERE id = ?", id); await routing.route(id); }
+  for (const id of [one, two]) { db.run("UPDATE orders SET status = 'PENDING_INTAKE', submitted_at = datetime('now') WHERE id = ?", id); await routing.route(id); }
   assert.deepEqual([web, art, video, pm].map((u) => seen(u, one)), [true, false, false, false]);
   assert.deepEqual([web, art, video, pm].map((u) => seen(u, two)), [true, true, false, true]);
   assert.ok(seen({ id: sales.id, roles: ['SALES'], crafts: [] }, one), 'Sales luôn thấy để tiếp nhận');
@@ -1036,7 +1036,7 @@ test('sắp xếp yêu cầu: đúng chức vụ mới thấy, AI bổ sung ch�
 
   const sent = fakeAI(t, [{ crafts: [VIDEO, 'bịa'], needs_pm: false, note: 'Cần phim giới thiệu' }]);
   const three = make('Giới thiệu sinh động, gọi 0901 234 567 hoặc a@b.vn');
-  db.run("UPDATE orders SET status = 'PENDING_INTAKE' WHERE id = ?", three);
+  db.run("UPDATE orders SET status = 'PENDING_INTAKE', submitted_at = datetime('now') WHERE id = ?", three);
   await routing.route(three);
   assert.equal(order(three).match_crafts, `${WEB}, ${VIDEO}`);
   assert.ok(seen(video, three) && !seen(art, three));
@@ -1131,4 +1131,82 @@ test('trang chat, trang chủ nhân viên và hồ sơ mở được; đổi m�
   }
   const moi = 'Moi@12345';
   assert.equal((await c.post('/account/password', '/customer/profile', { current: PASS, password: moi, password2: moi })).headers.get('location'), '/customer/profile');
+});
+
+test('thông báo đẩy: chỉ gọi máy chủ của hãng trình duyệt, chữ ký đúng, không kèm nội dung, máy đã gỡ thì xóa', async (t) => {
+  const push = require('../src/services/push'), crypto = require('node:crypto');
+  const u = accounts.registerCustomer({ email: 'push@t.local', password: PASS, password2: PASS }).id;
+  for (const bad of ['', 'abc', 'http://fcm.googleapis.com/x', 'https://127.0.0.1/x', 'https://fcm.googleapis.com.evil.vn/x', 'https://evilfcm.googleapis.com.vn/', 'https://fcm.googleapis.com:8443/x']) assert.equal(push.add(u, bad), false, bad);
+  const url = 'https://fcm.googleapis.com/fcm/send/may-1';
+  assert.ok(push.add(u, url));
+  const real = globalThis.fetch, calls = [];
+  let status = 201;
+  globalThis.fetch = async (to, init) => { calls.push([to, init]); return new Response(null, { status }); };
+  t.after(() => { globalThis.fetch = real; });
+  const { notify } = require('../src/services/core');
+  notify(u, 'Nội dung riêng', '/orders/99#messages');
+  await push.flush();
+  const mine = calls.filter(([to]) => to === url);
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0][1].body, undefined);
+  const [, jwt, k] = mine[0][1].headers.Authorization.match(/^vapid t=(.+), k=(.+)$/), [h, p, s] = jwt.split('.'), raw = Buffer.from(k, 'base64url');
+  const key = crypto.createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: raw.subarray(1, 33).toString('base64url'), y: raw.subarray(33).toString('base64url') } });
+  assert.ok(crypto.verify('sha256', Buffer.from(`${h}.${p}`), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url')));
+  assert.equal(JSON.parse(Buffer.from(p, 'base64url')).aud, 'https://fcm.googleapis.com');
+  assert.equal(push.latest(u).title, 'Nội dung riêng');
+  db.run("UPDATE notifications SET read_at = datetime('now') WHERE user_id = ?", u);
+  push.wake(u); await push.flush();
+  assert.equal(calls.filter(([to]) => to === url).length, 1, 'đã đọc thì không đẩy');
+  notify(u, 'x'); status = 410; await push.flush();
+  assert.equal(db.get('SELECT COUNT(*) n FROM push_subscriptions WHERE user_id = ?', u).n, 0);
+});
+
+test('chat chờ quá 30 phút làm việc: báo nhân viên và Admin một lần; đã trả lời thì thôi; đổi người thì tính lại', () => {
+  const chat = require('../src/services/chat'), { warnLate } = require('../src/services/briefs');
+  db.run("UPDATE chats SET status = 'CLOSED'");
+  const s1 = withCraft('wait1', ['PROJECT'], WEB), s2 = withCraft('wait2', ['PROJECT'], WEB);
+  const c = { id: accounts.registerCustomer({ email: 'wait@t.local', full_name: 'Khách Chờ', password: PASS, password2: PASS }).id, kind: 'customer' };
+  const id = chat.send(c, null, 'Cần làm web');
+  const at = (time) => db.run('UPDATE chat_messages SET created_at = ? WHERE chat_id = ?', time, id);
+  const n = (uid) => db.get("SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND title LIKE 'Khách Chờ%30 phút%'", uid).n;
+  chat.replace(adminId, id, s1.id, 'Giao');
+  at('2026-11-02 03:00:00'); // 10:00 giờ Việt Nam
+  const check = (time) => warnLate(Date.parse(time));
+  check('2026-11-02T03:29:00Z'); assert.equal(n(s1.id), 0);
+  check('2026-11-02T03:31:00Z'); check('2026-11-02T04:31:00Z');
+  assert.deepEqual([n(s1.id), n(adminId)], [1, 1]);
+  chat.replace(adminId, id, s2.id, 'Chậm');
+  db.run("UPDATE chat_messages SET created_at = '2026-11-02 13:50:00' WHERE id = (SELECT MAX(id) FROM chat_messages WHERE chat_id = ?)", id); // 20:50
+  check('2026-11-02T15:00:00Z'); assert.equal(n(s2.id), 0, 'ngoài giờ không tính');
+  check('2026-11-03T01:51:00Z'); assert.equal(n(s2.id), 1);
+  chat.send(s2, id, 'Chào bạn');
+  check('2026-11-05T05:00:00Z'); assert.equal(n(adminId), 2);
+});
+
+test('mở đúng trang thì thông báo thành đã đọc; bật, tắt thông báo đẩy qua web; đăng xuất thì máy thôi nhận', async (t) => {
+  const throttle = require('../src/lib/throttle');
+  for (const ip of ['127.0.0.1', '::ffff:127.0.0.1', '::1']) throttle.clear(`ip:${ip}`);
+  const server = require('../src/server').listen(0);
+  t.after(() => server.close());
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`, csrfIn = (html) => html.match(/name="_csrf" value="([^"]+)"/)[1];
+  assert.equal((await fetch(`${url}/push/latest`)).status, 401);
+  assert.equal((await fetch(`${url}/sw.js`)).status, 200);
+  const page = await fetch(`${url}/login`), cookie = page.headers.get('set-cookie').split(';')[0];
+  const res = await fetch(`${url}/login`, { method: 'POST', redirect: 'manual', headers: { cookie }, body: new URLSearchParams({ _csrf: csrfIn(await page.text()), identifier: 'push@t.local', password: PASS }) });
+  const headers = { cookie: res.headers.get('set-cookie').split(';')[0] };
+  const u = db.get("SELECT id FROM users WHERE email = 'push@t.local'").id;
+  const { notify } = require('../src/services/core');
+  db.run("UPDATE notifications SET read_at = datetime('now') WHERE user_id = ?", u);
+  notify(u, 'A', '/customer/staff'); notify(u, 'B', '/customer/staff#x'); notify(u, 'C', '/customer/staffs');
+  const html = await (await fetch(`${url}/customer/staff`, { headers })).text();
+  assert.deepEqual(db.all('SELECT title FROM notifications WHERE user_id = ? AND read_at IS NULL', u).map((x) => x.title), ['C']);
+  assert.match((await (await fetch(`${url}/push/latest`, { headers })).json()).title, /^C$/);
+  const post = (p, body) => fetch(url + p, { method: 'POST', headers, redirect: 'manual', body: new URLSearchParams({ _csrf: csrfIn(html), ...body }) });
+  const count = () => db.get('SELECT COUNT(*) n FROM push_subscriptions WHERE user_id = ?', u).n, endpoint = 'https://web.push.apple.com/may-2';
+  assert.equal((await post('/push', { endpoint: 'https://10.0.0.1/' })).status, 400);
+  assert.equal((await post('/push', { endpoint })).status, 204);
+  assert.equal(count(), 1);
+  await post('/push/off', { endpoint }); assert.equal(count(), 0);
+  await post('/push', { endpoint }); await post('/logout', {}); assert.equal(count(), 0);
 });

@@ -10,6 +10,7 @@ const { CRAFTS, parse } = require('./lib/crafts');
 const sla = require('./lib/sla');
 const { icon } = require('./lib/icons');
 const google = require('./lib/google');
+const push = require('./services/push');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -37,6 +38,8 @@ function loadUser(req, res, next) {
       if (u.kind === 'freelancer') u.crafts = parse(db.get('SELECT service_types FROM freelancer_profiles WHERE user_id = ?', u.id)?.service_types);
       u.needsVerification = accounts.needsVerification(u);
       u.isDev = u.kind === 'freelancer' && commission.devUserId() === u.id;
+      // Đã mở đúng trang mà thông báo dẫn tới thì coi như đã đọc
+      if (req.method === 'GET') db.run("UPDATE notifications SET read_at = datetime('now') WHERE user_id = ? AND read_at IS NULL AND (link = ? OR substr(link, 1, ?) IN (?, ?))", u.id, req.path, req.path.length + 1, `${req.path}#`, `${req.path}?`);
       u.unread = db.get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL', u.id).n;
       req.user = u;
     }
@@ -44,7 +47,7 @@ function loadUser(req, res, next) {
   // Token CSRF chỉ được tạo khi trang thật sự có form — khách vãng lai/crawler không sinh phiên mới
   const csrfToken = () => (req.session.csrf ||= crypto.randomBytes(24).toString('hex'));
   Object.assign(res.locals, {
-    user: req.user || null, csrf: csrfToken, path: req.path, fmt, sla, L: labels, CRAFTS, icon, esc, badge, fieldId: fieldIds(), googleLogin: google.enabled(),
+    user: req.user || null, csrf: csrfToken, path: req.path, fmt, sla, L: labels, CRAFTS, icon, esc, badge, fieldId: fieldIds(), googleLogin: google.enabled(), pushKey: push.publicKey,
     flash: req.session.flash || [], title: 'mtgeco',
   });
   delete req.session.flash;

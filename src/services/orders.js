@@ -99,7 +99,7 @@ function createQuote(orderId, actor, { amount, deposit_pct, scope, timeline, ter
     audit(actor.id, 'quote.create', 'quote', r.lastInsertRowid, { after: { version, amount, deposit_pct: dp } });
     if (o.status === 'REJECTED') flow.transition(orderId, 'CONSULTING', actor.id, 'Lập báo giá mới');
     if (o.status !== 'QUOTED') flow.transition(orderId, 'QUOTED', actor.id, `Gửi báo giá phiên bản ${version}`);
-    else notify(o.customer_id, `${o.code}: có báo giá mới (phiên bản ${version})`, `/orders/${orderId}`);
+    else notify(o.customer_id, `Bạn có báo giá mới, mời xem và xác nhận (${o.code}, phiên bản ${version})`, `/orders/${orderId}`);
     return r.lastInsertRowid;
   });
 }
@@ -347,7 +347,7 @@ function postMessage(orderId, userId, body, file) {
   db.run('INSERT INTO messages (order_id, user_id, body, file_path, file_name) VALUES (?, ?, ?, ?, ?)',
     orderId, userId, body || '(tệp đính kèm)', file?.path, file?.name);
   // Báo cho phía bên kia: khách nhắn → nhân viên phụ trách (chưa ai nhận thì báo M&T); nhân viên/admin nhắn → khách
-  const title = `${o.code}: có tin nhắn mới`, link = `/orders/${orderId}#messages`;
+  const title = `Có tin nhắn mới, mời bạn xem và trả lời (${o.code})`, link = `/orders/${orderId}#messages`;
   if (userId === o.customer_id) {
     const staff = workspaceUsers(orderId);
     if (staff.length) staff.forEach((u) => notify(u, title, link)); else notifyAdmins(title, link);

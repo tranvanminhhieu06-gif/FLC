@@ -128,6 +128,28 @@ function guard(order, to, actor, note) {
   }
 }
 
+/** Lời báo khi đổi trạng thái: nói người nhận cần làm gì. Thiếu lời báo = người đó chưa phải làm gì, không báo. */
+const NOTICE = {
+  PENDING_INTAKE: { customer: 'Yêu cầu của bạn đã được mở lại' },
+  CONSULTING: { customer: 'Đã có nhân viên nhận yêu cầu và sẽ sớm liên hệ với bạn' },
+  QUOTED: { customer: 'Bạn có báo giá mới, mời xem và xác nhận', staff: 'Đã gửi báo giá, chờ khách trả lời' },
+  REJECTED: { customer: 'mtgeco chưa nhận được yêu cầu này, mời xem lý do', staff: 'Báo giá hoặc yêu cầu bị từ chối, mở để xem lý do' },
+  CONTRACT_SIGNED: { staff: 'Khách đã chấp nhận báo giá' },
+  AWAITING_DEPOSIT: { customer: 'Hợp đồng đã ký, mời bạn chuyển tiền cọc để bắt đầu' },
+  DEPOSITED: { customer: 'Đã nhận tiền cọc, mtgeco đang xếp đội thực hiện', staff: 'Khách đã cọc, cần ghép đội thực hiện' },
+  PENDING_MATCH_APPROVAL: { staff: 'Phương án đội đang chờ M&T duyệt', admin: 'Có phương án đội cần bạn duyệt' },
+  IN_PROGRESS: { customer: 'Đội thực hiện đã bắt đầu làm', staff: 'Đội đã được duyệt, bạn có thể bắt đầu làm' },
+  REWORK: { staff: 'Có yêu cầu chỉnh sửa, cần làm tiếp' },
+  IN_REVIEW: { staff: 'Có sản phẩm đang chờ kiểm duyệt' },
+  DEMO: { customer: 'Bản demo đã sẵn sàng, mời bạn xem và góp ý', staff: 'Đã gửi bản demo cho khách xem' },
+  PREVIEW: { customer: 'Bản hoàn chỉnh đã sẵn sàng, mời bạn xem và duyệt', staff: 'Đã gửi bản hoàn chỉnh cho khách duyệt' },
+  AWAITING_PAYMENT: { customer: 'Mời bạn thanh toán phần còn lại để nhận file gốc', staff: 'Khách đã duyệt, chờ thanh toán phần còn lại' },
+  ACCEPTANCE: { customer: 'Đã nhận đủ tiền, mời bạn tải file gốc và ký nghiệm thu', staff: 'Khách đã trả đủ, chờ ký nghiệm thu', admin: 'Khách đã trả đủ, chờ ký nghiệm thu' },
+  RECONCILIATION: { staff: 'Khách đã nghiệm thu, M&T đang đối soát', admin: 'Khách đã nghiệm thu, cần bạn đối soát' },
+  COMPLETED: { customer: 'Dự án đã hoàn tất, mời bạn chấm sao cho đội thực hiện', staff: 'Đơn đã hoàn tất' },
+  CANCELLED: { customer: 'Yêu cầu đã bị hủy, mời xem lý do', staff: 'Đơn đã bị hủy, hãy dừng làm việc' },
+};
+
 /**
  * Chuyển trạng thái Order. Thứ tự kiểm tra: có cạnh chuyển không → người thao tác có quyền không → điều kiện nghiệp vụ.
  * opts.auto: bước tự động do hệ thống thực hiện ngay sau một thao tác hợp lệ (vd. đủ cọc → Đã cọc)
@@ -150,11 +172,12 @@ function transition(orderId, to, actorId, note, { auto = false, data } = {}) {
     history('order', orderId, { orderId, from: order.status, to, actorId, reason: note, data: auto ? { ...data, auto: true } : data });
     audit(actorId, 'order.transition', 'order', orderId, { before: { status: order.status }, after: { status: to }, reason: note });
     const link = `/orders/${orderId}`;
-    if (order.customer_id !== actorId) notify(order.customer_id, `${order.code}: ${toLabel}`, link);
+    const say = NOTICE[to === 'IN_PROGRESS' && order.status !== 'PENDING_MATCH_APPROVAL' ? 'REWORK' : to] || {};
+    if (say.customer && order.customer_id !== actorId) notify(order.customer_id, `${say.customer} (${order.code})`, link);
     for (const a of db.all("SELECT DISTINCT user_id FROM order_assignments WHERE order_id = ? AND status IN ('ACCEPTED','LOCKED')", orderId)) {
-      if (a.user_id !== actorId) notify(a.user_id, `${order.code}: ${toLabel}`, link);
+      if (say.staff && a.user_id !== actorId) notify(a.user_id, `${say.staff} (${order.code})`, link);
     }
-    if (['PENDING_MATCH_APPROVAL', 'RECONCILIATION', 'ACCEPTANCE'].includes(to)) notifyAdmins(`${order.code}: ${toLabel}`, link);
+    if (say.admin) notifyAdmins(`${say.admin} (${order.code})`, link);
     return { ...order, status: to };
   });
 }

@@ -26,14 +26,14 @@ app.use((req, res, next) => {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; script-src 'self'; frame-ancestors 'none'; form-action 'self'" + (google.enabled() ? ' https://accounts.google.com' : ''), // form đăng nhập Google chuyển hướng sang đó
+    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; script-src 'self'; frame-src https://www.google.com; frame-ancestors 'none'; form-action 'self'" + (google.enabled() ? ' https://accounts.google.com' : ''), // form đăng nhập Google chuyển hướng sang đó
     // không kèm includeSubDomains: các tên miền phụ do cPanel quản lý chưa chắc có HTTPS
     ...(PROD && { 'Strict-Transport-Security': 'max-age=31536000' }),
   });
   next();
 });
-// trình duyệt và máy tìm kiếm chỉ hỏi ba tệp này ở gốc tên miền
-app.get(['/robots.txt', '/sitemap.xml', '/favicon.ico'], (req, res) => res.sendFile(path.join(__dirname, '..', 'public', req.path.slice(1).toLowerCase()), { maxAge: '1d' }));
+// các tệp bắt buộc nằm ở gốc tên miền
+app.get(['/robots.txt', '/sitemap.xml', '/favicon.ico', '/sw.js'], (req, res) => res.sendFile(path.join(__dirname, '..', 'public', req.path.slice(1).toLowerCase()), { maxAge: '1d' }));
 app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: PROD ? '7d' : 0 }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(session({

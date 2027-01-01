@@ -12,6 +12,7 @@ const CONTACT = /^(\+?\d[\d .]{7,13}\d|[^\s@]+@[^\s@]+\.[^\s@]+)$/;
 
 // shortcut: giới hạn theo IP giữ trong bộ nhớ, mất khi khởi động lại; chuyển vào CSDL nếu chạy nhiều tiến trình hoặc bị spam
 const hits = new Map();
+const CHAT_SLA = 30; // phút làm việc
 const LIMIT = 5, WINDOW = 3600 * 1000;
 
 function create(input, ip) {
@@ -59,7 +60,7 @@ function done(id, actor) {
   audit(actor.id, 'brief.done', 'brief', id);
 }
 
-/** Báo một lần cho mỗi yêu cầu / Order quá 2 giờ làm việc chưa ai liên hệ hoặc tiếp nhận, và mỗi Order trễ hạn khách mong muốn */
+/** Báo khách chat chờ lâu, và báo một lần cho mỗi yêu cầu / Order quá 2 giờ làm việc chưa ai liên hệ hoặc tiếp nhận, và mỗi Order trễ hạn khách mong muốn */
 function warnLate(now = Date.now()) {
   const warn = (title, adminLink, staffLink, staff) => {
     if (db.get('SELECT 1 FROM notifications WHERE title = ? LIMIT 1', title)) return;
@@ -68,6 +69,20 @@ function warnLate(now = Date.now()) {
       if (staff) staff.forEach((id) => notify(id, title, staffLink)); else notifyRole('SALES', title, staffLink);
     });
   };
+  // Khách chat chờ nhân viên quá 30 phút làm việc, tính từ tin chưa được trả lời đầu tiên hoặc lúc đổi người. Mỗi lần chờ báo một lần.
+  for (const c of db.all(`SELECT c.id, c.staff_id, s.full_name AS staff, COALESCE(NULLIF(u.full_name, ''), u.code) AS customer, MIN(m.id) AS mid,
+         MAX(MIN(m.created_at), (SELECT MAX(created_at) FROM chat_messages t WHERE t.chat_id = c.id AND t.user_id IS NULL)) AS since
+      FROM chats c JOIN users u ON u.id = c.customer_id JOIN users s ON s.id = c.staff_id
+      JOIN chat_messages m ON m.chat_id = c.id AND m.user_id = c.customer_id
+       AND m.id > COALESCE((SELECT MAX(id) FROM chat_messages r WHERE r.chat_id = c.id AND r.user_id = c.staff_id), 0)
+     WHERE c.status = 'OPEN' GROUP BY c.id`)) {
+    const link = `/chat/${c.id}#cho-${c.mid}-${c.staff_id}`;
+    if (!isLate(c.since, now, CHAT_SLA) || db.get('SELECT 1 FROM notifications WHERE link = ? LIMIT 1', link)) continue;
+    db.tx(() => {
+      notify(c.staff_id, `${c.customer} đang chờ bạn trả lời hơn 30 phút`, link);
+      notifyAdmins(`${c.customer} chờ ${c.staff} trả lời hơn 30 phút, bạn xem có cần thay người không`, link);
+    });
+  }
   for (const b of open()) if (isLate(b.created_at, now)) warn(`Quá hạn 2 giờ: yêu cầu tư vấn #${b.id} chưa được liên hệ`, '/admin', '/fl/opportunities', b.taken_by && [b.taken_by]);
   for (const o of db.all("SELECT id, code, submitted_at FROM orders WHERE status = 'PENDING_INTAKE'")) {
     if (isLate(o.submitted_at, now)) warn(`Quá hạn 2 giờ: ${o.code} chưa có Sales tiếp nhận`, `/orders/${o.id}`, '/fl/opportunities');

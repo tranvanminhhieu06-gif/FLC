@@ -12,8 +12,7 @@
         <% for (const n of items) { %>
           <tr>
             <td style="width:10px"><% if (!n.read_at) { %><span class="badge brand">Mới</span><% } %></td>
-            <td><a href="/notifications/<%= n.id %>" style="<%= n.read_at ? 'color:var(--c-text-muted)' : 'font-weight:600' %>"><%= n.title %></a></td>
-            <td class="num muted"><%= fmt.dateTime(n.created_at) %></td>
+            <td><a href="/notifications/<%= n.id %>" style="<%= n.read_at ? 'color:var(--c-text-muted)' : 'font-weight:600' %>"><%= n.title %></a><div class="small muted"><%= fmt.dateTime(n.created_at) %></div></td>
           </tr>
         <% } %>
       </tbody>

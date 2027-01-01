@@ -10,6 +10,7 @@ const members = require('../services/members');
 const { bySlug } = require('../lib/crafts');
 const twofactor = require('../services/twofactor');
 const google = require('../lib/google');
+const push = require('../services/push');
 const crypto = require('node:crypto');
 const { LEGAL_DATE } = require('../lib/labels');
 
@@ -123,7 +124,10 @@ router.post('/account/password', requireLogin, act((req) => {
   return req.user.must_change_password ? home(db.get('SELECT * FROM users WHERE id = ?', req.user.id)) : PASSWORD_AT[req.user.kind];
 }, 'Đã đổi mật khẩu'));
 
-router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/')));
+router.post('/logout', (req, res) => {
+  if (req.user && req.session.push) push.remove(req.session.push, req.user.id); // máy này không nhận thông báo của người đã thoát
+  req.session.destroy(() => res.redirect('/'));
+});
 
 router.get('/dieu-khoan', (req, res) => res.render('public/terms', { title: 'Điều khoản sử dụng · mtgeco' }));
 router.get('/chinh-sach-bao-mat', (req, res) => res.render('public/privacy', { title: 'Chính sách bảo mật · mtgeco' }));
@@ -222,6 +226,20 @@ router.post('/register/freelancer', (req, res, next) => {
 router.get('/statuses', requireLogin, (req, res) => {
   const flow = require('../services/orderFlow');
   res.render('statuses', { title: 'Bảng trạng thái', EDGES: flow.EDGES, ACTORS: flow.ACTORS });
+});
+
+/* Thông báo đẩy: trình duyệt gọi bằng fetch, trả mã trạng thái chứ không chuyển trang */
+router.get('/push/latest', (req, res) => (req.user ? res.json(push.latest(req.user.id)) : res.sendStatus(401)));
+router.post('/push', (req, res) => {
+  if (!req.user) return res.sendStatus(401);
+  if (!push.add(req.user.id, req.body.endpoint)) return res.sendStatus(400);
+  req.session.push = req.body.endpoint;
+  res.sendStatus(204);
+});
+router.post('/push/off', (req, res) => {
+  if (!req.user) return res.sendStatus(401);
+  push.remove(String(req.body.endpoint), req.user.id);
+  res.sendStatus(204);
 });
 
 router.get('/notifications', requireLogin, (req, res) => {

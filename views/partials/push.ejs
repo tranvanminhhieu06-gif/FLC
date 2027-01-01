@@ -1,0 +1,6 @@
+<%# Bật thông báo đẩy. app.js chọn câu và nút phù hợp với từng máy; tắt JS thì không hiện. %>
+<div class="alert info" role="status" data-push data-key="<%= pushKey() %>" data-user="<%= user.id %>" hidden>
+  <%- icon('bell') %>
+  <div><span data-push-text></span>
+    <div class="row" style="margin-top: var(--sp-2)"><button class="btn btn-primary btn-sm" type="button" data-push-on hidden>Bật thông báo</button><button class="btn btn-secondary btn-sm" type="button" data-push-off hidden>Tắt trên máy này</button><button class="btn btn-ghost btn-sm" type="button" data-push-later hidden>Để sau</button></div></div>
+</div>

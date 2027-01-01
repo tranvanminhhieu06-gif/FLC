@@ -831,10 +831,25 @@ body:has(.app.nav-open) .ti { display: none; }
 .brief-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--sp-3); align-items: end; }
 .brief-form .field { margin: 0; }
 .brief-form .field-wide { grid-column: 1 / -1; }
-.site-footer { border-top: 1px solid var(--c-border); padding: var(--sp-8) 0; font-size: var(--fs-sm); }
-.footer-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-6); }
-.footer-cols nav, .footer-cols address { display: flex; flex-direction: column; gap: var(--sp-1); font-style: normal; color: var(--c-text-muted); }
-.footer-cols h3 { font-size: var(--fs-sm); color: var(--c-text); }
+/* Chân trang: nền đen ở cả chế độ sáng và tối */
+.site-footer { padding: var(--sp-16) 0 var(--sp-8); background: #000; border-top: 1px solid #2c2c2e; color: #a1a1a6; font-size: var(--fs-sm); line-height: 1.6; }
+.site-footer .logo, .site-footer h3, .site-footer strong { color: #f5f5f7; }
+.site-footer .muted { max-width: 34ch; margin: var(--sp-4) 0 0; color: inherit; }
+.site-footer nav a, .site-footer address a { color: inherit; text-decoration: none; }
+.site-footer nav a:hover, .site-footer address a:hover { color: #fff; text-decoration: underline; }
+.footer-map { display: block; width: 100%; height: 300px; margin-bottom: var(--sp-12); border: 0; border-radius: var(--r-xl); background: #1c1c1e; }
+.footer-cols { display: grid; grid-template-columns: 1.4fr 1fr 1.4fr; gap: var(--sp-10); }
+.footer-cols nav, .footer-cols address { display: flex; flex-direction: column; align-items: flex-start; font-style: normal; }
+.footer-cols nav a, .footer-cols address > :not(h3) { padding-block: 5px; }
+.footer-cols h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); }
+.footer-end { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); margin-top: var(--sp-12); padding-top: var(--sp-5); border-top: 1px solid #2c2c2e; font-size: var(--fs-xs); }
+.footer-end p { margin: 0; padding-block: 5px; }
+.footer-end nav { display: flex; gap: var(--sp-5); }
+.footer-end nav a { padding-block: 5px; }
+@media (max-width: 760px) {
+  .site-footer { padding: var(--sp-12) 0 calc(var(--ti-size) + var(--sp-8)); } /* chừa chỗ cho Ti */
+  .footer-cols { grid-template-columns: 1fr; gap: var(--sp-8); }
+}
 
 /* Hiệu ứng kiểu apple.com: êm, không nảy, chỉ chạy khi người dùng không bật giảm chuyển động.
    Phần hiện dần khi cuộn nằm ở app.js */
@@ -969,3 +984,4 @@ body:has(.app.nav-open) .ti { display: none; }
 .need summary { cursor: pointer; font-weight: 600; color: var(--c-link); padding: var(--sp-2) 0; }
 .need dt { font-weight: 600; margin-top: var(--sp-2); }
 .need dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; color: var(--c-text-muted); }
+.alert[hidden], .alert .btn[hidden] { display: none; }

@@ -92,4 +92,5 @@
         </div>
       <% } %>
       <% if (user.kind === 'admin' && !user.totp_enabled && path !== '/admin/security') { %><div class="alert warn" role="status"><%- icon('shield') %><div><strong>Tài khoản admin chưa bật xác thực 2 bước.</strong> Lộ mật khẩu là mất toàn bộ hệ thống. <a href="/admin/security">Bật ngay</a></div></div><% } %>
+      <%- include('push') %>
       <%- include('flash') %>
