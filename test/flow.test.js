@@ -1236,3 +1236,26 @@ test('chat chưa có nhân viên: Admin được báo để giao người, và �
   chat.leaveContact(c, id, 'a@b.vn'); chat.send(c, id, 'Còn một ý nữa'); chat.send(c, id, 'và nữa');
   assert.equal(n('Khách Hai nhắn thêm%'), 1);
 });
+
+test('nội dung trang chủ: trống thì không hiện; điền rồi thì hiện giá, dự án, pháp lý, hoàn tiền; chữ không chạy thành mã', async (t) => {
+  const site = require('../src/services/site');
+  const server = require('../src/server').listen(0);
+  t.after(() => server.close());
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`, page = async (p) => (await fetch(url + p)).text();
+  const empty = await page('/');
+  assert.doesNotMatch(empty, /service-price|Dự án đã làm|Mã số thuế:/);
+  assert.doesNotMatch(await page('/dieu-khoan'), /Hoàn tiền, giữ cọc và khiếu nại/);
+  assert.ok(site.missing().length >= 4);
+  site.save(adminId, { price0: '5.000.000', price_note: 'Chưa gồm VAT', tax_code: '0101234567', rep: '<b>A</b>', refund: 'Hoàn 100% trước khi làm' });
+  const img = `${Date.now()}.png`; fs.writeFileSync(path.join(files.ROOT, img), Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'));
+  site.addWork(adminId, { title: 'Web "Sen Vàng"', summary: '<script>x</script>', link: 'https://a.vn', allowed: '1' }, { path: img, name: 'a.png' });
+  const html = await page('/');
+  assert.match(html, /Từ 5\.000\.000/); assert.match(html, /Chưa gồm VAT/); assert.match(html, /Mã số thuế: 0101234567/); assert.match(html, /&lt;b&gt;A/); assert.match(html, /Dự án đã làm/);
+  assert.doesNotMatch(html, /<script>x/);
+  assert.match(await page('/dieu-khoan'), /Hoàn 100% trước khi làm/);
+  const { id } = site.works()[0];
+  assert.equal((await fetch(`${url}/du-an/${id}`)).headers.get('content-type'), 'image/png');
+  site.removeWork(adminId, id);
+  assert.equal((await fetch(`${url}/du-an/${id}`)).status, 404);
+});

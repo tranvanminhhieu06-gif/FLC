@@ -46,7 +46,7 @@
       <div class="section-head">
         <div>
           <h2>Gói dịch vụ phổ biến</h2>
-          <p class="muted">Thời gian dưới đây là tham khảo. Thời hạn chính thức nằm trong báo giá của bạn.</p>
+          <p class="muted">Thời gian dưới đây là tham khảo. Thời hạn chính thức nằm trong báo giá của bạn.<% if (site.price_note) { %> <%= site.price_note %><% } %></p>
         </div>
         <div class="tabs" role="group" aria-label="Danh mục dịch vụ">
           <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
@@ -64,6 +64,7 @@
         <a class="card service-card" href="#quick-order" data-category="<%= c[0] %>" data-service="<%= briefs.SERVICES[c[1]] %>">
           <span class="service-time"><%= c[2] %></span>
           <h3><%= c[3] %></h3>
+          <% if (site[`price${c[1]}`]) { %><strong class="service-price">Từ <%= fmt.vnd(site[`price${c[1]}`]) %></strong><% } %>
           <p class="muted"><%= c[4] %></p>
           <span class="service-pick">Chọn mẫu này →</span>
         </a>
@@ -71,6 +72,19 @@
       </div>
     </div>
   </section>
+
+  <% if (works.length) { %>
+  <section class="section works" aria-labelledby="works-title">
+    <div class="container">
+      <div class="section-head"><h2 id="works-title">Dự án đã làm</h2></div>
+      <ul class="work-list"><% for (const w of works) { %>
+        <li class="work"><img src="/du-an/<%= w.id %>" alt="Ảnh dự án <%= w.title %>" width="640" height="400" loading="lazy">
+          <h3><%= w.title %></h3><p class="muted"><%= w.summary %></p>
+          <% if (w.link) { %><a href="<%= w.link %>" target="_blank" rel="noopener nofollow">Xem trang thật<span class="sr-only"> của <%= w.title %>, mở tab mới</span></a><% } %></li>
+      <% } %></ul>
+    </div>
+  </section>
+  <% } %>
 
   <section class="section" id="guarantees">
     <div class="container">
@@ -178,6 +192,7 @@
         <span>Số 4, ngách 25 ngõ 97 Khương Trung, Thanh Xuân, Hà Nội</span>
         <span>Hotline: <a href="tel:0338725103">0338 725 103</a></span>
         <span>Hỗ trợ: 08:30 – 21:00 hàng ngày</span>
+        <%- include('../partials/company', { site }) %>
       </address>
     </div>
     <div class="footer-end">

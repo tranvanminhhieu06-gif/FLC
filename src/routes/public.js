@@ -11,6 +11,8 @@ const { bySlug } = require('../lib/crafts');
 const twofactor = require('../services/twofactor');
 const google = require('../lib/google');
 const push = require('../services/push');
+const site = require('../services/site');
+const files = require('../services/files');
 const crypto = require('node:crypto');
 const { LEGAL_DATE } = require('../lib/labels');
 
@@ -26,7 +28,7 @@ function home(user) {
 const safeNext = (n) => (typeof n === 'string' && /^\/(?!\/)/.test(n) ? n : null);
 
 router.get('/', (req, res) => {
-  res.render('public/home', { title: 'mtgeco — Nền tảng kết nối dịch vụ minh bạch', briefs, members: members.list() });
+  res.render('public/home', { title: 'mtgeco — Nền tảng kết nối dịch vụ minh bạch', briefs, members: members.list(), site: site.get(), works: site.works() });
 });
 
 /** Tất cả thành viên kèm số sao, lọc theo chức vụ */
@@ -129,8 +131,15 @@ router.post('/logout', (req, res) => {
   req.session.destroy(() => res.redirect('/'));
 });
 
-router.get('/dieu-khoan', (req, res) => res.render('public/terms', { title: 'Điều khoản sử dụng · mtgeco' }));
-router.get('/chinh-sach-bao-mat', (req, res) => res.render('public/privacy', { title: 'Chính sách bảo mật · mtgeco' }));
+/** Ảnh dự án trên trang chủ: ai cũng xem được. Mỗi ảnh một mã, không bao giờ đổi nội dung */
+router.get('/du-an/:id', (req, res, next) => {
+  const w = db.get('SELECT image_file FROM works WHERE id = ?', Number(req.params.id));
+  if (!w) return next();
+  res.sendFile(files.absolute(w.image_file), { maxAge: '7d' });
+});
+
+router.get('/dieu-khoan', (req, res) => res.render('public/terms', { title: 'Điều khoản sử dụng · mtgeco', site: site.get() }));
+router.get('/chinh-sach-bao-mat', (req, res) => res.render('public/privacy', { title: 'Chính sách bảo mật · mtgeco', site: site.get() }));
 
 const SIGNUP_MAX = 10, SIGNUP_WINDOW = 3600 * 1000;
 /** Đăng ký từ web: chặn tạo tài khoản hàng loạt từ một mạng, bắt buộc đồng ý điều khoản và ghi lại bản đã đồng ý */

@@ -405,6 +405,16 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id, read_at);
 
+-- Dự án đã làm, M&T đăng lên trang chủ (services/site.js)
+CREATE TABLE IF NOT EXISTS works (
+  id         INTEGER PRIMARY KEY,
+  title      TEXT NOT NULL,
+  summary    TEXT NOT NULL,
+  link       TEXT,
+  image_file TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Máy đã bật thông báo đẩy (services/push.js)
 CREATE TABLE IF NOT EXISTS push_subscriptions (
   endpoint   TEXT PRIMARY KEY,

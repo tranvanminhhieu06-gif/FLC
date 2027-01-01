@@ -1,0 +1,49 @@
+<%- include('../partials/app-start') %>
+<div class="page-head"><div><h1>Nội dung trang chủ</h1><p class="muted">Điều khách nhìn thấy trước khi tin và đặt đơn. Mục nào để trống thì web không hiện.</p></div><a class="btn btn-secondary" href="/"><%- icon('eye') %>Xem trang chủ</a></div>
+<% const C = `<input type="hidden" name="_csrf" value="${csrf()}">`; const price = (k) => (s[k] ? fmt.num(s[k]) : ''); %>
+<% if (missing.length) { %><div class="alert warn" role="status"><%- icon('alert') %><div><strong>Khách chưa thấy <%= missing.length %> mục:</strong><ul style="margin:4px 0 0; padding-left:1.2em"><% for (const m of missing) { %><li><%= m %></li><% } %></ul></div></div><% } else { %><div class="alert success" role="status"><%- icon('check') %><div>Trang chủ đã đủ thông tin để khách tin tưởng.</div></div><% } %>
+<div class="split">
+  <form class="card" method="post" action="/admin/site"><%- C %>
+    <h2>Giá khởi điểm</h2>
+    <div class="form-grid">
+      <%- include('../partials/field', { name: 'price0', label: 'Landing Page & Website, từ', value: price('price0'), attrs: 'inputmode="numeric" data-money placeholder="5.000.000"' }) %>
+      <%- include('../partials/field', { name: 'price1', label: 'Bộ nhận diện & UI/UX App, từ', value: price('price1'), attrs: 'inputmode="numeric" data-money placeholder="5.000.000"' }) %>
+      <%- include('../partials/field', { name: 'price2', label: 'Video Ads & Social Content, từ', value: price('price2'), attrs: 'inputmode="numeric" data-money placeholder="5.000.000"' }) %>
+    </div>
+    <%- include('../partials/field', { name: 'price_note', label: 'Ghi chú về giá', value: s.price_note, hint: 'Nên nói rõ đã gồm VAT hay chưa', attrs: 'maxlength="150"' }) %>
+    <h2>Thông tin pháp lý</h2>
+    <div class="form-grid">
+      <%- include('../partials/field', { name: 'tax_code', label: 'Mã số thuế', value: s.tax_code, attrs: 'inputmode="numeric" maxlength="14"' }) %>
+      <%- include('../partials/field', { name: 'reg_no', label: 'Số đăng ký kinh doanh', value: s.reg_no, attrs: 'maxlength="30"' }) %>
+      <%- include('../partials/field', { name: 'reg_place', label: 'Nơi cấp, ngày cấp', value: s.reg_place, attrs: 'maxlength="150"' }) %>
+      <%- include('../partials/field', { name: 'rep', label: 'Người đại diện theo pháp luật', value: s.rep, attrs: 'maxlength="100"' }) %>
+    </div>
+    <h2>Hoàn tiền và khiếu nại</h2>
+    <%- include('../partials/field', { name: 'refund', label: 'Chính sách hiện ở trang Điều khoản', type: 'textarea', value: s.refund, attrs: 'rows="8" maxlength="5000"' }) %>
+    <details class="need" style="margin-bottom: var(--sp-5)"><summary>Xem bản gợi ý để sửa</summary>
+      <p class="muted">Các con số dưới đây chỉ là ví dụ. Hãy sửa theo cách công ty bạn làm thật, và nên nhờ luật sư xem trước khi đăng.</p>
+      <p class="wrap-any" style="white-space:pre-line">- Trước khi đội bắt đầu làm: hoàn 100% tiền cọc.
+- Đã bắt đầu nhưng chưa gửi bản demo: giữ lại phần việc đã làm, tối đa 50% tiền cọc, và ghi rõ đã làm những gì.
+- Đã gửi bản demo: không hoàn tiền cọc, trừ khi lỗi thuộc về M&amp;T.
+- M&amp;T không thực hiện được: hoàn 100% số tiền đã nhận.
+- Tiền được hoàn trong 7 ngày làm việc, vào đúng tài khoản đã chuyển.
+- Khiếu nại được phản hồi trong 1 ngày làm việc và giải quyết trong 7 ngày làm việc.</p></details>
+    <button class="btn btn-primary">Lưu và hiện lên web</button>
+  </form>
+  <div class="stack">
+    <section class="card"><h2>Dự án đã làm (<%= works.length %>)</h2>
+      <% if (!works.length) { %><p class="muted">Chưa có dự án nào. Trang chủ đang ẩn mục này.</p><% } %>
+      <% for (const w of works) { %><div class="work-row"><img src="/du-an/<%= w.id %>" alt="" width="72" height="48"><strong><%= w.title %></strong><form method="post" action="/admin/site/works/<%= w.id %>/delete"><%- C %><button class="btn btn-ghost btn-sm" data-confirm="Xóa dự án này khỏi trang chủ?" aria-label="Xóa <%= w.title %>">Xóa</button></form></div><% } %>
+    </section>
+    <form class="card" method="post" action="/admin/site/works?_csrf=<%= csrf() %>" enctype="multipart/form-data">
+      <h2>Thêm dự án thật</h2>
+      <%- include('../partials/field', { name: 'title', label: 'Tên dự án', required: true, attrs: 'maxlength="100"' }) %>
+      <%- include('../partials/field', { name: 'summary', label: 'Đã làm gì, kết quả ra sao', type: 'textarea', required: true, hint: 'Nói điều có thật và kiểm chứng được', attrs: 'rows="3" maxlength="300"' }) %>
+      <%- include('../partials/field', { name: 'link', label: 'Liên kết xem thật (nếu có)', type: 'url', attrs: 'placeholder="https://" maxlength="500"' }) %>
+      <div class="field"><label for="f_image">Ảnh dự án <span class="req" aria-hidden="true">*</span></label><input class="input" id="f_image" type="file" name="image" accept="image/png,image/jpeg,image/webp" required aria-describedby="image-hint"><span class="hint" id="image-hint">PNG, JPG hoặc WebP, tối đa 5MB, nên là ảnh ngang</span></div>
+      <label class="login-remember"><input type="checkbox" name="allowed" value="1" required><span>Khách của dự án đã đồng ý cho đăng</span></label>
+      <button class="btn btn-primary">Đăng dự án</button>
+    </form>
+  </div>
+</div>
+<%- include('../partials/app-end') %>

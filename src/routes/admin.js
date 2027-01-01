@@ -18,6 +18,8 @@ const { requireKind, act } = require('../middleware');
 
 const briefs = require('../services/briefs');
 const bank = require('../lib/bank');
+const site = require('../services/site');
+const files = require('../services/files');
 const { OVERDUE_SQL } = require('../lib/sla');
 const router = express.Router();
 router.use(requireKind('admin'));
@@ -75,6 +77,13 @@ router.post('/accounts/:id/review', act((req) => {
   accounts.review(Number(req.params.id), req.user.id, { decision: req.body.decision, note: req.body.note, roles: req.body.roles });
   return `/admin/accounts/${req.params.id}`;
 }, 'Đã cập nhật trạng thái tài khoản'));
+
+/* ---------- Nội dung trang chủ ---------- */
+
+router.get('/site', (req, res) => res.render('admin/site', { title: 'Nội dung trang chủ', s: site.get(), works: site.works(), missing: site.missing() }));
+router.post('/site', act((req) => { site.save(req.user.id, req.body); return '/admin/site'; }, 'Đã lưu. Khách thấy ngay trên trang chủ.'));
+router.post('/site/works', files.receive(['image'], { imagesOnly: ['image'], maxMB: 5 }), act((req) => { site.addWork(req.user.id, req.body, files.pick(req, 'image')); return '/admin/site'; }, 'Đã đăng dự án lên trang chủ'));
+router.post('/site/works/:id/delete', act((req) => { site.removeWork(req.user.id, Number(req.params.id)); return '/admin/site'; }, 'Đã xóa dự án'));
 
 /* ---------- Bảo mật tài khoản admin: xác thực 2 bước ---------- */
 

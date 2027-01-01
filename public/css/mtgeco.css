@@ -987,3 +987,14 @@ body:has(.app.nav-open) .ti { display: none; }
 .alert[hidden], .alert .btn[hidden] { display: none; }
 .table input[type="checkbox"] { width: 20px; height: 20px; margin: 6px; accent-color: var(--c-brand-600); }
 @media (max-width: 860px) { summary { padding-block: 7px; } } /* đủ cao để bấm bằng ngón tay */
+
+/* ---------- Giá, dự án đã làm, pháp lý ---------- */
+.service-price { font-size: 1.25rem; letter-spacing: -.01em; }
+.works { padding-top: 0 !important; }
+.work-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--sp-8) var(--sp-5); margin: 0; padding: 0; list-style: none; }
+.work img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: var(--sp-4); border-radius: var(--r-xl); background: var(--c-fill); }
+.work h3 { margin-bottom: var(--sp-1); font-size: 1.25rem; overflow-wrap: anywhere; }
+.work p { overflow-wrap: anywhere; }
+.work-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--c-border); overflow-wrap: anywhere; }
+.work-row img { object-fit: cover; border-radius: var(--r-sm); }
+.company span { display: block; }

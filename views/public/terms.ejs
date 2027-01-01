@@ -29,6 +29,10 @@
     <li>Khoản tiền được ghi nhận sau khi M&amp;T xác nhận đã nhận.</li>
   </ul>
 
+  <% if (site.refund) { %><h2>Hoàn tiền, giữ cọc và khiếu nại</h2>
+  <p class="muted">Cập nhật ngày <%= fmt.date(site.refund_at) %></p>
+  <p class="wrap-any" style="white-space: pre-line"><%= site.refund %></p><% } %>
+
   <h2>5. Freelancer và hoa hồng</h2>
   <ul>
     <li>Hoa hồng tính trên tiền thực thu, theo tỷ lệ đã khóa của từng Order.</li>
@@ -51,6 +55,7 @@
   <h2>Liên hệ</h2>
   <p>Công ty TNHH Martech M&amp;T Group<br>Lô 12 DV09 KĐT Tây Nam Linh Đàm, phường Hoàng Liệt, Hà Nội<br>
     Điện thoại <a href="tel:0338725103">0338 725 103</a> · Email <a href="mailto:marketing@themeal.vn">marketing@themeal.vn</a></p>
+  <p class="company"><%- include('../partials/company', { site }) %></p>
 </article>
 </main>
 <%- include('../partials/public-end') %>

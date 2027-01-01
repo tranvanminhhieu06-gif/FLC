@@ -286,7 +286,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
         { duration: 700, delay: i * 90, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
     });
   }, { rootMargin: '0px 0px -8% 0px' });
-  const parts = '.section-head, .service-card, #guarantees h2, .grouped-row, .flow-steps > li, .brief-form, .grid-2 > .card';
+  const parts = '.section-head, .service-card, .work, #guarantees h2, .grouped-row, .flow-steps > li, .brief-form, .grid-2 > .card';
   for (const el of document.querySelectorAll(`.winter :is(${parts})`)) {
     if (el.getBoundingClientRect().top < innerHeight) continue;
     el.style.opacity = '0';

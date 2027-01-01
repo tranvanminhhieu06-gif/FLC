@@ -1,0 +1,4 @@
+<%# Thông tin pháp lý của công ty. Tham số: site. Ô nào M&T chưa điền thì không hiện. %>
+<% if (site.tax_code) { %><span>Mã số thuế: <%= site.tax_code %></span><% } %>
+<% if (site.reg_no) { %><span>Đăng ký kinh doanh số <%= site.reg_no %><%= site.reg_place ? `, ${site.reg_place}` : '' %></span><% } %>
+<% if (site.rep) { %><span>Người đại diện: <%= site.rep %></span><% } %>
