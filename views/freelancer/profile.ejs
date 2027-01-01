@@ -36,7 +36,7 @@
 <div class="split">
   <div class="stack">
     <div class="card" id="avatar">
-      <h3>Ảnh đại diện</h3>
+      <h2>Ảnh đại diện</h2>
       <div class="avatar-frame">
         <%- include('../partials/avatar', { person: user, size: 112, id: 'avatar-preview' }) %>
         <div class="stack" style="gap: var(--sp-2); min-width: 0">
@@ -74,7 +74,7 @@
   </div>
   <div class="stack">
     <div class="card">
-      <h3>Vai trò</h3>
+      <h2>Vai trò</h2>
       <ul class="timeline">
         <% for (const r of user.allRoles) { %><li><strong><%= L.ROLES[r.role].full %></strong> <%- badge({ PENDING: { label: 'Chờ duyệt', tone: 'warn' }, ACTIVE: { label: 'Đã cấp', tone: 'success' }, REJECTED: { label: 'Không cấp', tone: 'neutral' } }, r.status) %></li><% } %>
       </ul>
@@ -88,7 +88,7 @@
       <% } %>
     </div>
     <div class="card">
-      <h3>Thông tin xác minh</h3>
+      <h2>Thông tin xác minh</h2>
       <dl class="kv">
         <dt>Ngày sinh</dt><dd><%= fmt.date(profile.dob) %></dd>
         <dt>Gmail</dt><dd><%= user.email %></dd>
@@ -100,7 +100,7 @@
       </dl>
       <% if (!user.needsVerification && !profile.id_front_file) { %>
       <form method="post" action="/fl/profile/id-card?_csrf=<%= csrf() %>" enctype="multipart/form-data" style="margin-top: var(--sp-3)">
-        <h4>Bổ sung CCCD</h4>
+        <h3>Bổ sung CCCD</h3>
         <div class="field"><label for="f_id_front2">CCCD mặt trước</label><input class="input" id="f_id_front2" type="file" name="id_front" accept="image/png,image/jpeg,image/webp" required></div>
         <div class="field"><label for="f_id_back2">CCCD mặt sau</label><input class="input" id="f_id_back2" type="file" name="id_back" accept="image/png,image/jpeg,image/webp" required></div>
         <button class="btn btn-secondary btn-sm" type="submit">Nộp CCCD</button>

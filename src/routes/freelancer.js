@@ -12,6 +12,7 @@ const briefs = require('../services/briefs');
 const todo = require('../services/todo');
 const crafts = require('../lib/crafts');
 const fmt = require('../lib/fmt');
+const { tooLong } = require('../lib/form');
 const { DEFAULT_VAT_PCT, SERVICE_TYPES } = require('../lib/labels');
 const { fail, notifyAdmins } = require('../services/core');
 const { requireKind, requireActive, act } = require('../middleware');
@@ -43,7 +44,7 @@ router.get('/chuc-vu/:slug', requireActive, (req, res) => {
 
 /** Trang chủ: khách đang có yêu cầu hợp với người xem + bảng xếp hạng thành viên theo số dự án hoàn thành */
 router.get('/home', requireActive, (req, res) => {
-  const group = board.GROUPS[req.query.group] ? req.query.group : 'open';
+  const group = Object.hasOwn(board.GROUPS, req.query.group || '') ? req.query.group : 'open';
   const service = SERVICE_TYPES.includes(req.query.service) ? req.query.service : null;
   // Chỉ gắn liên kết tới trang Order khi người xem có quyền mở (tham gia, được mời hoặc nhận được)
   const orders = board.postedOrders({ group, service, viewer: req.user })
@@ -105,7 +106,7 @@ router.post('/invitations/:id', requireActive, act((req) => {
 
 router.get('/earnings', (req, res) => {
   const lines = db.all(
-    `SELECT c.*, o.code, o.title, p.kind AS payment_kind, p.confirmed_at FROM commissions c
+    `SELECT c.*, o.code, o.title, o.status AS order_status, p.kind AS payment_kind, p.confirmed_at FROM commissions c
        JOIN orders o ON o.id = c.order_id JOIN payments p ON p.id = c.payment_id
       WHERE c.user_id = ? ORDER BY c.id DESC`, req.user.id,
   );
@@ -187,6 +188,7 @@ router.get('/profile', (req, res) => {
 });
 
 router.post('/profile', act((req) => {
+  if (Object.keys(tooLong(req.body, { skills: 5000, experience: 5000, portfolio: 5000 })).length) fail('Kỹ năng, kinh nghiệm, sản phẩm: mỗi ô tối đa 5.000 ký tự');
   db.run('UPDATE freelancer_profiles SET hidden = ?, service_types = ?, skills = ?, experience = ?, portfolio = ?, availability = ? WHERE user_id = ?',
     req.body.show_public === '1' ? 0 : 1, crafts.clean(req.body.service_types).join(', '), req.body.skills, req.body.experience, req.body.portfolio,
     ['AVAILABLE', 'BUSY', 'AWAY'].includes(req.body.availability) ? req.body.availability : 'AVAILABLE', req.user.id);

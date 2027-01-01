@@ -215,11 +215,11 @@ a.sr-only:focus { position: fixed; top: var(--sp-3); left: var(--sp-3); z-index:
 .row { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
 .row.between { justify-content: space-between; }
 .grid { display: grid; gap: var(--sp-4); }
-.grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 .grid-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .grid-4 { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .split { display: grid; gap: var(--sp-6); grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
 
 /* App shell: sidebar kính nổi + nội dung */
 .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; }
@@ -357,7 +357,7 @@ input[type="file"]::file-selector-button { font: inherit; font-size: var(--fs-sm
 .check:active { transform: scale(.96); }
 .check:has(input:checked) { border-color: var(--c-brand-500); background: var(--c-brand-50); }
 .check input { accent-color: var(--c-brand-600); width: 18px; height: 18px; }
-.form-grid { display: grid; gap: 0 var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.form-grid { display: grid; gap: 0 var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
 .form-actions { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-2); }
 fieldset { border: 1px solid var(--c-border); border-radius: var(--r-lg); padding: var(--sp-4) var(--sp-5); margin: 0 0 var(--sp-4); }
 fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -985,3 +985,5 @@ body:has(.app.nav-open) .ti { display: none; }
 .need dt { font-weight: 600; margin-top: var(--sp-2); }
 .need dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; color: var(--c-text-muted); }
 .alert[hidden], .alert .btn[hidden] { display: none; }
+.table input[type="checkbox"] { width: 20px; height: 20px; margin: 6px; accent-color: var(--c-brand-600); }
+@media (max-width: 860px) { summary { padding-block: 7px; } } /* đủ cao để bấm bằng ngón tay */

@@ -22,6 +22,9 @@ const { OVERDUE_SQL } = require('../lib/sla');
 const router = express.Router();
 router.use(requireKind('admin'));
 
+/** Thuế, giảm trừ: bỏ trống là 0, ghi sai thì báo chứ không lặng lẽ coi là 0 */
+const fee = (v) => { const n = fmt.parseMoney(v) ?? 0; if (Number.isNaN(n)) fail('Thuế và giảm trừ phải ghi đủ số, ví dụ 500.000'); return n; };
+
 /** Form nhập % (có thể thập phân) → basis point */
 const readRates = (body) => Object.fromEntries(RATE_KEYS.map((k) => [k, Math.round(Number(String(body[`rate_${k}`] ?? '').replace(',', '.')) * 100)]));
 
@@ -130,7 +133,7 @@ orderAct('reconcile', (req, id) => {
 orderAct('complete', (req, id) => flow.transition(id, 'COMPLETED', req.user.id, 'M&T xác nhận hoàn tất đối soát'), 'Order đã hoàn tất');
 orderAct('close', (req, id) => flow.transition(id, 'CLOSED', req.user.id, 'Đóng Order — thu hồi quyền truy cập workspace của freelancer'), 'Đã đóng Order');
 orderAct('assign', (req, id) => {
-  if (!ROLES[req.body.role] || ['MT', 'DEV'].includes(req.body.role)) fail('Vai trò không hợp lệ');
+  if (!Object.hasOwn(ROLES, req.body.role || '') || ['MT', 'DEV'].includes(req.body.role)) fail('Vai trò không hợp lệ');
   if (!req.body.reason) fail('Cần lý do khi M&T phân công trực tiếp');
   assignment.adminAssign(id, req.user.id, Number(req.body.user_id), req.body.role, Math.round(Number(req.body.share_pct || 100) * 100), req.body.reason);
 }, 'Đã phân công');
@@ -140,10 +143,10 @@ orderAct('assignments/:aid/revoke', (req, id) => {
   assignment.revoke(Number(req.params.aid), req.user.id, req.body.reason);
 }, 'Đã thu hồi phân công');
 orderAct('allocations', (req, id) => commission.adjustAllocations({ orderId: id, adminId: req.user.id, rates: readRates(req.body), reason: req.body.reason }), 'Đã điều chỉnh tỷ lệ (áp dụng cho các đợt chưa đối soát)');
-orderAct('refund', (req, id) => finance.recordRefund({ orderId: id, adminId: req.user.id, amount: fmt.parseMoney(req.body.amount), tax: fmt.parseMoney(req.body.tax) || 0, deductions: fmt.parseMoney(req.body.deductions) || 0, reason: req.body.reason }), 'Đã ghi nhận hoàn tiền');
+orderAct('refund', (req, id) => finance.recordRefund({ orderId: id, adminId: req.user.id, amount: fmt.parseMoney(req.body.amount), tax: fee(req.body.tax), deductions: fee(req.body.deductions), reason: req.body.reason }), 'Đã ghi nhận hoàn tiền');
 orderAct('record-payment', (req, id) => {
   const pid = finance.declarePayment({ orderId: id, actorId: req.user.id, kind: req.body.kind, amount: fmt.parseMoney(req.body.amount), method: req.body.method, ref: req.body.ref, note: 'M&T ghi nhận trực tiếp' });
-  finance.confirmPayment({ paymentId: pid, adminId: req.user.id, tax: fmt.parseMoney(req.body.tax) || 0, deductions: fmt.parseMoney(req.body.deductions) || 0 });
+  finance.confirmPayment({ paymentId: pid, adminId: req.user.id, tax: fee(req.body.tax), deductions: fee(req.body.deductions) });
 }, 'Đã ghi nhận và xác nhận khoản thu');
 
 /* ---------- Tài chính ---------- */
@@ -190,7 +193,7 @@ router.get('/finance', (req, res) => {
 router.post('/payments/:id/confirm', act((req) => {
   finance.confirmPayment({
     paymentId: Number(req.params.id), adminId: req.user.id, amount: fmt.parseMoney(req.body.amount),
-    tax: fmt.parseMoney(req.body.tax) || 0, deductions: fmt.parseMoney(req.body.deductions) || 0,
+    tax: fee(req.body.tax), deductions: fee(req.body.deductions),
   });
 }, 'Đã xác nhận thực thu'));
 router.post('/payments/:id/reject', act((req) => finance.rejectPayment({ paymentId: Number(req.params.id), adminId: req.user.id, reason: req.body.reason }), 'Đã từ chối khoản báo chuyển'));
@@ -240,7 +243,7 @@ router.post('/disputes/:id', act((req) => {
 
 const TX_KIND = { ...PAYMENT_KIND, payout: 'Chi freelancer' };
 router.get('/ledger', (req, res) => {
-  const period = reports.PERIODS[req.query.period] ? req.query.period : 'all';
+  const period = Object.hasOwn(reports.PERIODS, req.query.period || '') ? req.query.period : 'all';
   const q = String(req.query.q || '').trim().slice(0, 100);
   res.render('admin/ledger', {
     title: 'Sổ theo dõi', period, q, PERIODS: reports.PERIODS, TX_KIND, t: reports.totals(period),
@@ -260,7 +263,7 @@ download('/ledger/khach-hang.csv', 'khach-hang', () => sheet(
 ));
 download('/ledger/thu-chi.csv', 'thu-chi', (req) => sheet(
   ['Thời gian', 'Loại', 'Đơn', 'Mã người', 'Họ tên', 'Số tiền', 'Mã giao dịch'],
-  reports.transactions(reports.PERIODS[req.query.period] ? req.query.period : 'all').map((x) => [fmt.dateTime(x.at), TX_KIND[x.kind], x.order_code, x.user_code, x.full_name, x.amount, x.ref]),
+  reports.transactions(Object.hasOwn(reports.PERIODS, req.query.period || '') ? req.query.period : 'all').map((x) => [fmt.dateTime(x.at), TX_KIND[x.kind], x.order_code, x.user_code, x.full_name, x.amount, x.ref]),
 ));
 
 router.get('/reports', (req, res) => res.render('admin/reports', { title: 'Báo cáo', r: reports.full() }));

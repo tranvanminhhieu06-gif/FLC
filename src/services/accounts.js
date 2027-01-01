@@ -4,12 +4,13 @@ const { clean: cleanCrafts } = require('../lib/crafts');
 const { fail, audit, notify, notifyAdmins, nextCode } = require('./core');
 const password = require('../lib/password');
 const { FREELANCER_ROLES } = require('../lib/labels');
+const { isDate, tooLong } = require('../lib/form');
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^(?=.{5,254}$)[a-z0-9._%+-]+@([a-z0-9-]+\.)+[a-z]{2,}$/;
 const PHONE_RE = /^(0|\+84)\d{9,10}$/;
 const MEMBER_RE = /^[A-Za-z0-9_.-]{3,32}$/;
 
-function normPhone(p) { return p ? String(p).replace(/[\s.-]/g, '') : null; }
+function normPhone(p) { return p ? String(p).trim().replace(/(?!^)[\s.-]/g, '') : null; }
 function normEmail(e) { return e ? String(e).trim().toLowerCase() : null; }
 
 function checkCredentials({ email, phone, pass }) {
@@ -17,7 +18,7 @@ function checkCredentials({ email, phone, pass }) {
   if (!email && !phone) errors.email = 'Cần Gmail hoặc số điện thoại';
   if (email && !EMAIL_RE.test(email)) errors.email = 'Email không hợp lệ';
   if (phone && !PHONE_RE.test(phone)) errors.phone = 'Số điện thoại không hợp lệ (VD: 0912345678)';
-  if (!password.isStrong(pass)) errors.password = 'Mật khẩu tối thiểu 8 ký tự, gồm chữ và số';
+  if (!password.isStrong(pass)) errors.password = 'Mật khẩu từ 8 tới 200 ký tự, gồm chữ và số';
   if (email && db.get('SELECT 1 FROM users WHERE email = ?', email)) errors.email = 'Email đã được đăng ký';
   if (phone && db.get('SELECT 1 FROM users WHERE phone = ?', phone)) errors.phone = 'Số điện thoại đã được đăng ký';
   return errors;
@@ -27,7 +28,7 @@ function checkCredentials({ email, phone, pass }) {
 function registerCustomer(input, googleSub = null) {
   const email = normEmail(input.email);
   const phone = normPhone(input.phone);
-  const errors = checkCredentials({ email, phone, pass: input.password });
+  const errors = { ...tooLong(input, { company: 150, tax_code: 20, address: 300 }), ...checkCredentials({ email, phone, pass: input.password }) };
   if (input.password !== input.password2) errors.password2 = 'Mật khẩu nhập lại không khớp';
   if (String(input.full_name || '').length > 100) errors.full_name = 'Họ tên tối đa 100 ký tự';
   let referrer = null;
@@ -65,7 +66,7 @@ function registerCustomer(input, googleSub = null) {
 function registerFreelancer(input) {
   const email = normEmail(input.email);
   const phone = normPhone(input.phone);
-  const errors = checkCredentials({ email, phone, pass: input.password });
+  const errors = { ...tooLong(input, { skills: 5000, experience: 5000, portfolio: 5000 }), ...checkCredentials({ email, phone, pass: input.password }) };
   if (!email) errors.email = 'Freelancer cần Gmail';
   if (!phone) errors.phone = 'Freelancer cần số điện thoại';
   if (input.password !== input.password2) errors.password2 = 'Mật khẩu nhập lại không khớp';
@@ -73,7 +74,7 @@ function registerFreelancer(input) {
   else if (String(input.full_name).length > 100) errors.full_name = 'Họ tên tối đa 100 ký tự';
   const dob = new Date(input.dob);
   if (!input.dob) errors.dob = 'Cần ngày sinh';
-  else if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dob) || Number.isNaN(dob.getTime())) errors.dob = 'Ngày sinh không hợp lệ';
+  else if (!isDate(input.dob) || input.dob < '1920') errors.dob = 'Ngày sinh không hợp lệ';
   else if (dob > new Date(Date.now() - 18 * 365.25 * 864e5)) errors.dob = 'Cần đủ 18 tuổi để làm freelancer';
   if (!MEMBER_RE.test(input.member_code || '')) errors.member_code = '3–32 ký tự: chữ, số, dấu . _ -';
   else if (db.get('SELECT 1 FROM freelancer_profiles WHERE lower(member_code) = lower(?)', input.member_code)) errors.member_code = 'Mã thành viên đã có người dùng';
@@ -157,14 +158,18 @@ function addIdCard(userId, files) {
   });
 }
 
-/** Người dùng tự đổi mật khẩu (cần mật khẩu hiện tại) */
-function changePassword(userId, current, next, next2) {
+/** Mật khẩu đã đổi: mọi máy khác đang đăng nhập phải đăng nhập lại */
+const endSessions = (userId, keep = '') => db.run("DELETE FROM sessions WHERE json_extract(sess, '$.uid') = ? AND sid <> ?", userId, keep);
+
+/** Người dùng tự đổi mật khẩu (cần mật khẩu hiện tại). sid: phiên đang dùng, được giữ lại */
+function changePassword(userId, current, next, next2, sid) {
   const u = db.get('SELECT * FROM users WHERE id = ?', userId);
   if (!password.verify(current || '', u.password_hash)) fail('Mật khẩu hiện tại không đúng');
-  if (!password.isStrong(next)) fail('Mật khẩu mới tối thiểu 8 ký tự, gồm chữ và số');
+  if (!password.isStrong(next)) fail('Mật khẩu mới từ 8 tới 200 ký tự, gồm chữ và số');
   if (next !== next2) fail('Mật khẩu nhập lại không khớp');
   if (next === current) fail('Mật khẩu mới phải khác mật khẩu hiện tại');
   db.run('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?', password.hash(next), userId);
+  endSessions(userId, sid);
   audit(userId, 'user.password_change', 'user', userId);
 }
 
@@ -188,6 +193,7 @@ function resetPassword(userId, adminId) {
   const rnd = (set, n) => Array.from({ length: n }, () => set[require('node:crypto').randomInt(set.length)]).join('');
   const temp = `${rnd(alpha, 6)}${rnd(digits, 3)}${rnd(alpha.toUpperCase(), 2)}`;
   db.run('UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_at = NULL WHERE id = ?', password.hash(temp), userId);
+  endSessions(userId);
   audit(adminId, 'user.password_reset', 'user', userId);
   return temp;
 }

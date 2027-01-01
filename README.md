@@ -58,6 +58,8 @@ Dữ liệu demo có sẵn các Order ở các giai đoạn khác nhau:
 | `MTGECO_NEW_PASSWORD='…' node scripts/create-user.js --kind admin\|freelancer\|customer --email … --name "…" [--member … --roles PROJECT --dev]` | Tạo tài khoản đã duyệt sẵn. Mật khẩu lấy từ biến môi trường, không ghi vào mã nguồn. `--dev` đặt người đó nhận phần Coder web |
 | `npm test` | 24 bài kiểm thử: thuật toán hoa hồng, doanh thu thuần, bảng tỷ lệ, quyền chuyển trạng thái và các quy tắc hệ thống |
 
+Trước mỗi lần đưa lên hosting, chạy thêm `npm run kiem-thu`: hơn 1000 tình huống phá phách qua HTTP trên CSDL trong bộ nhớ, khoảng 20 giây.
+
 ## Cấu trúc
 
 ```

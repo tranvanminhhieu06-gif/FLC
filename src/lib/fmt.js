@@ -30,10 +30,10 @@ module.exports = {
   pct: (bp) => (bp == null ? '—' : (bp / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + '%'),
   date: (s) => { const d = parse(s); return d ? dateFmt.format(d) : '—'; },
   dateTime: (s) => { const d = parse(s); return d ? dateTimeFmt.format(d) : '—'; },
-  /** "1.500.000" | "1500000" -> 1500000; rỗng -> null */
+  /** "1.500.000" | "1500000đ" -> 1500000; rỗng -> null; "5 triệu", "1,5" -> NaN: không đoán, kẻo 5 triệu thành 5 đồng */
   parseMoney: (v) => {
-    if (v == null || String(v).trim() === '') return null;
-    const n = Number(String(v).replace(/[^\d-]/g, ''));
-    return Number.isFinite(n) ? Math.trunc(n) : null;
+    const s = String(v ?? '').toLowerCase().replace(/\s/g, '').replace(/(đ|₫|vnd|vnđ|đồng)$/, '');
+    if (!s) return null;
+    return /^-?(\d+|\d{1,3}([.,]\d{3})+)$/.test(s) ? Number(s.replace(/[.,]/g, '')) : NaN;
   },
 };

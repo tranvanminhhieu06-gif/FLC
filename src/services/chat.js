@@ -6,7 +6,7 @@ const briefs = require('./briefs');
 const { clean, parse, guess } = require('../lib/crafts');
 const { SERVICE_TYPES } = require('../lib/labels');
 const { isOpen } = require('../lib/sla');
-const { fail, audit, notify } = require('./core');
+const { fail, audit, notify, notifyAdmins } = require('./core');
 
 const HELLO = 'Chào bạn, mình là Ti, trợ lý tự động của mtgeco. Bạn đang cần làm gì hoặc đang vướng ở đâu?';
 const ASK_TOPIC = 'Bạn cần hỗ trợ mảng nào? Chọn một mục bên dưới hoặc kể thêm cho mình nhé.';
@@ -64,6 +64,7 @@ function send(user, id, body) {
     if (c.status === 'CLOSED') fail('Cuộc trò chuyện đã kết thúc');
     say(id, text, user.id);
     if (c.staff_id) user.id === c.staff_id ? ping(c.customer_id, `${c.staff} vừa trả lời bạn`, '/chat') : ping(c.staff_id, `${c.customer} vừa nhắn tin`, `/chat/${id}`);
+    else if (c.status === 'WAITING') for (const a of db.all("SELECT id FROM users WHERE kind = 'admin' AND status = 'ACTIVE'")) ping(a.id, `${c.customer} nhắn thêm trong lúc chờ gọi lại`, `/chat/${id}`);
     return id;
   });
 }
@@ -81,8 +82,8 @@ function connect(chatId, topic, staff, text) {
   db.tx(() => {
     db.run('UPDATE chats SET topic = ?, staff_id = ?, status = ?, contact = NULL WHERE id = ?', topic, staff?.id, staff ? 'OPEN' : 'WAITING', chatId);
     say(chatId, text);
-    if (!staff) return;
     const c = get(chatId);
+    if (!staff) { notifyAdmins(`${c.customer} cần tư vấn ${topic} nhưng chưa có nhân viên, bạn giao người giúp`, `/chat/${chatId}`); return; }
     notify(staff.id, `Bạn phụ trách tư vấn cho ${c.customer}: ${topic}`, `/chat/${chatId}`);
     ping(c.customer_id, `${c.staff} sẽ tư vấn cho bạn`, '/chat');
   });

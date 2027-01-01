@@ -16,7 +16,18 @@ document.addEventListener('keydown', (e) => {
   document.querySelector('[data-toggle-nav]').focus();
 });
 
+// Bàn phím đi ra ngoài menu đang mở thì đóng menu, kẻo con trỏ nằm khuất phía sau
+document.addEventListener('focusin', (e) => { if (navIsOpen() && !e.target.closest('#sidebar, [data-toggle-nav]')) setNav(false); });
+
+// Chat trên máy tính: Enter gửi, Shift+Enter xuống dòng; isComposing: đang gõ dở dấu tiếng Việt
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !e.target.matches('.chat-form textarea') || !matchMedia('(pointer: fine)').matches) return;
+  e.preventDefault();
+  e.target.form.requestSubmit(e.target.form.querySelector('button'));
+});
+
 document.addEventListener('submit', (e) => {
+  if (!navigator.onLine) { e.preventDefault(); window.alert('Máy đang mất mạng nên chưa gửi được. Nội dung bạn gõ vẫn còn, hãy gửi lại khi có mạng.'); return; }
   if (e.submitter?.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; } // đang gửi rồi
   const msg = e.submitter?.dataset.confirm || e.target.dataset.confirm;
   if (msg && !window.confirm(msg)) { e.preventDefault(); return; }

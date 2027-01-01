@@ -7,6 +7,7 @@ const multer = require('multer');
 const db = require('../db');
 const finance = require('./finance');
 const access = require('./access');
+const { plain } = require('../lib/form');
 
 const ROOT = process.env.MTGECO_STORAGE || path.join(__dirname, '..', '..', 'storage', 'private');
 fs.mkdirSync(ROOT, { recursive: true });
@@ -55,8 +56,10 @@ function receive(fields, opts = {}, onError) {
   const mw = upload(fields, opts);
   return (req, res, next) => mw(req, res, (err) => {
     res.on('finish', () => { if (!req.uploadKept) discard(req); });
+    plain(req.body); // form có tệp chỉ đọc được tới đây
+    if (!err && Object.values(req.files || {}).flat().some((f) => !f.size)) err = Object.assign(new Error('Tệp bạn chọn đang rỗng (0 byte). Hãy kiểm tra lại tệp gốc.'), { expose: true });
     if (!err) return next();
-    const msg = err.code === 'LIMIT_FILE_SIZE' ? `Tệp vượt quá ${opts.maxMB || 25}MB` : err.expose ? err.message : 'Không tải được tệp';
+    const msg = err.code === 'LIMIT_FILE_SIZE' ? `Tệp vượt quá ${opts.maxMB || 25}MB` : /FILE_COUNT|UNEXPECTED_FILE/.test(err.code) ? 'Bạn chọn quá nhiều tệp trong một lần gửi' : err.expose ? err.message : 'Không tải được tệp';
     if (onError) return onError(req, res, msg);
     flash(req, 'danger', msg);
     res.redirect(back(req));

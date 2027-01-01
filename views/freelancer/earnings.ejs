@@ -21,7 +21,7 @@
     <thead><tr><th><% if (waiting.length) { %><input type="checkbox" data-check-all="ids" aria-label="Chọn tất cả dòng chờ xác nhận"><% } %></th><th>Order</th><th>Vai trò</th><th>Khoản thu</th><th class="num">Cơ sở tính</th><th class="num">Tỷ lệ</th><th class="num">Phân công</th><th class="num">Số tiền</th><th>Trạng thái</th></tr></thead>
     <tbody><% for (const c of lines) { const mine = c.status === 'PENDING_APPROVAL' && !c.user_confirmed_at && !c.objection; %>
       <tr><td><% if (mine) { %><input type="checkbox" name="ids" value="<%= c.id %>" form="confirm-form" aria-label="Chọn dòng <%= c.code %> <%= c.role %>"><% } %></td>
-        <td><a class="mono" href="/orders/<%= c.order_id %>"><%= c.code %></a></td><td><%= L.ROLES[c.role]?.label || c.role %><% if (c.reason) { %><div class="small muted"><%= c.reason %></div><% } %></td>
+        <td><% if (['CLOSED', 'CANCELLED'].includes(c.order_status)) { %><span class="mono"><%= c.code %></span><% } else { %><a class="mono" href="/orders/<%= c.order_id %>"><%= c.code %></a><% } %></td><td><%= L.ROLES[c.role]?.label || c.role %><% if (c.reason) { %><div class="small muted"><%= c.reason %></div><% } %></td>
         <td class="small"><%= L.PAYMENT_KIND[c.payment_kind] %> · <%= fmt.date(c.confirmed_at) %></td>
         <td class="num"><%= fmt.vnd(c.base_amount) %></td><td class="num"><%= fmt.pct(c.rate_bp) %></td><td class="num"><%= fmt.pct(c.share_bp) %></td>
         <td class="num"><strong><%= fmt.vnd(c.amount) %></strong></td>

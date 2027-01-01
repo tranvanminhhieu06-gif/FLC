@@ -47,7 +47,7 @@ function declarePayment({ orderId, actorId, kind, amount, method, ref, note }) {
   if (!order) fail('Không tìm thấy Order', 404);
   const allowed = kind === 'deposit' ? ['AWAITING_DEPOSIT'] : ['DEPOSITED', 'MATCHING', 'PENDING_MATCH_APPROVAL', 'IN_PROGRESS', 'IN_REVIEW', 'DEMO', 'PREVIEW', 'AWAITING_PAYMENT'];
   if (!allowed.includes(order.status)) fail('Order chưa ở giai đoạn nhận khoản thanh toán này');
-  if (ref && db.get("SELECT 1 FROM payments WHERE order_id = ? AND ref = ? AND status IN ('DECLARED','CONFIRMED','RECONCILED')", orderId, ref)) fail('Mã giao dịch này đã được khai báo cho Order, không cần khai lại');
+  if (ref && db.get("SELECT 1 FROM payments WHERE order_id = ? AND lower(ref) = lower(?) AND status IN ('DECLARED','CONFIRMED','RECONCILED')", orderId, ref)) fail('Mã giao dịch này đã được khai báo cho Order, không cần khai lại');
   const s = summary(orderId);
   const pending = db.get("SELECT COALESCE(SUM(amount), 0) AS p FROM payments WHERE order_id = ? AND status = 'DECLARED'", orderId).p;
   const room = s.value - s.collected - pending;
@@ -69,7 +69,8 @@ function confirmPayment({ paymentId, adminId, tax = 0, deductions = 0, amount })
     if (!p) fail('Không tìm thấy khoản thanh toán', 404);
     if (p.status !== 'DECLARED') fail('Khoản này đã được xử lý');
     if (tax < 0 || deductions < 0) fail('Thuế và giảm trừ không được âm');
-    const finalAmount = amount && amount > 0 ? amount : p.amount;
+    const finalAmount = amount ?? p.amount; // bỏ trống thì lấy số khách khai
+    if (!isMoney(finalAmount)) fail('Số tiền xác nhận phải ghi đủ số và lớn hơn 0');
     if (tax + deductions > finalAmount) fail('Thuế + giảm trừ vượt quá số tiền thu');
     const s = summary(p.order_id);
     if (s.contract && finalAmount > s.value - s.collected) fail(`Số tiền xác nhận vượt quá phần còn phải thu (${fmt.vnd(Math.max(0, s.value - s.collected))})`);
@@ -103,6 +104,7 @@ function rejectPayment({ paymentId, adminId, reason }) {
 function recordRefund({ orderId, adminId, amount, tax = 0, deductions = 0, reason }) {
   if (!amount || amount <= 0) fail('Số tiền hoàn phải lớn hơn 0');
   if (!reason) fail('Cần nhập lý do hoàn tiền');
+  if (Math.abs(tax) + Math.abs(deductions) > amount) fail('Thuế và giảm trừ không được lớn hơn số tiền hoàn');
   const s = summary(orderId);
   if (amount > s.collected) fail('Số tiền hoàn vượt quá số đã thu');
   db.tx(() => {

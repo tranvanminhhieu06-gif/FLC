@@ -27,7 +27,7 @@
     </div>
     <%- include('../partials/field', { name: 'description', label: 'Bạn cần làm gì?', type: 'textarea', required: true, value: v.description, attrs: 'rows="5" placeholder="VD: Website giới thiệu công ty 5 trang, có form liên hệ, màu xanh theo logo."' }) %>
     <div class="form-grid">
-      <%- include('../partials/field', { name: 'budget', label: 'Ngân sách (VND, nếu có)', value: v.budget ? fmt.num(fmt.parseMoney(v.budget)) : '', attrs: 'inputmode="numeric" data-money', errors }) %>
+      <%- include('../partials/field', { name: 'budget', label: 'Ngân sách (VND, nếu có)', value: v.budget ? (fmt.parseMoney(v.budget) ? fmt.num(fmt.parseMoney(v.budget)) : v.budget) : '', attrs: 'inputmode="numeric" data-money', errors }) %>
       <fieldset class="plain" data-deadline <%- v.billing === 'monthly' ? 'hidden disabled' : '' %>>
       <%- include('../partials/field', { name: 'deadline', label: 'Cần xong trước ngày (nếu có)', type: 'date', value: v.deadline, attrs: `min="${new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)}"` }) %>
       </fieldset>

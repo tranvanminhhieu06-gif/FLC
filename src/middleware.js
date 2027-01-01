@@ -42,6 +42,7 @@ function loadUser(req, res, next) {
       if (req.method === 'GET') db.run("UPDATE notifications SET read_at = datetime('now') WHERE user_id = ? AND read_at IS NULL AND (link = ? OR substr(link, 1, ?) IN (?, ?))", u.id, req.path, req.path.length + 1, `${req.path}#`, `${req.path}?`);
       u.unread = db.get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL', u.id).n;
       req.user = u;
+      if (u.kind === 'admin') res.set('Cache-Control', 'no-store'); // đăng xuất rồi bấm Quay lại không xem được trang quản trị
     }
   }
   // Token CSRF chỉ được tạo khi trang thật sự có form — khách vãng lai/crawler không sinh phiên mới

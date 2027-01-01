@@ -150,7 +150,7 @@ post('/:id/cancel', (req, { id, acc, order }) => {
 post('/:id/quotes', (req, { id }) => {
   orders.createQuote(id, req.user, {
     amount: fmt.parseMoney(req.body.amount),
-    deposit_pct: Number.parseInt(req.body.deposit_pct, 10),
+    deposit_pct: /^\d+$/.test(req.body.deposit_pct || '50') ? Number(req.body.deposit_pct || 50) : NaN,
     scope: req.body.scope, timeline: req.body.timeline, terms: req.body.terms,
   });
 }, 'Đã gửi báo giá cho khách hàng');

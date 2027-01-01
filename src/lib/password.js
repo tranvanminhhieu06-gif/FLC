@@ -18,9 +18,9 @@ function verify(password, stored) {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
-/** Tối thiểu 8 ký tự, có chữ và số */
+/** Từ 8 tới 200 ký tự, có chữ và số */
 function isStrong(password) {
-  return typeof password === 'string' && password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
+  return typeof password === 'string' && password.length >= 8 && password.length <= 200 && /[A-Za-z]/.test(password) && /\d/.test(password);
 }
 
 module.exports = { hash, verify, isStrong };

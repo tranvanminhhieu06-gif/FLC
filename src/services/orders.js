@@ -7,6 +7,7 @@ const assignment = require('./assignment');
 const finance = require('./finance');
 const fmt = require('../lib/fmt');
 const routing = require('./routing');
+const { isDate, tooLong } = require('../lib/form');
 
 function create(customerId, data, submit) {
   return db.tx(() => {
@@ -88,8 +89,9 @@ function createQuote(orderId, actor, { amount, deposit_pct, scope, timeline, ter
     if (!scope) fail('Cần mô tả phạm vi công việc');
     if (!String(terms || '').trim()) fail('Cần ghi điều khoản hợp đồng để khách đọc trước khi ký');
     if (db.get('SELECT status FROM users WHERE id = ?', o.customer_id).status !== 'ACTIVE') fail('Khách hàng chưa được M&T duyệt tài khoản nên chưa thể gửi báo giá');
-    const dp = Number.isInteger(deposit_pct) ? deposit_pct : 50;
-    if (dp < 0 || dp > 100) fail('Tỷ lệ cọc từ 0–100%');
+    const dp = deposit_pct ?? 50;
+    if (!Number.isInteger(dp) || dp < 0 || dp > 100) fail('Tỷ lệ cọc là số nguyên từ 0 tới 100');
+    if (Object.keys(tooLong({ scope, timeline, terms }, { scope: 10000, timeline: 5000, terms: 10000 })).length) fail('Phạm vi và điều khoản tối đa 10.000 ký tự, tiến độ tối đa 5.000 ký tự');
     db.run("UPDATE quotes SET status = 'SUPERSEDED' WHERE order_id = ? AND status = 'SENT'", orderId);
     const version = (db.get('SELECT MAX(version) AS v FROM quotes WHERE order_id = ?', orderId).v || 0) + 1;
     const r = db.run(
@@ -191,7 +193,9 @@ function isReviewer(orderId, actor) {
 
 function createTask(orderId, actor, { title, description, assignee_id, due_date }) {
   if (!isReviewer(orderId, actor) && !assignment.liveRolesOf(orderId, actor.id).includes('ACCOUNT')) fail('Chỉ PM/Account được giao nhiệm vụ', 403);
-  if (!title) fail('Cần tên nhiệm vụ');
+  if (!title || title.length > 200) fail('Cần tên nhiệm vụ, tối đa 200 ký tự');
+  if (String(description || '').length > 5000) fail('Mô tả nhiệm vụ tối đa 5.000 ký tự');
+  if (due_date && !isDate(due_date)) fail('Hạn của nhiệm vụ không hợp lệ');
   if (assignee_id && !db.get("SELECT 1 FROM order_assignments WHERE order_id = ? AND user_id = ? AND role = 'PROJECT' AND status = 'LOCKED'", orderId, assignee_id)) {
     fail('Người nhận nhiệm vụ phải là Project đã được khóa trong Order');
   }
@@ -358,6 +362,7 @@ function postMessage(orderId, userId, body, file) {
 
 function raiseDispute(orderId, userId, { kind, title, body }, file) {
   if (!title || !body) fail('Cần tiêu đề và nội dung');
+  if (title.length > 200 || body.length > 5000) fail('Tiêu đề tối đa 200 ký tự, nội dung tối đa 5.000 ký tự');
   const o = db.get('SELECT code FROM orders WHERE id = ?', orderId);
   db.run('INSERT INTO disputes (order_id, raised_by, kind, title, body, evidence_path, evidence_name) VALUES (?, ?, ?, ?, ?, ?, ?)',
     orderId, userId, kind, title, body, file?.path, file?.name);

@@ -421,7 +421,7 @@ test('hạn 2 giờ làm việc tính theo 08:30–21:00 giờ Việt Nam', () =
 test('đổi mật khẩu, quên mật khẩu và M&T cấp lại mật khẩu', () => {
   const r = accounts.registerCustomer({ full_name: 'Quen MK', email: 'quen@t.local', password: PASS, password2: PASS });
   assert.throws(() => accounts.changePassword(r.id, 'sai-mat-khau1', 'Moi@12345', 'Moi@12345'), /hiện tại không đúng/);
-  assert.throws(() => accounts.changePassword(r.id, PASS, 'yeu', 'yeu'), /tối thiểu 8/);
+  assert.throws(() => accounts.changePassword(r.id, PASS, 'yeu', 'yeu'), /từ 8 tới 200/);
   assert.throws(() => accounts.changePassword(r.id, PASS, 'Moi@12345', 'Khac@12345'), /không khớp/);
   accounts.changePassword(r.id, PASS, 'Moi@12345', 'Moi@12345');
   assert.ok(accounts.login('quen@t.local', 'Moi@12345') && !accounts.login('quen@t.local', PASS));
@@ -1209,4 +1209,30 @@ test('mở đúng trang thì thông báo thành đã đọc; bật, tắt thông
   assert.equal(count(), 1);
   await post('/push/off', { endpoint }); assert.equal(count(), 0);
   await post('/push', { endpoint }); await post('/logout', {}); assert.equal(count(), 0);
+});
+
+test('dữ liệu lạ không làm web báo sự cố: ô chữ chỉ nhận chuỗi, ô chọn nhiều và số sao giữ nguyên', async (t) => {
+  const { plain } = require('../src/lib/form');
+  const body = { title: ['a', 'b'], note: { k: 'v' }, name: 'An', ids: ['1', { x: 1 }], stars: { m1: '5', m2: ['4'] } };
+  plain(body); plain(undefined);
+  assert.deepEqual(body, { name: 'An', ids: ['1'], stars: { m1: '5' } });
+  const server = require('../src/server').listen(0);
+  t.after(() => server.close());
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`, page = await fetch(`${url}/login`), headers = { cookie: page.headers.get('set-cookie').split(';')[0] };
+  const _csrf = (await page.text()).match(/name="_csrf" value="([^"]+)"/)[1];
+  for (const k of ['identifier[]', 'identifier[x]']) assert.equal((await fetch(`${url}/login`, { method: 'POST', headers, body: new URLSearchParams({ _csrf, [k]: 'x', 'password[]': 'y' }) })).status, 401);
+});
+
+test('chat chưa có nhân viên: Admin được báo để giao người, và được báo khi khách nhắn thêm', async () => {
+  const chat = require('../src/services/chat');
+  const c = { id: accounts.registerCustomer({ email: 'khachhai@t.local', full_name: 'Khách Hai', password: PASS, password2: PASS }).id, kind: 'customer' };
+  db.run("UPDATE freelancer_profiles SET availability = 'AWAY'");
+  const id = chat.send(c, null, 'Dịch thuật hợp đồng');
+  await chat.turn(id);
+  const n = (like) => db.get('SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND title LIKE ?', adminId, like).n;
+  assert.equal(n('Khách Hai cần tư vấn Dịch thuật%'), 1);
+  db.run("UPDATE notifications SET read_at = datetime('now') WHERE user_id = ?", adminId);
+  chat.leaveContact(c, id, 'a@b.vn'); chat.send(c, id, 'Còn một ý nữa'); chat.send(c, id, 'và nữa');
+  assert.equal(n('Khách Hai nhắn thêm%'), 1);
 });

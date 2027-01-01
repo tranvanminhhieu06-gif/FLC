@@ -4,6 +4,7 @@ const express = require('express');
 const session = require('express-session');
 const SqliteStore = require('./lib/session-store');
 const google = require('./lib/google');
+const { plain } = require('./lib/form');
 const { loadUser, csrf, blockInactive, forceNewPassword } = require('./middleware');
 
 const app = express();
@@ -36,6 +37,7 @@ app.use((req, res, next) => {
 app.get(['/robots.txt', '/sitemap.xml', '/favicon.ico', '/sw.js'], (req, res) => res.sendFile(path.join(__dirname, '..', 'public', req.path.slice(1).toLowerCase()), { maxAge: '1d' }));
 app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: PROD ? '7d' : 0 }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+app.use((req, res, next) => { plain(req.query); plain(req.body); next(); });
 app.use(session({
   store: new SqliteStore(),
   name: 'mtgeco.sid',
@@ -62,8 +64,8 @@ app.use('/admin', require('./routes/admin'));
 app.use((req, res) => res.status(404).render('error', { title: 'Không tìm thấy', message: 'Trang bạn tìm không tồn tại hoặc bạn không có quyền xem.' }));
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error(err);
   const status = err.status || 500;
+  if (status >= 500) console.error(err); // lỗi của người dùng không phải sự cố, không làm đầy nhật ký
   res.status(status).render('error', {
     title: 'Có lỗi xảy ra',
     message: err.expose || err.name === 'FlowError' || err.code === 'LIMIT_FILE_SIZE'

@@ -3,5 +3,7 @@ Disallow: /admin
 Disallow: /fl/
 Disallow: /customer
 Disallow: /orders
+Disallow: /chat
+Disallow: /notifications
 
 Sitemap: https://mtgeco.com/sitemap.xml

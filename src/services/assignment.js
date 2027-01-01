@@ -228,6 +228,7 @@ function revoke(assignmentId, adminId, reason) {
 function adminAssign(orderId, adminId, userId, role, shareBp, reason) {
   return db.tx(() => {
     if (!hasActiveRole(userId, role)) fail(`Người này chưa có vai trò ${ROLES[role].label} đã duyệt`);
+    if (!Number.isInteger(shareBp) || shareBp <= 0 || shareBp > 10000) fail('Tỷ lệ phân công phải lớn hơn 0 và tối đa 100%');
     if (EXCLUSIVE.includes(role) && holderOf(orderId, role)) fail(`Order đã có ${ROLES[role].label} — hãy thu hồi người cũ trước`);
     const locked = !!commission.orderAllocations(orderId);
     const id = upsert(orderId, userId, role, locked ? 'LOCKED' : 'ACCEPTED', { shareBp, invitedBy: adminId, note: reason });
